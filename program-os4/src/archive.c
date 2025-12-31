@@ -197,7 +197,7 @@ void freearchive(struct DirectoryWindow *dir)
 	}
 }
 
-BOOL getsourcefromarc(struct DirectoryWindow *dir, char *buf, char *file, int bufsize)
+S32 getsourcefromarc(struct DirectoryWindow *dir, char *buf, char *file, int bufsize)
 {
 	if(dir && (dir->flags & DWF_ARCHIVE))
 	{
@@ -214,8 +214,8 @@ BOOL getsourcefromarc(struct DirectoryWindow *dir, char *buf, char *file, int bu
 	return FALSE;
 }
 
-//BOOL unarcfiledir(const struct DirectoryWindow * dir, const char *path, char *namebuf, const char *file)
-BOOL unarcfiledir(struct DirectoryWindow * dir, const char *path, char *namebuf, const char *file)
+//S32 unarcfiledir(const struct DirectoryWindow * dir, STR path, char *namebuf, STR file)
+S32 unarcfiledir(struct DirectoryWindow * dir, STR path, char *namebuf, STR file)
 {
 	if(dir->xai)
 	{
@@ -300,7 +300,7 @@ BOOL unarcfiledir(struct DirectoryWindow * dir, const char *path, char *namebuf,
 	return FALSE;
 }
 
-void removetemparcfile(const char *name)
+void removetemparcfile(STR name)
 {
 	if(str_arcorgname[0])
 	{
@@ -332,7 +332,7 @@ void arcfillfib(struct FileInfoBlock *fib, struct Directory *entry)
 
 U32 ProgressFunc(struct Hook *hook, PTR *Obj, struct xadProgressInfo *xadp)
 {
-	int32 a;
+	S32 a;
 
 	if(xadp && xadp->xpi_FileInfo && (config->dynamicflags & UPDATE_PROGRESSIND_COPY))
 	{
@@ -388,7 +388,7 @@ U32 ProgressFunc(struct Hook *hook, PTR *Obj, struct xadProgressInfo *xadp)
 U32 extractarchive(char *archivename, char *source, char *destination)
 {
 	struct Hook *ProgressHook;
-	int32 xad_result;
+	S32 xad_result;
 	U32 retval = 0;
 	char sourcename[PATHBUF_SIZE] = { 0, }, destname[PATHBUF_SIZE] = { 0, };
 

@@ -257,7 +257,7 @@ int entryorder(int sortmethod, int reverse, struct Directory *entry1, struct Dir
 	return 0;
 }
 
-struct Directory *addfile(struct DirectoryWindow *dir, int win, char *name, int64 size, int type, struct DateStamp *date, char *comment, int protection, int subtype, int show, char *dispstr, struct Directory *addafter, U16 ownerid, U16 groupid)
+struct Directory *addfile(struct DirectoryWindow *dir, int win, char *name, S64 size, int type, struct DateStamp *date, char *comment, int protection, int subtype, int show, char *dispstr, struct Directory *addafter, U16 ownerid, U16 groupid)
 {
 	struct Directory *addposition = NULL, *entry, *workfirst, *newentry;
 	char *description = NULL;
@@ -632,7 +632,7 @@ struct Directory *addfile(struct DirectoryWindow *dir, int win, char *name, int6
 	return (newentry);
 }
 
-int namesort(STRPTR str1, STRPTR str2)
+int namesort(STR str1, STR str2)
 {
 	int n1, n2;
 
@@ -669,7 +669,7 @@ int namesort(STRPTR str1, STRPTR str2)
 	return (IUtility->Stricmp(str1, str2));
 }
 
-char *getstrafternum(STRPTR str)
+char *getstrafternum(STR str)
 {
 	char *ptr = str;
 
@@ -685,7 +685,7 @@ char *getstrafternum(STRPTR str)
 void removefile(struct Directory *file, struct DirectoryWindow *dir, int win, int show)
 {
 	int ty = file->type, se = file->selected;
-	int64 sz = file->size;
+	S64 sz = file->size;
 
 	if(win < 0 || !dir || (status_iconified && status_flags & STATUS_ISINBUTTONS))
 		return;
@@ -924,7 +924,7 @@ void sortdir(struct DirectoryWindow *dir, int win)
 	unbusy();
 }
 
-int dorun(STRPTR name, int state, int workbench)
+int dorun(STR name, int state, int workbench)
 {
 	char argbuf[256], louise[80], buf[256];
 	int rec, len;

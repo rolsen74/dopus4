@@ -847,7 +847,7 @@ void doselect(int rexx)
 	}
 }
 
-void getseldatestamps(STRPTR buf, struct DateStamp *ds1, struct DateStamp *ds2)
+void getseldatestamps(STR buf, struct DateStamp *ds1, struct DateStamp *ds2)
 {
 	char datebuf[2][85], timebuf[2][85], *ptr;
 	int a;
@@ -874,7 +874,7 @@ void getseldatestamps(STRPTR buf, struct DateStamp *ds1, struct DateStamp *ds2)
 	ds2->ds_Tick = ((ds2->ds_Tick / 50) * 50) + 49;
 }
 
-void getprotselvals(STRPTR buf, int *prot)
+void getprotselvals(STR buf, int *prot)
 {
 	int a, b, c, notflag = 0;
 	char ch;
@@ -902,7 +902,7 @@ void getprotselvals(STRPTR buf, int *prot)
 	}
 }
 
-void wildselect(STRPTR wild, int boobs, int and, int mode)
+void wildselect(STR wild, int boobs, int and, int mode)
 {
 	char buf[256] = { 0, };
 	struct Directory *temp;

@@ -40,7 +40,7 @@ int return_type(struct ExamineData *data, int type)
 	return type;
 }
 
-int checkrecurse(STRPTR source, STRPTR dest)
+int checkrecurse(STR source, STR dest)
 {
 	BPTR srclock = 0, destlock = 0;
 	char srcpath[PATHBUF_SIZE] = {0}, destpath[PATHBUF_SIZE] = {0};
@@ -80,8 +80,8 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 	int flag = 0, exist = 0, count = 0, data = 0, mask = 0, temp = 0;
 	int doicons = 0, value = 0, progtype = 0, blocksize = 0, retval = 0;
 	int globflag, noremove,	protstuff[2];
-	int32 total = -1;
-	int64 byte = 0, bb;
+	S32 total = -1;
+	S64 byte = 0, bb;
 	struct Directory *file = NULL, *tempfile, *nextfile, filebuf, dummyfile;
 	char *sourcename, *destname, *oldiconname, *newiconname;
 	char *buf, *buf1, *buf2, *namebuf, *srename, *drename, *database;
@@ -95,8 +95,8 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 	BPTR filelock;
 	static int entry_depth;
 	char progress_copy = 0, prog_indicator = 0;
-	BOOL arcfile;
-	BOOL dirdone = TRUE;
+	S32 arcfile;
+	S32 dirdone = TRUE;
  	// namesize must be <= assigned sizes in 'database' allocation (300).
 	int namesize = 298;
 
@@ -753,8 +753,8 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 			if(file->type <= ENTRY_FILE)
 			{
 				BPTR fil;
-				CONST_STRPTR versionstring = "$VER: ";
-				int64 filelength, st = 0, i = 0;
+				STR versionstring = "$VER: ";
+				S64 filelength, st = 0, i = 0;
 				char filcomm[1024] = { 0, };
 
 				if((fil = IDOS->FOpen(sourcename, MODE_OLDFILE, 0)))
@@ -1237,7 +1237,7 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 				{
 					if(file->type >= ENTRY_DIRECTORY)
 					{
-						STRPTR tempname = NULL;
+						STR tempname = NULL;
 						if ((exist) && replacedirs)
 						{
 							retry_move_temp:
@@ -1543,7 +1543,7 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 */
 			if(file->type >= ENTRY_DIRECTORY)
 			{
-				STRPTR tempname = NULL;
+				STR tempname = NULL;
 
 				if(swindow && !(swindow->flags & DWF_ARCHIVE))
 				{
@@ -2526,7 +2526,7 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 	case FUNC_BYTE:
 		if(!status_justabort)
 		{
-			int64 memvalue;
+			S64 memvalue;
 
 			IDOS->SetProcWindow((PTR)-1L);
 			infodata = IDOS->AllocDosObject(DOS_INFODATA, NULL);
@@ -2543,7 +2543,7 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 				}
 				else
 				{
-					memvalue = (infodata->id_NumBlocks - infodata->id_NumBlocksUsed) * (int64)blocksize;
+					memvalue = (infodata->id_NumBlocks - infodata->id_NumBlocksUsed) * (S64)blocksize;
 				}
 				IDOS->UnLock(filelock);
 			}
@@ -2569,7 +2569,7 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 				{
 					percent = 100 / (needed / memvalue);
 				}
-				snprintf(buf, namesize, globstring[STR_CHECKFIT_STRING], data * (int64)blocksize, memvalue, percent);
+				snprintf(buf, namesize, globstring[STR_CHECKFIT_STRING], data * (S64)blocksize, memvalue, percent);
 				dostatustext(buf);
 			}
 			else

@@ -30,7 +30,7 @@
 
 #include "DOpus4.h"
 
-int LoadPic(STRPTR name)
+int LoadPic(STR name)
 {
 	Object *objwin = NULL, *dtfile = NULL, *vobj = NULL;
 	struct Window *dtwindow = NULL;
@@ -141,7 +141,7 @@ int LoadPic(char *name)
 			{
 				struct BitMapHeader *bmhd = NULL;
 				struct BitMap *bm = NULL;
-				int32 winw, winh, winx, winy;
+				S32 winw, winh, winx, winy;
 				struct Window *dtwin = NULL;
 
 				IDataTypes->DoDTMethod(dto, NULL, NULL, DTM_PROCLAYOUT, NULL, TRUE);

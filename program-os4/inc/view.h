@@ -44,28 +44,28 @@
 struct ViewNode
 {
 	struct Node vnode;
-	STRPTR filename;
-	STRPTR name;
+	STR filename;
+	STR name;
 	int function;
 	int wait;
-	STRPTR initialsearch;
-	BOOL deleteonexit;
-	STRPTR processname;
+	STR initialsearch;
+	S32 deleteonexit;
+	STR processname;
 };
 
 struct ViewData
 {
-	int64 view_file_size;
+	S64 view_file_size;
 //	int view_file_size;
 	int view_max_line_length;
 	int view_tab_size;
 
-	STRPTR view_text_buffer;
-	int64 view_buffer_size;
+	STR view_text_buffer;
+	S64 view_buffer_size;
 //	int view_buffer_size;
 
-	STRPTR view_file_name;
-	STRPTR view_path_name;
+	STR view_file_name;
+	STR view_path_name;
 
 	int view_line_count;
 
@@ -77,7 +77,7 @@ struct ViewData
 	int view_lines_per_screen;
 	int view_last_line;
 	int view_last_charpos;
-	STRPTR view_last_char;
+	STR view_last_char;
 
 	int view_scroll;
 	int view_scroll_dir;
@@ -119,7 +119,7 @@ struct ViewData
 	char view_port_name[PN_SIZE];
 	struct MsgPort *view_port;
 
-	int16 view_colour_table[8];
+	S16 view_colour_table[8];
 	struct VisInfo view_vis_info;
 };
 

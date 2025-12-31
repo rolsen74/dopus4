@@ -170,7 +170,7 @@ void hilite_req_gadget(struct Window *win, U16 gadid)
 	}
 }
 
-int simplerequest(U32 image, STRPTR txt, ...)
+int simplerequest(U32 image, STR txt, ...)
 {
 	char *gads[11], *cancelgad = NULL, *gad, gadgets[1024] = { 0, };
 	int a, i, r = 1, rets[10], gnum = 0, rnum = 0;
@@ -180,7 +180,7 @@ int simplerequest(U32 image, STRPTR txt, ...)
 	va_start(ap, txt);
 	for(a = 0; a < 10; a++)
 	{
-		if(!(gad = (STRPTR)va_arg(ap, STRPTR)))
+		if(!(gad = (STR)va_arg(ap, STR)))
 		{
 			  break;
 		}
@@ -416,9 +416,9 @@ int dochecktype(struct dopusfiletype *type, char *name, int file, struct Examine
 {
 	char buf[514], buf2[1024], *recog;
 	int a, b, c, d, len, operation, fail = 0, prot[2], tprot, equ, err = 0, gotone = 0, test;
-	int32 val = 0, resstr;
+	S32 val = 0, resstr;
 	U32 res = 0;
-	int64 oldpos;
+	S64 oldpos;
 	struct DateStamp ds1, ds2;
 
 	len = strlen((recog = type->recognition)) + 1;
@@ -676,11 +676,11 @@ int checktypechars(int file, char *match, int nocase)
 	return (1);
 }
 
-int64 typesearch(int file, char *find, int flags, char *buffer, int bufsize)
+S64 typesearch(int file, char *find, int flags, char *buffer, int bufsize)
 {
 	char *findbuf, matchbuf[256];
 	int matchsize, a, len, size;
-	int64 oldpos;
+	S64 oldpos;
 	U32 value;
 
 	len = strlen(find);

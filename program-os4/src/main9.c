@@ -30,11 +30,11 @@
 
 #include "DOpus4.h"
 
-int64 bytes(STRPTR name, int64 *total, int *block)
+S64 bytes(STR name, S64 *total, int *block)
 {
 	struct InfoData *infodata = IDOS->AllocDosObject(DOS_INFODATA, NULL);
 	BPTR mylock, testlock;
-	int64 free = -1;
+	S64 free = -1;
 
 	if(!(mylock = IDOS->Lock(name, ACCESS_READ)))
 	{
@@ -60,8 +60,8 @@ int64 bytes(STRPTR name, int64 *total, int *block)
 			return (free);
 		}
 	}
-	*total = ((int64)infodata->id_BytesPerBlock) * infodata->id_NumBlocks;
-	free = *total - (infodata->id_BytesPerBlock * ((int64)infodata->id_NumBlocksUsed));
+	*total = ((S64)infodata->id_BytesPerBlock) * infodata->id_NumBlocks;
+	free = *total - (infodata->id_BytesPerBlock * ((S64)infodata->id_NumBlocksUsed));
 	*block = infodata->id_NumBlocks - infodata->id_NumBlocksUsed;
 	IDOS->UnLock(mylock);
 	IDOS->FreeDosObject(DOS_INFODATA, infodata);

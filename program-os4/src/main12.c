@@ -30,7 +30,7 @@
 
 #include "DOpus4.h"
 
-void dodiskinfo(STRPTR path)
+void dodiskinfo(STR path)
 {
 	BPTR lock;
 	char buffer[256];

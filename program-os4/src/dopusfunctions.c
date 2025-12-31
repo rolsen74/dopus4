@@ -182,11 +182,11 @@ struct CommandList commandlist[] =
 U32 rexx_signalbit;		/* Signal bit for ARexx port */
 S16 rexx_argcount;		/* ARexx argument count */
 char *rexx_args[16];		/* ARexx arguments */
-LONG rexx_arg_value[16];	/* Argument values */
+S32 rexx_arg_value[16];	/* Argument values */
 U8 rexx_global_flag = 0;	/* Signifies an ARexx command */
 char *rexx_pathbuffer[2];	/* Path buffer of an ARexx argument */
-LONG rexx_result_code;		/* Return code for ARexx functions */
-LONG rexx_return_value;		/* RC for ARexx functions */
+S32 rexx_result_code;		/* Return code for ARexx functions */
+S32 rexx_return_value;		/* RC for ARexx functions */
 
 U32 func_global_function = 0;	/* Global function number */
 char func_single_file[FILEBUF_SIZE] = { 0 };	/* Single file to operate on */
@@ -198,7 +198,7 @@ struct DirWindowPars func_reselection;	/* Reselection data */
 
 /* Parameters recognised by the Modify command */
 
-CONST_STRPTR modifynames[] =
+STR modifynames[] =
 {
 	"CopyFlags",		/* copyflags */
 	"DeleteFlags",		/* deleteflags */

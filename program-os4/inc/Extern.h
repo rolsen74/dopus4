@@ -35,9 +35,9 @@
 #ifndef INC_EXTERN_H
 #define INC_EXTERN_H
 
-extern CONST_STRPTR modifynames[];
-extern const char *config_replyport_basename;
-extern const char *str_protbits;
+extern STR modifynames[];
+extern STR config_replyport_basename;
+extern STR str_protbits;
 extern PLANEPTR drag_bob_buffer;				/* BOB buffer */
 extern PLANEPTR drag_bob_savebuffer;			/* BOB background save buffer */
 extern struct RecursiveDirectory *first_recurse;	/* First recursive directory pointer */
@@ -178,30 +178,20 @@ extern char str_hunt_name[80];					/* File name to hunt for */
 extern char formatstring[FORMATSTR_SIZE];
 extern char gadgetstring[100];
 extern char str_filter[40];						/* File filter for searching */
-extern LONG scrdata_old_offset_store;			/* Stored offset in directory window */
-extern LONG nil_file_handle;					/* Handle on the NIL: device */
-extern LONG rexx_result_code;					/* Return code for ARexx functions */
-extern LONG rexx_arg_value[16];					/* Argument values */
-extern LONG rexx_return_value;					/* RC for ARexx functions */
 extern BPTR dopusprint_segment;					/* Segment pointer for ConfigOpus */
 extern BPTR configopus_segment;					/* Segment pointer for ConfigOpus */
 extern BPTR ramdisk_lock;						/* Lock on RAM: */
 extern BPTR old_pr_cis;							/* Old pr_CIS pointer */
 extern BPTR old_pr_cos;							/* Old pr_COS pointer */
-extern BYTE config_changed;						/* Configuration has been changed */
-extern BYTE data_active_window;					/* Active directory window */
-extern BYTE data_gadgetrow_offset;				/* Gadget row offset */
-extern BYTE status_iconified;					/* Current iconified status */
-extern BYTE status_configuring;					/* Configuring status */
-extern BYTE status_publicscreen;				/* Are we on a public screen? */
-extern BYTE status_haveaborted;					/* The abort sequence has been hit */
-extern BYTE status_rexxabort;					/* Abort flag for ARexx scripts */
-extern BYTE status_justabort;					/* Have we just aborted? */
-extern BYTE status_previousabort;				/* Did we abort a while ago ? */
-extern BOOL global_swap_window;					/* Active window changed */
-extern BOOL glob_unprotect_all;					/* Unprotect all files */
-extern BOOL replacedirs;						/* Replace dirs instead of merging */
-extern BOOL docky;
+extern S32 scrdata_old_offset_store;			/* Stored offset in directory window */
+extern S32 nil_file_handle;						/* Handle on the NIL: device */
+extern S32 rexx_result_code;					/* Return code for ARexx functions */
+extern S32 rexx_arg_value[16];					/* Argument values */
+extern S32 rexx_return_value;					/* RC for ARexx functions */
+extern S32 global_swap_window;					/* Active window changed */
+extern S32 glob_unprotect_all;					/* Unprotect all files */
+extern S32 replacedirs;							/* Replace dirs instead of merging */
+extern S32 docky;
 extern PTR windowptr_save;						/* Saved Window Pointer */
 extern PTR general_memory_pool;					/* Memory pool for general stuff */
 extern PTR old_pr_consoletask;					/* Old pr_ConsoleTask pointer */
@@ -281,14 +271,14 @@ extern U16 pageflip_data1[5];
 extern U16 pageflip_data2[3];
 extern S16 rexx_argcount;						/* ARexx argument count */
 extern S16 data_drive_offset;					/* Current drive offset */
-extern int system_dopus_runcount;				/* Run count of this copy */
-extern int recurse_max_depth;					/* Maximum depth reached */
-extern int askeach;								/* Should replace requester be displayed */
-extern int search_last_line_pos;				/* Last line position searched */
-extern int search_found_lines;					/* Lines searched */
-extern int search_found_size;					/* Bytes searched */
-extern int search_flags;						/* Search flags */
-extern int autoskip;							/* Should files be automatically owerwritten */
+extern S32 system_dopus_runcount;				/* Run count of this copy */
+extern S32 recurse_max_depth;					/* Maximum depth reached */
+extern S32 askeach;								/* Should replace requester be displayed */
+extern S32 search_last_line_pos;				/* Last line position searched */
+extern S32 search_found_lines;					/* Lines searched */
+extern S32 search_found_size;					/* Bytes searched */
+extern S32 search_flags;						/* Search flags */
+extern S32 autoskip;							/* Should files be automatically owerwritten */
 extern U8 data_buffer_count[2];					/* Number of buffers in each window */
 extern U8 scrdata_statustext_pos;				/* Status text positioning */
 extern U8 scrdata_is_pal;						/* Indicates PAL or NTSC system */
@@ -297,5 +287,15 @@ extern U8 func_entry_deleted;					/* Indicates entry was deleted */
 extern U8 rexx_global_flag;						/* Signifies an ARexx command */
 extern U8 beepwave[];
 extern U8 xadflags;
+extern S8 config_changed;						/* Configuration has been changed */
+extern S8 data_active_window;					/* Active directory window */
+extern S8 data_gadgetrow_offset;				/* Gadget row offset */
+extern S8 status_iconified;						/* Current iconified status */
+extern S8 status_configuring;					/* Configuring status */
+extern S8 status_publicscreen;					/* Are we on a public screen? */
+extern S8 status_haveaborted;					/* The abort sequence has been hit */
+extern S8 status_rexxabort;						/* Abort flag for ARexx scripts */
+extern S8 status_justabort;						/* Have we just aborted? */
+extern S8 status_previousabort;					/* Did we abort a while ago ? */
 
 #endif // INC_EXTERN_H

@@ -278,7 +278,7 @@ enum functionnums
 
 struct CommandList
 {
-	CONST_STRPTR name;
+	STR name;
 	U32 function;
 	U32 flags;
 };
@@ -292,11 +292,11 @@ struct CommandList
 // extern U32 rexx_signalbit;	/* Signal bit for ARexx port */
 // extern S16 rexx_argcount;	/* ARexx argument count */
 // extern char *rexx_args[16];	/* ARexx arguments */
-// extern LONG rexx_arg_value[16];	/* Argument values */
+// extern S32 rexx_arg_value[16];	/* Argument values */
 // extern U8 rexx_global_flag;	/* Signifies an ARexx command */
 // extern char *rexx_pathbuffer[2];	/* Path buffer of an ARexx argument */
-// extern LONG rexx_result_code;	/* Return code for ARexx functions */
-// extern LONG rexx_return_value;	/* RC for ARexx functions */
+// extern S32 rexx_result_code;	/* Return code for ARexx functions */
+// extern S32 rexx_return_value;	/* RC for ARexx functions */
 
 // extern U32 func_global_function;	/* Global function number */
 // extern char func_single_file[FILEBUF_SIZE];	/* Single file to operate on */
@@ -308,7 +308,7 @@ struct CommandList
 
 /* Parameters recognised by the Modify command */
 
-// extern CONST_STRPTR modifynames[];
+// extern STR modifynames[];
 
 /* Data for Remember/Restore function */
 

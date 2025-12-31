@@ -30,13 +30,13 @@
 
 #include "DOpus4.h"
 
-int32 recursive_delete(STRPTR directory)
+S32 recursive_delete(STR directory)
 {
 	U32 a, rd_continue = 0, rd_abort = 0;
 	PTR context = IDOS->ObtainDirContextTags(EX_StringName, directory, EX_DoCurrentDir, TRUE, TAG_END);
-	int32 ret = 0, errorcode = 0;
+	S32 ret = 0, errorcode = 0;
 	char buf[300], buf2[100];
-	STRPTR nodename;
+	STR nodename;
 
 	if(context)
 	{
@@ -174,9 +174,9 @@ int32 recursive_delete(STRPTR directory)
 	return (ret);
 }
 
-int32 recursive_getbytes(STRPTR sourcename, int32 blocksize, int32 ignore)
+S32 recursive_getbytes(STR sourcename, S32 blocksize, S32 ignore)
 {
-	int32 ret = 0, blocks;
+	S32 ret = 0, blocks;
 	struct ExamineData *data;
 	PTR context;
 
@@ -224,9 +224,9 @@ int32 recursive_getbytes(STRPTR sourcename, int32 blocksize, int32 ignore)
 	return ret;
 }
 
-int32 huntfunc(struct Hook *hook, STRPTR matchstring, struct ExamineData *data)
+S32 huntfunc(struct Hook *hook, STR matchstring, struct ExamineData *data)
 {
-	int32 ret = TRUE;
+	S32 ret = TRUE;
 
 	if(matchstring)
 	{
@@ -240,12 +240,12 @@ int32 huntfunc(struct Hook *hook, STRPTR matchstring, struct ExamineData *data)
 	return ret;
 }
 
-int32 recursive_hunt(STRPTR sourcename)
+S32 recursive_hunt(STR sourcename)
 {
-	int32 ret = 0, y;
+	S32 ret = 0, y;
 	struct ExamineData *data;
 	PTR context;
-	STRPTR newsourcename;
+	STR newsourcename;
 	struct Hook *hunthook;
 
 	if((hunthook = IExec->AllocSysObjectTags(ASOT_HOOK, ASOHOOK_Entry, huntfunc, TAG_END)))
@@ -289,7 +289,7 @@ int32 recursive_hunt(STRPTR sourcename)
 				}
 				if(EXD_IS_FILE(data))
 				{
-					STRPTR textfmt;
+					STR textfmt;
 					char gadfmt[100];
 					int x, len = strlen(globstring[STR_FOUND_A_MATCH]) + strlen(sourcename) + strlen(data->Name) + 4;
 

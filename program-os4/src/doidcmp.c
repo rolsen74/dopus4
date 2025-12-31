@@ -67,7 +67,7 @@ void doidcmp(void)
 				continue;
 			hotkey = dopus_globalhotkey;
 			dopus_globalhotkey = NULL;
-			IExec->CopyMem((STRPTR) & hotkey->func.which, (STRPTR) & par, sizeof(struct dopusfuncpar));
+			IExec->CopyMem((STR) & hotkey->func.which, (STR) & par, sizeof(struct dopusfuncpar));
 			par.which &= FLAG_OUTWIND | FLAG_NOQUOTE | FLAG_SHELLUP | FLAG_DOPUSUP;
 			par.which |= FLAG_ASYNC;
 			if(par.which & FLAG_OUTWIND)

@@ -40,21 +40,21 @@ void about( void );
 
 // -- arbiter.c
 int ra_progresswindow_close( void );
-int ra_progresswindow_update_one( int64, int64, STRPTR );
-int ra_progresswindow_update_two( int32 );
-int32 install_arbiter( void );
-int32 arbiter_process( char *, int32, struct ExecBase * );
-int32 arbiter_command( U32, U32, U32, int64, int64, PTR, char );
-Object *ra_progresswindow_build( STRPTR, int32, char );
+int ra_progresswindow_update_one( S64, S64, STR );
+int ra_progresswindow_update_two( S32 );
+S32 install_arbiter( void );
+S32 arbiter_process( char *, S32, struct ExecBase * );
+S32 arbiter_command( U32, U32, U32, S64, S64, PTR, char );
+Object *ra_progresswindow_build( STR, S32, char );
 struct Window *ra_progresswindow_open( Object * );
 
 // -- archive.c
 int readarchive( struct DirectoryWindow *, int );
 void freearchive( struct DirectoryWindow * );
-BOOL unarcfiledir( struct DirectoryWindow *, const char *, char *, const char * );
-BOOL getsourcefromarc( struct DirectoryWindow *, char *, char *, int );
+S32 unarcfiledir( struct DirectoryWindow *, STR , char *, STR );
+S32 getsourcefromarc( struct DirectoryWindow *, char *, char *, int );
 void arcfillfib( struct FileInfoBlock *, struct Directory * );
-void removetemparcfile( const char * );
+void removetemparcfile( STR );
 void remove_arbiter( void );
 U32 extractarchive( char *, char *, char * );
 
@@ -88,19 +88,19 @@ void do_path_completion( int, U16 );
 // -- custom.c
 int handlefunctionss( char *, char *, char *, struct dopusfuncpar *, struct function_data * );
 int closescriptfile( struct dopusfuncpar *, int, struct function_data * );
-void parserunline( STRPTR, STRPTR, int );
+void parserunline( STR, STR, int );
 int buildcustfunc( char *, int, char *, int *, int, int, int, struct function_data * );
 int getfunction( char *, char ** );
 int filloutdummy( char *, struct Directory * );
 int customthing( char *, char *, char *, struct dopusfuncpar *, struct function_data * );
 int openscriptfile( struct dopusfuncpar *, struct function_data * );
-int getdummyfile( struct Directory *, STRPTR, int );
+int getdummyfile( struct Directory *, STR, int );
 struct Directory *custgetfirst( struct function_data * );
 int addfilename( char *, char *, char *, int );
 void custunselect( struct Directory *, int, struct function_data * );
 void custnextsel( struct Directory ** );
 struct Directory *custgetfirst( struct function_data * );
-int32 getdummypath( STRPTR, int, int );
+S32 getdummypath( STR, int, int );
 int check_dest_path( struct function_data * );
 void build_default_string( char *, char *, char *, char *, char *, int );
 struct Directory *reload_file( int, char * );
@@ -155,8 +155,8 @@ char *astring( int );
 void read_data_files( int );
 struct TextFont *getfont( char *, int *, int, int );
 void setupdisplay( int );
-void get_config_file( STRPTR, CONST_STRPTR, int );
-int get_data_file( char *, const char *, int );
+void get_config_file( STR, STR, int );
+int get_data_file( char *, STR , int );
 int SetUp( int );
 
 // -- main1.c
@@ -187,14 +187,14 @@ void entry_text( int, struct Directory *, char *, int, int, int );
 void setsizedisplen( struct RastPort * );
 void displaydirgiven( int, struct Directory *, char );
 void endfollow( int );
-void buildkmgstring( char *, unsigned long long, int, int );
+void buildkmgstring( char *, U64, int, int );
 void doinfodisplay( struct Directory *, int );
 void display_entry( struct Directory *, int, int, int );
 
 // -- main3.c
 void busy( void );
 void unbusy( void );
-struct Directory *addfile( struct DirectoryWindow *, int, char *, long long, int, struct DateStamp *, char *, int, int, int, char *, struct Directory *, U16, U16);
+struct Directory *addfile( struct DirectoryWindow *, int, char *, S64, int, struct DateStamp *, char *, int, int, int, char *, struct Directory *, U16, U16);
 void removefile( struct Directory *, struct DirectoryWindow *, int, int );
 int doroot( char *, int );
 void free_file_memory( struct Directory * );
@@ -207,14 +207,14 @@ void sortdir( struct DirectoryWindow *, int );
 // -- main4.c
 void doarrowgadgets( struct Gadget *, int );
 void rectfill( struct RastPort *, int, int, int, int );
-void dolittlegads( struct Gadget *, STRPTR, int );
+void dolittlegads( struct Gadget *, STR, int );
 int checkscreenmode( U32 );
 char *isicon( char * );
 int dateformat( int );
 int isvalidwindow( int );
 int iconwrite( int, char * );
 int copyicon( char *, char *, int * );
-int readfile( char *, char **, int64 * );
+int readfile( char *, char **, S64 * );
 void makermbgad( struct RMBGadget *, struct Gadget *, int );
 void makedir( int );
 char *getarexxpath( int, int, int, int );
@@ -277,11 +277,11 @@ void get_colour_table( void );
 void do3dbox( struct RastPort *, int, int, int, int );
 void SetDrawModes( struct RastPort *, U8, U8, U8 );
 void free_colour_table( void );
-int64 bytes( char *, int64 *, int * );
+S64 bytes( char *, S64 *, int * );
 
 // -- main10.c
-struct MsgPort *CreateUniquePort( CONST_STRPTR, STRPTR, int *, int );
-void initdatetime( struct DateTime *, STRPTR, STRPTR, int );
+struct MsgPort *CreateUniquePort( STR, STR, int *, int );
+void initdatetime( struct DateTime *, STR, STR, int );
 U32 clone_screen( struct Screen *, struct ExtNewScreen * );
 void checksize( int );
 void copy_datestamp( struct DateStamp *, struct DateStamp * );
@@ -292,7 +292,7 @@ char *parsedatetime( char *, char *, char *, int *, int );
 
 // -- main11.c
 void iconify( int, int, int );
-void iconstatustext( const char *, int );
+void iconstatustext( STR , int );
 int getmaxmem( U32 );
 void cleanupiconify( void );
 
@@ -312,7 +312,7 @@ int setdate( char *, struct DateStamp * );
 void strtostamp( char *, char *, struct DateStamp * );
 
 // -- main14.c
-int32 expand_path( CONST_STRPTR, STRPTR );
+S32 expand_path( STR, STR );
 struct ExamineData *examineobject( char * );
 int checkexist( char *, int * );
 void doassign( int );
@@ -333,7 +333,7 @@ void dragcompgad( int, int );
 // -- main16.c
 void readhelp( char *file );
 void dohelp( char *, char *, int, int, char * );
-void setdirsize( struct Directory *, long long, int );
+void setdirsize( struct Directory *, S64, int );
 void checkstringgads( int );
 int showfont( char *, int, int );
 int checkisfont( char *, char *, int );
@@ -344,24 +344,24 @@ void doreadhelp( char * );
 int rexxdisp( struct RexxMsg *, struct CommandList *, char * );
 void dopustofront( void );
 void removeargstring( int );
-int parse( STRPTR );
-void rexx_return( struct RexxMsg *, long long );
+int parse( STR );
+void rexx_return( struct RexxMsg *, S64 );
 void dopustoback( void );
 void modify( U8 * );
 void dopustoback( void );
 
 // -- main18.c
-int recursedir( STRPTR, STRPTR, int, int );
-int addrecurse( struct DOpusRemember **, STRPTR, STRPTR, int, PTR, PTR, BPTR, struct FileInfoBlock *, struct Directory *, struct DirectoryWindow * );
+int recursedir( STR, STR, int, int );
+int addrecurse( struct DOpusRemember **, STR, STR, int, PTR, PTR, BPTR, struct FileInfoBlock *, struct Directory *, struct DirectoryWindow * );
 
 // -- main19.c
-int simplerequest( U32 image, STRPTR txt, ...) ;
+int simplerequest( U32 image, STR txt, ...) ;
 int whatsit( char *, int, char *, char * );
 void doreselect( struct DirWindowPars *, int );
 void makereselect( struct DirWindowPars *, int );
 struct dopusfiletype *checkfiletype( char *, int, int );
 void shutthingsdown( int );
-int64 typesearch( int, char *, int, char *, int );
+S64 typesearch( int, char *, int, char *, int );
 int searchbuffer( char *, int, char *, int, int );
 int dochecktype( struct dopusfiletype *, char *, int, struct ExamineData * );
 int dorequest( struct DOpusSimpleRequest *, char *, char **, int *, struct Window * );
@@ -386,9 +386,9 @@ void layout_menus( void );
 void nextdrives( void );
 void setupgadgets( void );
 void drawgadgets( int, int );
-int gettextlength( struct TextFont *, CONST_STRPTR, int *, int );
+int gettextlength( struct TextFont *, STR, int *, int );
 void fixgadgetprop( void );
-int dotextlength( struct RastPort *, CONST_STRPTR, int *, int );
+int dotextlength( struct RastPort *, STR, int *, int );
 void doposdriveprop( void );
 void doposgadgetprop( int );
 void drawgadgetcorner( struct RastPort *, int, int );
@@ -417,12 +417,12 @@ void do_prot_display( int, Object_Border *, struct Gadget * );
 int getprotectdata( int *, int * );
 
 // -- reaction.c
-int ra_simplerequest( CONST_STRPTR, CONST_STRPTR, U32 );
+int ra_simplerequest( STR, STR, U32 );
 
 // -- recurse.c
-int32 recursive_getbytes( STRPTR, int32, int32 );
-int32 recursive_delete( STRPTR );
-int32 recursive_hunt( STRPTR );
+S32 recursive_getbytes( STR, S32, S32 );
+S32 recursive_delete( STR );
+S32 recursive_hunt( STR );
 
 // -- remember.c
 void do_restore_config( struct RememberData * );
@@ -466,16 +466,16 @@ void defselect( int, int, int );
 int getselectdata( char **, int * );
 
 // -- strings.c
-void readstrings( const char * );
-int getkeyshortcut( CONST_STRPTR );
+void readstrings( STR );
+int getkeyshortcut( STR );
 
 // -- strstri.c
-CONST_STRPTR strstri( CONST_STRPTR, CONST_STRPTR );
+STR strstri( STR, STR );
 
 // -- tasks.c
 void hotkeytaskcode( void );
 void clocktask( void );
-CxObj *set_dopus_filter( CxObj *, struct MsgPort *, const char *, U16, U16, int, int );
+CxObj *set_dopus_filter( CxObj *, struct MsgPort *, STR , U16, U16, int, int );
 void add_hotkey_objects( CxObj *, struct MsgPort *, int );
 void set_hotkey( CxObj *, U16, U16 );
 
@@ -483,7 +483,7 @@ void set_hotkey( CxObj *, U16, U16 );
 void do_remember_config( struct RememberData * );
 
 // -- view.c
-int viewfile( STRPTR, STRPTR, int, STRPTR, int, int );
+int viewfile( STR, STR, int, STR, int, int );
 void cleanupviewfile( struct ViewData * );
 
 #endif // INC_PROTOS_H

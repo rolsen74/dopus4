@@ -37,7 +37,7 @@ static U32 oldidle, olddisp;
 
 int getusage(void)
 {
-	LONG idlediff, dispdiff;
+	S32 idlediff, dispdiff;
 
 	idlediff = ((struct ExecBase *)(IExec->Data.LibBase))->IdleCount - oldidle;
 	dispdiff = ((struct ExecBase *)(IExec->Data.LibBase))->DispCount - olddisp;

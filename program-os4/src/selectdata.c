@@ -138,7 +138,7 @@ static struct TagItem select_base_gadget[] =
 
 static int select_base, select_type;
 
-int getselectdata(STRPTR *buffer, int *selbase)
+int getselectdata(STR *buffer, int *selbase)
 {
 	U32 class = 0, gadgetid = 0, code = 0;
 	struct Window *swindow;

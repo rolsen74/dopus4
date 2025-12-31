@@ -31,7 +31,7 @@
 #include "DOpus4.h"
 
 /* ReAction Requester */
-int ra_simplerequest(CONST_STRPTR format, CONST_STRPTR gadgets, U32 type)
+int ra_simplerequest(STR format, STR gadgets, U32 type)
 {
 	Object *requester;
 	U32 result = 0;
@@ -64,9 +64,9 @@ Object *Objects[OBJ_NUM];
 #define GAD(x) (struct Gadget *)Objects[x]
 
 struct Window *progwindow;
-int32 fuelargs[] = { 0, 0 };
+S32 fuelargs[] = { 0, 0 };
 
-Object *ra_progresswindow_build(STRPTR title, int32 totalfiles, char copy_file_indicator)
+Object *ra_progresswindow_build(STR title, S32 totalfiles, char copy_file_indicator)
 {
 	fuelargs[0] = 0;
 	fuelargs[1] = totalfiles;
@@ -154,17 +154,17 @@ int ra_progresswindow_close(void)
 	return 0;
 }
 
-int ra_progresswindow_update_one(int64 readwrite, int64 total, STRPTR curname)
+int ra_progresswindow_update_one(S64 readwrite, S64 total, STR curname)
 {
 	if((config->dynamicflags & UPDATE_PROGRESSIND_COPY))
 	{
-		IIntuition->RefreshSetGadgetAttrs(GAD(OBJ_FUELGAUGE_ONE), progwindow, NULL, GA_Text, curname, FUELGAUGE_Level, (int32)((readwrite * 100) / total), TAG_END);
+		IIntuition->RefreshSetGadgetAttrs(GAD(OBJ_FUELGAUGE_ONE), progwindow, NULL, GA_Text, curname, FUELGAUGE_Level, (S32)((readwrite * 100) / total), TAG_END);
 	}
 
 	return 0;
 }
 
-int ra_progresswindow_update_two(int32 value)
+int ra_progresswindow_update_two(S32 value)
 {
 	fuelargs[0] += value;
 	IIntuition->RefreshSetGadgetAttrs(GAD(OBJ_FUELGAUGE_TWO), progwindow, NULL, FUELGAUGE_Level, fuelargs[0], FUELGAUGE_VarArgs, &fuelargs, TAG_END);

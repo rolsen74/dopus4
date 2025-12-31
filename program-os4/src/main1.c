@@ -30,15 +30,15 @@
 
 #include "DOpus4.h"
 
-int readsetup(STRPTR file)
+int readsetup(STR file)
 {
 	struct ConfigStuff cstuff;
-	STRPTR s;
+	STR s;
 	int a;
 
 	strlcpy(str_config_file, file, sizeof(str_config_file));
 	strlcpy(str_config_basename, file, sizeof(str_config_basename));
-	if((s = (STRPTR)strstri(IDOS->FilePart(str_config_basename), ".CFG")))
+	if((s = (STR)strstri(IDOS->FilePart(str_config_basename), ".CFG")))
 		*s = 0;
 
 	fixcstuff(&cstuff);
@@ -58,7 +58,7 @@ int readsetup(STRPTR file)
 	return (a);
 }
 
-int savesetup(STRPTR path)
+int savesetup(STR path)
 {
 	struct ConfigStuff cstuff;
 	int a;

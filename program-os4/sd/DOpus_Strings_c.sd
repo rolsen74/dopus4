@@ -52,7 +52,7 @@ static const struct DefaultString default_strings[] =
 char str_okaystring[30];
 char str_cancelstring[30];
 
-void readstrings(CONST_STRPTR file)
+void readstrings( STR file )
 {
 	stringdata.default_table = default_strings;
 	stringdata.string_count = STR_STRING_COUNT;
@@ -66,7 +66,7 @@ void readstrings(CONST_STRPTR file)
 	strlcpy(str_cancelstring, globstring[STR_CANCEL], sizeof(str_cancelstring));
 }
 
-int getkeyshortcut(CONST_STRPTR str)
+int getkeyshortcut( STR str )
 {
 	char *c;
 

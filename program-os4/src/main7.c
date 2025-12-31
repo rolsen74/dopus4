@@ -45,22 +45,22 @@ static struct MsgPort *audio_port[2];	/* 8SVX Sound player Ports */
 static struct IOAudio *audio_req1[2];	/* Audio IO Request block #1 */
 static struct IOAudio *audio_req2[2];	/* Audio IO Request block #2 */
 
-static STRPTR audiodata;	/* Audio data to play */
-static int64 audio_size;	/* Size of audio data */
+static STR audiodata;	/* Audio data to play */
+static S64 audio_size;	/* Size of audio data */
 
 //struct Library *AHIBase;
 struct Device *AHIBase;
 struct AHIIFace *IAHI;
 static struct MsgPort *AHImp;
 static struct AHIRequest *AHIio;
-static BYTE AHIDevice = -1;
+static S8 AHIDevice = -1;
 static struct AHIAudioCtrl *actrl;
 
 
-int doplay8svx(STRPTR fname, int loop)
+int doplay8svx(STR fname, int loop)
 {
 	Object *o;
-	BYTE sig;
+	S8 sig;
 
 	if((o = IDataTypes->NewDTObject(fname, DTA_GroupID, GID_SOUND, TAG_END)))
 	{
@@ -104,7 +104,7 @@ void drawrecaround(struct RastPort *r, int x, int y, int x1, int y1, int width, 
 
 /* Open the device for low-level usage */
 
-BOOL OpenAHI(void)
+S32 OpenAHI(void)
 {
 //	if((AHImp = IExec->CreateMsgPort()))
 	if((AHImp = IExec->AllocSysObject(ASOT_PORT, NULL)))
@@ -153,7 +153,7 @@ void CloseAHI(void)
 	IAHI = NULL;
 }
 
-BYTE AHIsignal = -1;
+S8 AHIsignal = -1;
 static int AHIloops;
 
 U32 AHISoundFunc(struct AHIAudioCtrl *actrl, struct AHISoundMessage *smsg)
@@ -172,10 +172,10 @@ U32 AHISoundFunc(struct AHIAudioCtrl *actrl, struct AHISoundMessage *smsg)
 
 static struct Hook AHISoundHook;
 
-int doplay8svxold(STRPTR fname, int loop)
+int doplay8svxold(STR fname, int loop)
 {
 	struct VoiceHeader *vhdr = NULL;
-	STRPTR p8data, psample = NULL, ry, compressbuf;
+	STR p8data, psample = NULL, ry, compressbuf;
 	U32 size, class, rsize, chan = 0, pan = Unity / 2, waitbits, sigs;
 	U16 code;
 	ChunkHeader *p8chunk;
@@ -608,7 +608,7 @@ void dosound(int type)
 
 static char codetodelta[16] = { -34, -21, -13, -8, -5, -3, -2, -1, 0, 1, 2, 3, 5, 8, 13, 21 };
 
-char DUnpack(STRPTR source, int n, STRPTR dest, char x)
+char DUnpack(STR source, int n, STR dest, char x)
 {
 	unsigned char d;
 	int i, lim;

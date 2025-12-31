@@ -162,7 +162,7 @@ void makedir(int rexx)
 	return;
 }
 
-int iconwrite(int type, STRPTR name)
+int iconwrite(int type, STR name)
 {
 	int suc, err;
 	struct DiskObject *diskobj;
@@ -240,7 +240,7 @@ int iconwrite(int type, STRPTR name)
 	}
 }
 
-int copyicon(STRPTR srce, STRPTR dest, int *err)
+int copyicon(STR srce, STR dest, int *err)
 {
 	int suc;
 	struct DiskObject *diskobj;
@@ -267,7 +267,7 @@ int copyicon(STRPTR srce, STRPTR dest, int *err)
 	return (suc);
 }
 
-char *isicon(STRPTR name)
+char *isicon(STR name)
 {
 	int a;
 
@@ -340,7 +340,7 @@ char *getarexxpath(int rexx, int win, int num, int argnum)
 	return (str_pathbuffer[win]);
 }
 
-int readfile(STRPTR name, STRPTR *buf, int64 *size)
+int readfile(STR name, STR *buf, S64 *size)
 {
 	int in, retval  = 0, filesize;
 
@@ -357,7 +357,7 @@ int readfile(STRPTR name, STRPTR *buf, int64 *size)
 	}
 	IDOS->Close(in);
 
-	*size = (int64)filesize;
+	*size = (S64)filesize;
 
 	return (retval);
 }
@@ -463,7 +463,7 @@ void makermbgad(struct RMBGadget *rmbgad, struct Gadget *gad, int high)
 		rmbgad->flags &= ~RGF_ALTBORD;
 }
 
-void dolittlegads(struct Gadget *gad, STRPTR txt, int num)
+void dolittlegads(struct Gadget *gad, STR txt, int num)
 {
 	int a, y;
 	struct TextFont *font;

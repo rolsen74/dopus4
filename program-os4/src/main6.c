@@ -295,7 +295,7 @@ void quickfixmenus(void)
 	}
 }
 
-char *getfiledescription(STRPTR name, int win)
+char *getfiledescription(STR name, int win)
 {
 	int a;
 	char buf[256];
@@ -400,7 +400,7 @@ char *get_our_pubscreen(void)
 
 /* Change name of arexx port */
 
-void change_port_name(STRPTR name)
+void change_port_name(STR name)
 {
 	IExec->Forbid();
 	IExec->RemPort(arexx_port);

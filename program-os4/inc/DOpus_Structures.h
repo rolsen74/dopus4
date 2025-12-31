@@ -110,11 +110,11 @@ struct DirectoryWindow
 	char diskname[32];
 	int total;
 	int filetot, dirtot, filesel, dirsel;
-	int64 bytestot, bytessel;
+	S64 bytestot, bytessel;
 	int offset, hoffset;
 	int oldoff, oldhoff;
 	int hlen;
-	int64 disktot, diskfree;
+	S64 disktot, diskfree;
 	int diskblock;
 	char custhandler[32];
 	char realdevice[32];

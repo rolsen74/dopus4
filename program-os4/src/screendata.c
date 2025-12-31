@@ -74,7 +74,7 @@ struct ExtNewScreen main_scr =
 	0, 0, 0, 0, 0, 0, 1, 0,
 	CUSTOMSCREEN | SCREENBEHIND | NS_EXTENDED,
 	&main_screen_attr,
-	(STRPTR) str_arexx_portname,
+	(STR) str_arexx_portname,
 	NULL, NULL,
 	mainscreen_tags
 };
@@ -167,7 +167,7 @@ U16 scrdata_font_baseline;	/* Baseline of the dir window font */
 
 U8 scrdata_is_pal;		/* Indicates PAL or NTSC system */
 U8 scrdata_statustext_pos = 0;	/* Status text positioning */
-LONG scrdata_old_offset_store = -1;	/* Stored offset in directory window */
+S32 scrdata_old_offset_store = -1;	/* Stored offset in directory window */
 
 U16 scrdata_xoffset;		/* General x-offset */
 U16 scrdata_yoffset;		/* General y-offset */
@@ -237,8 +237,8 @@ char str_undobuffer[UNDOBUF_SIZE];	/* General undo buffer for string gads */
 struct StringInfo		/* Path fields StringInfos */
 	path_stringinfo[2] =
 {
-	{ (STRPTR) str_pathbuffer[0], (STRPTR) str_undobuffer, 0, PATHBUF_SIZE, 0 },
-	{ (STRPTR) str_pathbuffer[1], (STRPTR) str_undobuffer, 0, PATHBUF_SIZE, 0 }
+	{ (STR) str_pathbuffer[0], (STR) str_undobuffer, 0, PATHBUF_SIZE, 0 },
+	{ (STR) str_pathbuffer[1], (STR) str_undobuffer, 0, PATHBUF_SIZE, 0 }
 };
 
 struct Gadget *main_gadgets,	/* Custom gadgets */

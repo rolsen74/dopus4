@@ -82,8 +82,8 @@ void freedir(struct DirectoryWindow *dir, int win)
 
 int getdir(struct DirectoryWindow *dir, int win, int incmess)
 {
-	int32 tot = 1, a, type = 0, subtype = 0;
-	int64 size;
+	S32 tot = 1, a, type = 0, subtype = 0;
+	S64 size;
 	BPTR mylock;
 	char buf[256], commentbuf[80];
 //	struct MsgPort *deviceport;
@@ -782,7 +782,7 @@ void drawentry(char *text, int win)
 	char *t = NULL;
 	struct TextCode *c = (struct TextCode *)text;
 	WORD skip;
-	BOOL quit = FALSE;
+	S32 quit = FALSE;
 
 	y0 = rp->cp_y - scrdata_font_baseline;
 	y1 = y0 + rp->Font->tf_YSize - 1;

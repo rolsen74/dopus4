@@ -43,10 +43,10 @@ struct ArbiterMessage
 {
 	struct Message msg;
 	U32 command;
-	int32 current;
-	int32 total;
-	int64 file_current;
-	int64 file_total;
+	S32 current;
+	S32 total;
+	S64 file_current;
+	S64 file_total;
 	PTR data;
 	char copy_file_indicator;
 };

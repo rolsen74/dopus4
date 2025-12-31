@@ -72,7 +72,7 @@ struct PopupMenu *sortmenu /*=NULL*/ ;		/* Sort pop-up menu */
 /* application.library stuff */
 
 U32 appID;
-BOOL docky;
+S32 docky;
 struct MsgPort *applibport;
 
 /* xadmaster.library stuff */
@@ -114,7 +114,7 @@ struct SignalSemaphore *ss;
 
 BPTR ramdisk_lock /*=0*/ ;			/* Lock on RAM: */
 PTR windowptr_save /*=NULL*/ ;			/* Saved Window Pointer */
-LONG nil_file_handle /*=0*/ ;			/* Handle on the NIL: device */
+S32 nil_file_handle /*=0*/ ;			/* Handle on the NIL: device */
 
 BPTR old_pr_cis /*=0*/ ;			/* Old pr_CIS pointer */
 BPTR old_pr_cos /*=0*/ ;			/* Old pr_COS pointer */
@@ -180,22 +180,22 @@ char *str_last_statustext /*=NULL*/ ;		/* Last status text displayed */
 
 char *str_last_rexx_result /*=NULL*/ ;		/* Last ARexx result */
 
-const char *str_protbits = "HSPARWED";
+STR str_protbits = "HSPARWED";
 
 /* Various data */
 
-BYTE status_iconified /*=0*/ ;			/* Current iconified status */
-BYTE status_configuring = -1;			/* Configuring status */
-BYTE status_justabort /*=0*/ ;			/* Have we just aborted? */
-BYTE status_haveaborted /*=0*/ ;		/* The abort sequence has been hit */
-BYTE status_rexxabort /*=0*/ ;			/* Abort flag for ARexx scripts */
-BYTE status_previousabort /*=0*/ ;		/* Did we abort a while ago ? */
-BYTE status_publicscreen /*=0*/ ;		/* Are we on a public screen? */
+S8 status_iconified /*=0*/ ;			/* Current iconified status */
+S8 status_configuring = -1;			/* Configuring status */
+S8 status_justabort /*=0*/ ;			/* Have we just aborted? */
+S8 status_haveaborted /*=0*/ ;		/* The abort sequence has been hit */
+S8 status_rexxabort /*=0*/ ;			/* Abort flag for ARexx scripts */
+S8 status_previousabort /*=0*/ ;		/* Did we abort a while ago ? */
+S8 status_publicscreen /*=0*/ ;		/* Are we on a public screen? */
 U32 status_flags /*=0*/ ;			/* Various status bits */
 
-BYTE data_active_window /*=0*/ ;		/* Active directory window */
+S8 data_active_window /*=0*/ ;		/* Active directory window */
 U8 data_buffer_count[2] /*={0}*/ ;		/* Number of buffers in each window */
-BYTE data_gadgetrow_offset /*=0*/ ;		/* Gadget row offset */
+S8 data_gadgetrow_offset /*=0*/ ;		/* Gadget row offset */
 S16 data_drive_offset /*=0*/ ;		/* Current drive offset */
 U32 data_colorclock /*=0*/ ;			/* Color clock value for this system */
 
@@ -205,7 +205,7 @@ U32 time_previous_sec /*=0*/ ;		/* Previous Second (from Intuition) */
 U32 time_previous_micro /*=0*/ ;		/* Previous Micro (from Intuition) */
 
 //U8 system_version2 /*=0*/ ;			/* OS version 2 or greater */
-int system_dopus_runcount /*=0*/ ;		/* Run count of this copy */
+S32 system_dopus_runcount /*=0*/ ;		/* Run count of this copy */
 
 U16 scr_gadget_rows /*=0*/ ;			/* Number of button rows */
 U16 scr_gadget_bank_count /*=0*/ ;		/* Number of button banks */
@@ -213,8 +213,8 @@ U16 scr_gadget_bank_count /*=0*/ ;		/* Number of button banks */
 U16 scr_min_width /*=0*/ ;			/* Minimum window width */
 U16 scr_min_height /*=0*/ ;			/* Minimum window height */
 
-int askeach /* = 0 */ ;				/* Should replace requester be displayed */
-int autoskip /* = 0 */ ;			/* Should files be automatically owerwritten */
+S32 askeach /* = 0 */ ;				/* Should replace requester be displayed */
+S32 autoskip /* = 0 */ ;			/* Should files be automatically owerwritten */
 
 /* Configuration data */
 
@@ -222,9 +222,9 @@ struct Config *config /*=NULL*/ ;		/* Configuration structure */
 BPTR configopus_segment /*=NULL*/ ;		/* Segment pointer for ConfigOpus */
 BPTR dopusprint_segment /*=NULL*/ ;		/* Segment pointer for ConfigOpus */
 //BPTR external_mod_segment[3] /*={0}*/ ;		/* External module segments */
-BYTE config_changed /*=0*/ ;			/* Configuration has been changed */
+S8 config_changed /*=0*/ ;			/* Configuration has been changed */
 
-const char *config_replyport_basename = "dopus4_config_reply";
+STR config_replyport_basename = "dopus4_config_reply";
 
 /* Disk and DOS operations data */
 
@@ -239,9 +239,9 @@ struct DateStamp dos_copy_date /*={0}*/ ;	/* DateStamp of file last copied */
 U32 dos_copy_protection /*=0*/ ;		/* Protection of file last copied */
 char dos_copy_comment[80] /*={0}*/ ;		/* Comment of file last copied */
 
-BOOL glob_unprotect_all /*=0*/ ;		/* Unprotect all files */
+S32 glob_unprotect_all /*=0*/ ;		/* Unprotect all files */
 
-BOOL global_swap_window = FALSE;		/* Active window changed */
+S32 global_swap_window = FALSE;		/* Active window changed */
 
 struct Directory dos_global_entry /*={0}*/ ;	/* Global single file entry */
 
@@ -269,7 +269,7 @@ int recurse_max_depth /*=0*/ ;				/* Maximum depth reached */
 
 struct path_complete completion[2] /*={{0},{0}}*/ ;	/* Path-name completion data */
 char *copybuffer; /* Global file copy buffer for CopyFile() in main5.c */
-BOOL replacedirs = FALSE; /* Replace dirs instead of merging */
+S32 replacedirs = FALSE; /* Replace dirs instead of merging */
 
 struct StringData stringdata;
 

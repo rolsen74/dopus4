@@ -31,7 +31,7 @@
 #include "DOpus4.h"
 
 
-int checkisfont(STRPTR pathname, STRPTR fontname, int fontname_size)
+int checkisfont(STR pathname, STR fontname, int fontname_size)
 {
 	int a;
 	char fontsize[36], fontpath[256], *ptr;
@@ -68,7 +68,7 @@ int showfont(char *name, int size, int np)
 	char a;
 	struct TextFont *font;
 	char fontbuf[256], *fontptr;
-	struct TextAttr sfattr = { (STRPTR) name, size, 0, 0 };
+	struct TextAttr sfattr = { (STR) name, size, 0, 0 };
 	struct RastPort *font_rp;
 
 	if (!(font = IDiskfont->OpenDiskFont(&sfattr)))
@@ -210,8 +210,8 @@ void readhelp(char *file)
 void doreadhelp(char *file)
 {
 	int a, b = 0, inmsg;
-	int64 helpsize;
-	STRPTR helpbuf, buf;
+	S64 helpsize;
+	STR helpbuf, buf;
 	struct Help *temph, *curhelp;
 
 	freehelp();
@@ -283,7 +283,7 @@ void doreadhelp(char *file)
 	IExec->FreeVec(helpbuf);
 }
 
-CONST_STRPTR helpcontext[] =
+STR helpcontext[] =
 {
 	"Main",
 	"About",
@@ -480,7 +480,7 @@ void dohelp(char *name, char *func, int key, int qual, char *defmsg)
 		AMIGAGUIDECONTEXT agc;
 		char buf[32];
 
-		nag.nag_Name = (STRPTR)"DirectoryOpus.guide";
+		nag.nag_Name = (STR)"DirectoryOpus.guide";
 		nag.nag_Screen = Window->WScreen;
 		nag.nag_Flags = 0;
 		nag.nag_Context = (PTR )helpcontext; //(PTR ) eliminates warning
@@ -504,7 +504,7 @@ void checkstringgads(int a)
 	strlcpy(dopus_curwin[a]->directory, str_pathbuffer[a], sizeof(dopus_curwin[0]->directory));
 }
 
-void setdirsize(struct Directory *dir, long long byte, int win)
+void setdirsize(struct Directory *dir, S64 byte, int win)
 {
 	if(status_iconified || win == -1)
 		return;

@@ -35,7 +35,7 @@ int countlines(struct ViewData *vd)
 	char *buf, *lws;	// Last whitespace character (for wordwrap)
 
 //	int size, linecount;
-	int64 size, linecount;
+	S64 size, linecount;
 	short int charcount, tabsize;
 
 	short int max_line_length;
@@ -103,12 +103,12 @@ int ansicountlines(struct ViewData *viewdata)
 	int d0_linecount, d1_size, d2_mll, d3_charcount;
 	int d7_tabskip;
 	int tabsize;
-	BOOL last_was_esc;
+	S32 last_was_esc;
 
 	tabsize = viewdata->view_tab_size;
 	d1_size = viewdata->view_file_size;
 	d2_mll = viewdata->view_max_line_length;
-	a0_buf = (BYTE *)viewdata->view_text_buffer;
+	a0_buf = (S8 *)viewdata->view_text_buffer;
 
 	d0_linecount = 0L;
 	d3_charcount = 0L;
@@ -186,7 +186,7 @@ int ansicountlines(struct ViewData *viewdata)
 
 int smartcountlines(struct ViewData *vd)
 {
-	STRPTR buf, lws;
+	STR buf, lws;
 	U32 size;
 	U32 linecount, hexcount;
 	U16 charcount;
@@ -204,7 +204,7 @@ int smartcountlines(struct ViewData *vd)
 		charcount++;
 		if(vd->view_max_line_length > charcount)
 		{
-			BOOL is_hex;
+			S32 is_hex;
 
 			if((*buf & 0x7F) >= 0x20)
 				is_hex = FALSE;

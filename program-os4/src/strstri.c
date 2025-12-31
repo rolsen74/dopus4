@@ -30,7 +30,7 @@
 
 #include "DOpus4.h"
 
-CONST_STRPTR strstri(CONST_STRPTR string, CONST_STRPTR substring)
+STR strstri(STR string, STR substring)
 {
 	int a, len, sublen;
 

@@ -8,8 +8,8 @@
 #define VERSTAG			"\0$VER: DirectoryOpus 4.18 (10.08.2015)"
 
 #define VERSION_STR		"4"
-#define REVISION_STR		"18"
-#define SUBREVISION_STR		"45"
+#define REVISION_STR	"18"
+#define SUBREVISION_STR	"45"
 
 #define NEW_VERS		"DirectoryOpus 4.18.45"
 #define NEW_VSTRING		"DirectoryOpus 4.18.45 (10.08.2015)\r\n"

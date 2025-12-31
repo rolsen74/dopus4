@@ -32,7 +32,7 @@
 
 static const char* stackcookie USED = "$STACK: 524288";
 
-static BOOL staybehindWB = FALSE;
+static S32 staybehindWB = FALSE;
 
 int main(int argc, char **argv)
 {
@@ -122,7 +122,7 @@ int main(int argc, char **argv)
 			user_appicon = IIcon->GetDiskObject(argv[0]);
 		}
 
-		for(a = 1; a < argc; a++)
+		for( S32 a=1 ; a < argc ; a++ )
 		{
 			if(argv[a][0] == '-')
 			{
@@ -167,7 +167,7 @@ int main(int argc, char **argv)
 				iconstart = 1;
 			if((IIcon->FindToolType(toolarray, "BUTTONSTART")))
 				iconstart = 2;
-			if((s = (STRPTR)IIcon->FindToolType(toolarray, "CONFIGFILE")))
+			if((s = (STR)IIcon->FindToolType(toolarray, "CONFIGFILE")))
 				strlcpy(str_config_basename, s, sizeof(str_config_basename));
 			if((IIcon->FindToolType(toolarray, "CHECK")))
 				checkrunning = 1;
@@ -180,7 +180,7 @@ int main(int argc, char **argv)
 		}
 		if(WBmsg->sm_NumArgs > 1)
 		{
-			for(a = 1; a < WBmsg->sm_NumArgs; a++)
+			for( S32 a=1 ; a < WBmsg->sm_NumArgs ; a++ )
 			{
 				p = &(WBmsg->sm_ArgList[a]);
 				IDOS->NameFromLock(p->wa_Lock, buf, 1024);
@@ -204,7 +204,7 @@ int main(int argc, char **argv)
 	main_proc->pr_COS = nil_file_handle;
 	main_proc->pr_ConsolePort = (PTR)((struct FileHandle *)BADDR(nil_file_handle))->fh_MsgPort;
 
-	if((s = (STRPTR)strstri(IDOS->FilePart(str_config_basename), ".CFG")))
+	if(( s = (STR) strstri( IDOS->FilePart( (STR) str_config_basename ), ".CFG" )))
 	{
 		*s = 0;
 	}
@@ -555,10 +555,10 @@ int SetUp(int tit)
 	scrdata_font_ysize = scr_font[FONT_DIRS]->tf_YSize;
 	scrdata_font_baseline = scr_font[FONT_DIRS]->tf_Baseline;
 
-	screen_attr.ta_Name = (STRPTR) config->fontbufs[FONT_GENERAL];
-	menu_attr.ta_Name = (STRPTR) config->fontbufs[FONT_MENUS];
+	screen_attr.ta_Name = (STR) config->fontbufs[FONT_GENERAL];
+	menu_attr.ta_Name = (STR) config->fontbufs[FONT_MENUS];
 	menu_attr.ta_YSize = config->fontsizes[FONT_MENUS];
-	main_screen_attr.ta_Name = (STRPTR) config->fontbufs[FONT_SCREEN];
+	main_screen_attr.ta_Name = (STR) config->fontbufs[FONT_SCREEN];
 	main_screen_attr.ta_YSize = config->fontsizes[FONT_SCREEN];
 
 	if(tit > -1)
@@ -1301,12 +1301,12 @@ void drawscreen(void)
 	IGraphics->SetAPen(main_rp, screen_pens[1].pen);
 }
 
-struct TextFont *getfont(STRPTR fontname, int *size, int noprop, int fontname_size)
+struct TextFont *getfont(STR fontname, int *size, int noprop, int fontname_size)
 {
 	struct TextFont *tf = NULL;
 	static struct TextAttr sfont = { NULL, 0, 0, 0 };
 
-	sfont.ta_Name = (STRPTR)fontname;
+	sfont.ta_Name = (STR)fontname;
 	sfont.ta_YSize = *size;
 	if((tf = IGraphics->OpenFont(&sfont)) && tf->tf_YSize == sfont.ta_YSize && (!(tf->tf_Flags & FPF_PROPORTIONAL) || !noprop))
 	{
@@ -1363,8 +1363,8 @@ void allocstrings(void)
 
 char *astring(int len)
 {
-	STRPTR foo;
-	if(!(foo = (STRPTR)IExec->AllocPooled(general_memory_pool, len)))
+	STR foo;
+	if(!(foo = (STR)IExec->AllocPooled(general_memory_pool, len)))
 	{
 		quit();
 	}
@@ -1487,7 +1487,7 @@ void read_data_files(int fb)
 	readstrings("dopus4.catalog");
 }
 
-int get_data_file(STRPTR buf, CONST_STRPTR suff, int fb)
+int get_data_file(STR buf, STR suff, int fb)
 {
 	char temp[40];
 
@@ -1506,7 +1506,7 @@ int get_data_file(STRPTR buf, CONST_STRPTR suff, int fb)
 	return (1);
 }
 
-void get_config_file(STRPTR buf, CONST_STRPTR suff, int bufsize)
+void get_config_file(STR buf, STR suff, int bufsize)
 {
 	char temp[256];
 

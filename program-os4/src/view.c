@@ -30,7 +30,7 @@
 
 #include "DOpus4.h"
 
-int32 view_file_process(char *, int32, struct ExecBase *);
+S32 view_file_process(char *, S32, struct ExecBase *);
 int view_loadfile(struct ViewData *);
 int view_idcmp(struct ViewData *);
 void view_display(struct ViewData *, int, int);
@@ -62,12 +62,12 @@ int view_whatsit(struct ViewData *, char *, int, char *);
 
 struct ViewMessage
 {
-	STRPTR filename;
-	STRPTR name;
+	STR filename;
+	STR name;
 	int function;
 	int wait;
-	STRPTR initialsearch;
-	BOOL deleteonexit;
+	STR initialsearch;
+	S32 deleteonexit;
 };
 
 struct viewhilite
@@ -122,7 +122,7 @@ static struct Gadget *viewGadgets[VIEW_GAD_COUNT];
 
 U32 view_runcount = 0;
 
-int viewfile(STRPTR filename, STRPTR name, int function, STRPTR initialsearch, int wait, int noftype)
+int viewfile(STR filename, STR name, int function, STR initialsearch, int wait, int noftype)
 {
 	struct ViewMessage *view_message;
 	int ret = 0;
@@ -235,9 +235,9 @@ int viewfile(STRPTR filename, STRPTR name, int function, STRPTR initialsearch, i
 	return ret;
 }
 
-int32 view_file_process(char *argStr, int32 argLen, struct ExecBase *sysbase)
+S32 view_file_process(char *argStr, S32 argLen, struct ExecBase *sysbase)
 {
-	int64 size;
+	S64 size;
 //	int size;
 	int a, retcode = 100;
 	char buf[60];
@@ -245,7 +245,7 @@ int32 view_file_process(char *argStr, int32 argLen, struct ExecBase *sysbase)
 	struct ViewData *vdata = NULL;
 	struct MsgPort *view_port;
 	struct ViewMessage *view_msg;
-	STRPTR filename, name, initialsearch;
+	STR filename, name, initialsearch;
 	int function;
 	char portname[PN_SIZE], titlebuf[300];
 
@@ -297,7 +297,7 @@ int32 view_file_process(char *argStr, int32 argLen, struct ExecBase *sysbase)
 					if(config->viewbits & VIEWBITS_INWINDOW)
 						IIntuition->SetWindowTitles(vdata->view_window, titlebuf, "Directory Opus Reader");
 					else
-						IIntuition->SetWindowTitles(vdata->view_window, (STRPTR)~0, titlebuf);
+						IIntuition->SetWindowTitles(vdata->view_window, (STR)~0, titlebuf);
 
 					IIntuition->ActivateWindow(vdata->view_window);
 
@@ -506,9 +506,9 @@ void cleanupviewfile(struct ViewData *vdata)
 int view_loadfile(struct ViewData *vdata)
 {
 	struct IntuiMessage *msg;
-	int64 in, fsize = 0;
+	S64 in, fsize = 0;
 	char *bufpos;
-	int64 chunk, done, stop = 0;
+	S64 chunk, done, stop = 0;
 
 	vdata->view_buffer_size = vdata->view_file_size;
 
@@ -568,7 +568,7 @@ int view_idcmp(struct ViewData *vdata)
 	int a, b, c;
 	int retcode = 1;
 	U32 sigs = 0;
-	BOOL quit = FALSE;
+	S32 quit = FALSE;
 
 	for(a = 0; a < 7; a++)
 	{
@@ -1012,7 +1012,7 @@ int view_setupdisplay(struct ViewData *vdata)
 	struct NewGadget ng = { 0 };
 	int tc = 0;
 	short int a, width, fontx;
-	uint16 zoom[4] = { ~0, ~0, config->viewtext_width, config->viewtext_height };
+	U16 zoom[4] = { ~0, ~0, config->viewtext_width, config->viewtext_height };
 
 	vdata->view_colour_table[PEN_BACKGROUND] = 0;
 	vdata->view_colour_table[PEN_SHADOW] = config->gadgetbotcol;
@@ -1445,7 +1445,7 @@ void view_displayall(struct ViewData *vdata)
 	view_update_status(vdata);
 }
 
-void view_print(struct ViewData *vdata, STRPTR str, int y, int len)
+void view_print(struct ViewData *vdata, STR str, int y, int len)
 {
 	U8 textbuf[300];
 
@@ -1970,7 +1970,7 @@ void view_checkprint(struct ViewData *vdata, int code)
 	view_unbusy(vdata);
 }
 
-void view_makeuphex(struct ViewData *vdata, STRPTR hex, U8 *textbuf, int line, int textbuf_size)
+void view_makeuphex(struct ViewData *vdata, STR hex, U8 *textbuf, int line, int textbuf_size)
 {
 	U8 buf2[20];
 	int at, b, c, e;
@@ -2220,7 +2220,7 @@ int view_simplerequest(struct ViewData *vdata, char *txt, ...)
 	return (dorequest(&request, txt, gads, rets, vdata->view_window));
 }
 
-int view_whatsit(struct ViewData *vdata, STRPTR txt, int max, STRPTR buffer)
+int view_whatsit(struct ViewData *vdata, STR txt, int max, STR buffer)
 {
 	char *gads[3];
 	int rets[2];

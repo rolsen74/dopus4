@@ -36,13 +36,13 @@
 
 #if defined(__GNUC__)
 	#if defined(__GNUC_PATCHLEVEL__)
-		CONST_STRPTR compiler = "GCC " STR(__GNUC__) "." STR(__GNUC_MINOR__) "." STR(__GNUC_PATCHLEVEL__);
+		STR compiler = "GCC " STR(__GNUC__) "." STR(__GNUC_MINOR__) "." STR(__GNUC_PATCHLEVEL__);
 	#else
 		CONST_SRPTR compiler = "GCC " STR(__GNUC__) "." STR(__GNUC_MINOR__) ".x";
 	#endif
 #endif
 
-CONST_STRPTR USED version = NEW_VERSTAG " OS4", comp_date = __DATE__, comp_time = __TIME__;
+STR USED version = NEW_VERSTAG " OS4", comp_date = __DATE__, comp_time = __TIME__;
 
 void about(void)
 {

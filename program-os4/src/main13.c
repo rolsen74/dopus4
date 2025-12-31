@@ -49,7 +49,7 @@ int setdate(char *name, struct DateStamp *date)
 
 void seename(int win)
 {
-	long long tot;
+	S64 tot;
 	int bl, a = 0;
 	static char buf[256];
 
@@ -115,7 +115,7 @@ void seename(int win)
 
 void displayname(int win, int clear)
 {
-	long long free, tot;
+	S64 free, tot;
 	int b, x = 0, nn = 0, len, len2, len3, x1, cx1, cx2;
 	static char buf[30], buf2[80], buf3[20];
 	double pct;

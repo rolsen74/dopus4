@@ -70,9 +70,9 @@ void hotkeytaskcode(void)
 		strlcpy(cxname, "Directory Opus", sizeof(cxname));
 		if(system_dopus_runcount)
 		{
-			char tmp[8];
+			char tmp[16];
 
-			snprintf(tmp, sizeof(tmp), " (%d)", system_dopus_runcount + 1);
+			snprintf( tmp, sizeof(tmp), " (%d)", system_dopus_runcount + 1 );
 			strlcat(cxname, tmp, sizeof(cxname));
 		}
 		hotkey_broker.nb_Name = cxname;
@@ -346,7 +346,7 @@ void add_hotkey_objects(CxObj *broker, struct MsgPort *port, int add)
 		filter_table[a] = set_dopus_filter(broker, port, NULL, hotkey->code, hotkey->qualifier, HOTKEY_HOTKEY + a, 1);
 }
 
-CxObj *set_dopus_filter(CxObj *broker, struct MsgPort *port, const char *string, U16 code, U16 qual, int command, int translate)
+CxObj *set_dopus_filter(CxObj *broker, struct MsgPort *port, STR string, U16 code, U16 qual, int command, int translate)
 {
 	CxObj *filter;
 
@@ -403,13 +403,13 @@ void set_hotkey(CxObj *filter, U16 code, U16 qual)
 	}
 }
 
-const char *Kstr = "K  ";
+STR Kstr = "K  ";
 
 void clocktask(void)
 {
 	U32 wmes, h, m, s, cx, sig, cy, ct, active = 1;
 	int len;
-	uint16 clock_width, clock_height, scr_height;
+	U16 clock_width, clock_height, scr_height;
 	char buf[160], date[20], time[20], formstring[160], ampm;
 	struct MsgPort *clock_time_port;
 	struct TimeRequest ctimereq;
@@ -418,7 +418,7 @@ void clocktask(void)
 	struct RastPort clock_rp;
 
 	IExec->Forbid();
-	IExec->CopyMem((STRPTR)main_rp, (STRPTR)&clock_rp, sizeof(struct RastPort));
+	IExec->CopyMem((STR)main_rp, (STR)&clock_rp, sizeof(struct RastPort));
 	SetDrawModes(&clock_rp, config->clockfg, config->clockbg, JAM2);
 	IGraphics->SetFont(&clock_rp, scr_font[FONT_CLOCK]);
 	scr_height = scrdata_height + scrdata_yoffset;

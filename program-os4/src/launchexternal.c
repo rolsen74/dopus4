@@ -206,7 +206,7 @@ void doconfig(void)
 
 	IExec->Forbid();
 	old_name = arexx_port->mp_Node.ln_Name;
-	arexx_port->mp_Node.ln_Name = (STRPTR)"foo";
+	arexx_port->mp_Node.ln_Name = (STR)"foo";
 	IExec->Permit();
 
 	while(confignotdone == 1)

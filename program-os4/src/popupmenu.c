@@ -37,7 +37,7 @@ enum SortBy
 	sbKMG = 100,
 	sbMix = 0x00010000, sbDirF = 0x00020000, sbFileF = 0x00030000,
 	sbSortA = 0x01000000, sbSortD = 0x02000000, sbSortH = 0x03000000,
-	sbReverse = 0x40000000	// So we can put in the same LONG, as a flag...
+	sbReverse = 0x40000000	// So we can put in the same S32, as a flag...
 };
 
 /* based on code by Henrik Isaksson */
@@ -46,7 +46,7 @@ enum SortBy
 U32 MenuHandlerFunc(struct Hook *hook, struct PopupMenu *pm, PTR msg)
 {
 	U32 id;
-	BOOL on;
+	S32 on;
 
 	IPopupMenu->PM_GetItemAttrs(pm, PM_ID, &id, PM_Checked, &on, TAG_END);
 	if(id == sbReverse)
@@ -96,7 +96,7 @@ void handlelistermenu(int a)
 	struct Hook MenuHandler;
 	U32 sortorder;	// Holds the current sort order
 	long r;
-	BOOL changed = FALSE;
+	S32 changed = FALSE;
 	char oldsort, newsort, sortbit;
 
 	if(!sortmenu || !dopus_curwin[a]->firstentry || (ENTRYTYPE(dopus_curwin[a]->firstentry->type) == ENTRY_CUSTOM) || (ENTRYTYPE(dopus_curwin[a]->firstentry->type) == ENTRY_DEVICE))
@@ -184,7 +184,7 @@ void initlistermenu(void)
 	#if 0
 	if(PopupMenuBase && IPopupMenu)
 	{
-		BOOL userinfo = FALSE;
+		S32 userinfo = FALSE;
 
 		sortmenu = PMMenu(globstring[STR_LISTER_MENU]),
 				PMInfo(globstring[STR_SORTBY]),

@@ -173,10 +173,10 @@ int checksame(char *src, char *dst, int type)
 	return (ret);
 }
 
-BOOL getreal(char *name, STRPTR realname, int size)
+S32 getreal(char *name, STR realname, int size)
 { //Returns complete path of file in primary assignment of multi-assigns
 	PTR wsave;
-	STRPTR file = NULL;
+	STR file = NULL;
 	struct DevProc *devproc = NULL;
 
 	if (!name) return FALSE;
@@ -220,7 +220,7 @@ struct ExamineData *examineobject(char *name)
 	return IDOS->ExamineObjectTags(EX_StringName, name, TAG_END);
 }
 
-int32 expand_path(CONST_STRPTR path, STRPTR buffer)
+S32 expand_path(STR path, STR buffer)
 {
 	BPTR lock;
 	PTR save;

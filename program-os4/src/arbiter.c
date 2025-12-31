@@ -37,7 +37,7 @@ struct Process *arbiter_proc;
 struct DeathMessage *arbiter_dmsg;
 struct ProgressData *progdata;
 
-int32 install_arbiter(void)
+S32 install_arbiter(void)
 {
 	if((arbiter_reply_port = IExec->AllocSysObjectTags(ASOT_PORT, TAG_END)))
 	{
@@ -75,9 +75,9 @@ void remove_arbiter(void)
 	return;
 }
 
-int32 arbiter_command(U32 command, U32 current, U32 total, int64 file_current, int64 file_total, PTR data, char copy_file_indicator)
+S32 arbiter_command(U32 command, U32 current, U32 total, S64 file_current, S64 file_total, PTR data, char copy_file_indicator)
 {
-	int32 ret = 0;
+	S32 ret = 0;
 	struct ArbiterMessage *arbiter_msg;
 
 	if((arbiter_msg = IExec->AllocSysObjectTags(ASOT_MESSAGE, ASOMSG_Size, sizeof(struct ArbiterMessage), ASOMSG_ReplyPort, arbiter_reply_port, TAG_END)))
@@ -106,7 +106,7 @@ int32 arbiter_command(U32 command, U32 current, U32 total, int64 file_current, i
 
 U32 window_mask;
 
-int32 arbiter_process(char *argstr, int32 arglen, struct ExecBase *sysbase2)
+S32 arbiter_process(char *argstr, S32 arglen, struct ExecBase *sysbase2)
 {
 	struct MsgPort *my_process_port;
 	struct ArbiterMessage *arb_msg;
@@ -163,7 +163,7 @@ int32 arbiter_process(char *argstr, int32 arglen, struct ExecBase *sysbase2)
 		}
 		if(wait_mask & window_mask)
 		{
-			uint16 code;
+			U16 code;
 			U32 result;
 
 			while((result = RA_HandleInput(progwin, &code)) != WMHI_LASTMSG)

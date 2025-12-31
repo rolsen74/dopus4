@@ -42,7 +42,7 @@ static unsigned char displenmap[] =
 int rexxdisp(struct RexxMsg *msg, struct CommandList *cmd, char *command)
 {
 	int a, b, c, f, val, function, win, statval, retval;
-	long long d;
+	S64 d;
 	char buf[520], *buf1, pad[8], buf2[10], *buf3, *ptr, *retbuf;
 	unsigned char ch;
 	BPTR lock;
@@ -252,7 +252,7 @@ int rexxdisp(struct RexxMsg *msg, struct CommandList *cmd, char *command)
 			dostatustext(globstring[STR_READING_CONFIG]);
 			shutthingsdown(0);
 			strlcpy(str_config_basename, rexx_args[0], sizeof(str_config_basename));
-			if((ptr = (STRPTR)strstri(IDOS->FilePart(str_config_basename), ".CFG")))
+			if((ptr = (STR)strstri(IDOS->FilePart(str_config_basename), ".CFG")))
 				*ptr = 0;
 			read_configuration(0);
 			SetUp(0);
@@ -693,7 +693,7 @@ int rexxdisp(struct RexxMsg *msg, struct CommandList *cmd, char *command)
 				bank = bank->next;
 			if(bank != dopus_curgadbank)
 				a = -1;
-			snprintf(buf, sizeof(buf), "%ld", (int32)a);
+			snprintf( buf, sizeof(buf), "%" PRId32 "", (S32) a );
 			buf1 = buf;
 			break;
 		}
@@ -1647,7 +1647,7 @@ int rexxdisp(struct RexxMsg *msg, struct CommandList *cmd, char *command)
 	return (0);
 }
 
-int parse(STRPTR buf)
+int parse(STR buf)
 {
 	int len, argno, argpos, a, withinquote, havequoted;
 	len = strlen(buf);
@@ -1815,7 +1815,7 @@ void modify(U8 *flag)
 	}
 }
 
-void rexx_return(struct RexxMsg *msg, long long num)
+void rexx_return(struct RexxMsg *msg, S64 num)
 {
 	char numbuf[24];
 

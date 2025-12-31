@@ -88,10 +88,10 @@ struct TagItem pm_lister[] =
 };
 
 
-int do_parent_multi(STRPTR path, int pathsize)
+int do_parent_multi(STR path, int pathsize)
 {
 	U32 class;
-	uint16 gadgetid = 0;
+	U16 gadgetid = 0;
 	struct Window *rwindow;
 	struct Gadget *gadlist;
 	struct DOpusListView *listview, *view;
@@ -251,7 +251,7 @@ int do_parent_multi(STRPTR path, int pathsize)
 }
 
 /* This function just returns 0 since ported to OS4 - why?? */
-int get_multi_volume(BPTR lock, STRPTR *table, struct DOpusRemember **key)
+int get_multi_volume(BPTR lock, STR *table, struct DOpusRemember **key)
 {
 /*	struct DosList *doslist;
 	struct RootNode *rootnode;

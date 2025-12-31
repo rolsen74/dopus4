@@ -33,14 +33,14 @@
 struct makedirlist
 {
 	struct makedirlist *last, *next;
-	STRPTR path;
+	STR path;
 };
 
 struct recurse
 {
 	struct recurse *last;
-	STRPTR dir;
-	STRPTR dest;
+	STR dir;
+	STR dest;
 	int data;
 	PTR data2;
 	PTR data3;
@@ -54,7 +54,7 @@ int copymakedir(struct DOpusRemember **, struct makedirlist **, char *, struct F
 
 struct recurse *current_recurse;
 
-int recursedir(STRPTR fdir, STRPTR fdest, int dowhat, int fdata)
+int recursedir(STR fdir, STR fdest, int dowhat, int fdata)
 {
 	struct FileInfoBlock *const myfinfo = IDOS->AllocDosObject(DOS_FIB, NULL);
 	struct FileInfoBlock *const enfinfo = IDOS->AllocDosObject(DOS_FIB, NULL);
@@ -476,7 +476,7 @@ int recursedir(STRPTR fdir, STRPTR fdest, int dowhat, int fdata)
 			a = 0;
 			dos_global_bytecount += enfinfo->fib_Size;
 			dos_global_files++;
-			BOOL copied = FALSE;
+			S32 copied = FALSE;
 
 			if(dowhat & R_GETNAMES)
 				goto skipgetnam;

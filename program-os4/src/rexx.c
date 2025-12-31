@@ -143,7 +143,7 @@ void rexx_dispatch(int allfuncs)
 								rexx_return_value = 0;
 								internal_function(func_global_function, rexx_global_flag, NULL, NULL);
 								func_global_function = 0;
-								snprintf(buf, sizeof(buf), "%ld", rexx_return_value);
+								snprintf(buf, sizeof(buf), "%" PRId32 "", rexx_return_value);
 								rexx_set_return(msg, rexx_result_code, buf);
 							}
 							break;
@@ -165,7 +165,7 @@ void rexx_dispatch(int allfuncs)
 	}
 }
 
-struct RexxMsg *send_rexx_command(STRPTR command, int (*replyfunc) (), struct RexxMsg *msg)
+struct RexxMsg *send_rexx_command(STR command, int (*replyfunc) (), struct RexxMsg *msg)
 {
 	struct MsgPort *rxport;
 	struct RexxMsg *RexxMsg;
@@ -173,13 +173,13 @@ struct RexxMsg *send_rexx_command(STRPTR command, int (*replyfunc) (), struct Re
 	if(!RexxSysBase || replies_pending > MAXRXOUTSTANDING - 1 || !command || !command[0])
 		return (NULL);
 
-	if((RexxMsg = (struct RexxMsg *)IRexxSys->CreateRexxMsg(arexx_port, "dopus", str_arexx_portname)) && (RexxMsg->rm_Args[0] = (STRPTR)IRexxSys->CreateArgstring(command, (long)strlen(command))))
+	if((RexxMsg = (struct RexxMsg *)IRexxSys->CreateRexxMsg(arexx_port, "dopus", str_arexx_portname)) && (RexxMsg->rm_Args[0] = (STR)IRexxSys->CreateArgstring(command, (long)strlen(command))))
 	{
 
 		RexxMsg->rm_Action = RXCOMM;
-		RexxMsg->rm_Args[1] = (STRPTR) replyfunc;
-		RexxMsg->rm_Args[2] = (STRPTR) msg;
-		RexxMsg->rm_Node.mn_Node.ln_Name = (STRPTR)"REXX";
+		RexxMsg->rm_Args[1] = (STR) replyfunc;
+		RexxMsg->rm_Args[2] = (STR) msg;
+		RexxMsg->rm_Node.mn_Node.ln_Name = (STR)"REXX";
 
 		IExec->Forbid();
 		if((rxport = IExec->FindPort("REXX")))
@@ -209,7 +209,7 @@ void rexx_msg_reply(struct RexxMsg *msg)
 	}
 }
 
-struct RexxMsg *rexx_command(STRPTR command, struct RexxMsg *syncmsg)
+struct RexxMsg *rexx_command(STR command, struct RexxMsg *syncmsg)
 {
 	struct RexxMsg *msg;
 
@@ -235,7 +235,7 @@ void rexx_copyresult(char *result)
 		}
 }
 
-void rexx_set_return(struct RexxMsg *msg, int rc, STRPTR result)
+void rexx_set_return(struct RexxMsg *msg, int rc, STR result)
 {
 	str_last_rexx_result[0] = 0;
 

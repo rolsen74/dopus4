@@ -58,7 +58,9 @@ static struct TagItem makelink_type_gadget[] =
 	{ RO_HeightFine, 6 },
 	{ RO_HighRecess, TRUE },
 	{ TAG_END, 0 }
-}, makelink_name_gadget[] =
+};
+
+static struct TagItem makelink_name_gadget[] =
 {
 	{ RO_Type, OBJECT_GADGET },
 	{ RO_GadgetType, GADGET_STRING },
@@ -74,7 +76,9 @@ static struct TagItem makelink_type_gadget[] =
 	{ RO_StringLen, FILEBUF_SIZE }, // Must be less than PATHBUF_SIZE.
 	{ RO_StringUndo, (U32) str_undobuffer },
 	{ TAG_END, 0 }
-}, makelink_destname_gadget[] =
+};
+
+static struct TagItem makelink_destname_gadget[] =
 {
 	{ RO_Type, OBJECT_GADGET },
 	{ RO_GadgetType, GADGET_STRING },
@@ -91,7 +95,9 @@ static struct TagItem makelink_type_gadget[] =
 	{ RO_StringLen, PATHBUF_SIZE -1 },
 	{ RO_StringUndo, (U32) str_undobuffer },
 	{ TAG_END, 0 }
-}, makelink_glass_gadget[] =
+};
+
+static struct TagItem makelink_glass_gadget[] =
 {
 	{ RO_Type, OBJECT_GADGET },
 	{ RO_GadgetType, GADGET_TINYGLASS },
@@ -106,7 +112,9 @@ static struct TagItem makelink_type_gadget[] =
 	{ RO_HeightFine, 6 },
 	{ RO_HighRecess, TRUE },
 	{ TAG_END, 0 }
-}, makelink_okay_gadget[] =
+};
+
+static struct TagItem makelink_okay_gadget[] =
 {
 	{ RO_Type, OBJECT_GADGET },
 	{ RO_GadgetType, GADGET_BOOLEAN },
@@ -120,7 +128,9 @@ static struct TagItem makelink_type_gadget[] =
 	{ RO_TextPos, TEXTPOS_CENTER },
 	{ RO_HighRecess, TRUE },
 	{ TAG_END, 0 }
-}, makelink_cancel_gadget[] =
+};
+
+static struct TagItem makelink_cancel_gadget[] =
 {
 	{ RO_Type, OBJECT_GADGET },
 	{ RO_GadgetType, GADGET_BOOLEAN },
@@ -136,7 +146,9 @@ static struct TagItem makelink_type_gadget[] =
 	{ RO_TextPos, TEXTPOS_CENTER },
 	{ RO_HighRecess, TRUE },
 	{ TAG_END, 0}
-}, makelink_type_text[] =
+};
+
+static struct TagItem makelink_type_text[] =
 {
 	{ RO_Type, OBJECT_BORDER },
 	{ RO_BorderType, BORDER_NONE },
@@ -147,7 +159,9 @@ static struct TagItem makelink_type_gadget[] =
 	{ RO_TextNum, STR_MAKELINK_TYPE },
 	{ RO_TextPos, TEXTPOS_CENTER },
 	{ TAG_END, 0 }
-}, makelink_name_text[] =
+};
+
+static struct TagItem makelink_name_text[] =
 {
 	{ RO_Type, OBJECT_BORDER },
 	{ RO_BorderType, BORDER_NONE },
@@ -159,7 +173,9 @@ static struct TagItem makelink_type_gadget[] =
 	{ RO_TextNum, STR_MAKELINK_NAME },
 	{ RO_TextPos, TEXTPOS_CENTER },
 	{ TAG_END, 0 }
-}, makelink_dest_text[] =
+};
+
+static struct TagItem makelink_dest_text[] =
 {
 	{ RO_Type, OBJECT_BORDER },
 	{ RO_BorderType, BORDER_NONE },
@@ -171,7 +187,9 @@ static struct TagItem makelink_type_gadget[] =
 	{ RO_TextNum, STR_MAKELINK_DESTINATION },
 	{ RO_TextPos, TEXTPOS_CENTER },
 	{ TAG_END, 0 }
-}, *makelink_gadgets[] =
+};
+
+static struct TagItem *makelink_gadgets[] =
 {
 	makelink_name_gadget, makelink_type_gadget, makelink_destname_gadget, makelink_glass_gadget, makelink_okay_gadget, makelink_cancel_gadget, NULL
 };

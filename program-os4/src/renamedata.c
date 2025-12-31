@@ -132,7 +132,7 @@ struct TagItem rename_oldname_gadget[] =
 };
 
 
-int getrenamedata(STRPTR src, STRPTR dst, int namesize)
+int getrenamedata(STR src, STR dst, int namesize)
 {
 	U32 class, code, gadgetid = 0, qual;
 	struct Window *rwindow;

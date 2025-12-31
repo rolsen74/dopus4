@@ -30,7 +30,7 @@
 
 #include "DOpus4.h"
 
-int checkexec(STRPTR name)
+int checkexec(STR name)
 {
 	int file, check;
 
@@ -59,7 +59,7 @@ void newcli(char *spec)
 	}
 }
 
-void getprot(int protect, STRPTR buffer)
+void getprot(int protect, STR buffer)
 {
 	int a;
 
@@ -69,7 +69,7 @@ void getprot(int protect, STRPTR buffer)
 	buffer[8] = 0;
 }
 
-int getprotval(STRPTR buf)
+int getprotval(STR buf)
 {
 	int a, b, c, prot = 15;
 
@@ -92,7 +92,7 @@ int getprotval(STRPTR buf)
 	return (prot);
 }
 
-int checkexistreplace(STRPTR sourcename, STRPTR destname, int destname_size, struct DateStamp *date, int allabort, int type)
+int checkexistreplace(STR sourcename, STR destname, int destname_size, struct DateStamp *date, int allabort, int type)
 {
 	struct ExamineData *sdata, *ddata;
 	char buf[500], datebuf1[40], datebuf2[40], gadgetbuf[100];
@@ -150,7 +150,7 @@ int checkexistreplace(STRPTR sourcename, STRPTR destname, int destname_size, str
 	}
 	else if(config->existflags & REPLACE_ASK)
 	{
-		BOOL dirtodir = FALSE;
+		S32 dirtodir = FALSE;
 		doerror(ERROR_OBJECT_EXISTS);
 		if(sourcename == destname || !ddata)
 		{
@@ -565,7 +565,7 @@ void sizedirwindow_gfx(int dx)
 	rectfill(main_rp, x, scrdata_dispwin_ypos, 4, scrdata_dispwin_height);
 }
 
-void fix_requester(struct RequesterBase *req, STRPTR title)
+void fix_requester(struct RequesterBase *req, STR title)
 {
 	req->rb_fg = screen_pens[config->requestfg].pen;
 	req->rb_bg = screen_pens[config->requestbg].pen;

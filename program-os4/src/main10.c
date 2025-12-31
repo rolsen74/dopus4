@@ -30,7 +30,7 @@
 
 #include "DOpus4.h"
 
-void initdatetime(struct DateTime *datetime, STRPTR datebuf, STRPTR timebuf, int foo)
+void initdatetime(struct DateTime *datetime, STR datebuf, STR timebuf, int foo)
 {
 	datetime->dat_Format = dateformat(config->dateformat);
 	datetime->dat_StrDay = NULL;
@@ -308,7 +308,7 @@ void centerwindow(struct NewWindow *wind)
 
 char *parsedatetime(char *buf, char *dbuf, char *tbuf, int *dis, int bufsize)
 {
-	STRPTR datebuf, timebuf, ptr, temp;
+	STR datebuf, timebuf, ptr, temp;
 	char dbuffer[80], mydtbuf[20], mytmbuf[20];
 	struct DateTime datetime;
 	int a, b, c, swap = 0;
@@ -400,7 +400,7 @@ char *parsedatetime(char *buf, char *dbuf, char *tbuf, int *dis, int bufsize)
 		}
 		else
 		{
-			const char *fptr;
+			STR fptr;
 
 			switch (dateformat(config->dateformat))
 			{
@@ -462,7 +462,7 @@ U32 clone_screen(struct Screen *original, struct ExtNewScreen *clone)
 	return ((U32) clone->ViewModes);
 }
 
-struct MsgPort *CreateUniquePort(CONST_STRPTR base, STRPTR buffer, int *count, int bufsize)
+struct MsgPort *CreateUniquePort(STR base, STR buffer, int *count, int bufsize)
 {
 	int a;
 	struct MsgPort *port;

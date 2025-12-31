@@ -30,16 +30,16 @@
 
 #include "DOpus4.h"
 
-int copyfile(STRPTR src, STRPTR dst, int *err, STRPTR password, int encryptstate)
+int copyfile(STR src, STR dst, int *err, STR password, int encryptstate)
 {
 	struct ExamineData *data = NULL;
 	char *buffer = NULL;
 	int ret = 0;
-	int64 length, readsize, size_read, size_write, size_total, size;
+	S64 length, readsize, size_read, size_write, size_total, size;
 	int prog = (config->dynamicflags & UPDATE_PROGRESSIND_COPY);
 	BPTR out, inhandle = 0, outhandle = 0;
 	struct DateStamp ds, *dsp;
-	static int64 buffer_size = 512 * 16384;
+	static S64 buffer_size = 512 * 16384;
 
 	if (!copybuffer) // Global copy buffer - deallocated in Quit() function.
 	{
@@ -111,7 +111,7 @@ int copyfile(STRPTR src, STRPTR dst, int *err, STRPTR password, int encryptstate
 	while(size > 0)
 	{
 		readsize = (size > buffer_size) ? buffer_size : size;
-		length = (int64)IDOS->Read(inhandle, buffer, readsize);
+		length = (S64)IDOS->Read(inhandle, buffer, readsize);
 
 		size -= readsize;
 		size_read += length;
@@ -287,7 +287,7 @@ struct Directory *checkalltot(struct DirectoryWindow *dir)
 	return (first);
 }
 
-struct Directory *findfile(struct DirectoryWindow *dir, STRPTR name, int *count)
+struct Directory *findfile(struct DirectoryWindow *dir, STR name, int *count)
 {
 	struct Directory *find;
 
@@ -315,7 +315,7 @@ struct Directory *findfile(struct DirectoryWindow *dir, STRPTR name, int *count)
 	return (NULL);
 }
 
-int delfile(STRPTR name, STRPTR nam, STRPTR errs, int unprotect, int errcheck)
+int delfile(STR name, STR nam, STR errs, int unprotect, int errcheck)
 {
 	int suc, a, err, try = 0, recplus = 0;
 
@@ -390,7 +390,7 @@ int delfile(STRPTR name, STRPTR nam, STRPTR errs, int unprotect, int errcheck)
 	return (suc);
 }
 
-int getwildrename(STRPTR sname, STRPTR dname, STRPTR name, STRPTR newn)
+int getwildrename(STR sname, STR dname, STR name, STR newn)
 {
 	int a, b, c;
 

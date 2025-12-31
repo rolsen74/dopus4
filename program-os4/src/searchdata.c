@@ -137,7 +137,7 @@ static struct TagItem search_title[] =
 	search_text_gadget, search_case_gadget, search_wild_gadget, search_onlyword_gadget, search_okay_gadget, search_cancel_gadget, NULL
 };
 
-int get_search_data(STRPTR buffer, int *flagptr, struct Window *window, struct TextFont *font)
+int get_search_data(STR buffer, int *flagptr, struct Window *window, struct TextFont *font)
 {
 	U32 class;
 	U16 gadgetid = 0;

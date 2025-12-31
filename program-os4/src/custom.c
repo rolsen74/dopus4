@@ -392,7 +392,7 @@ int customthing(char *name, char *title, char *function, struct dopusfuncpar *pa
 	}
 	else
 	{
-		parserunline(function, (STRPTR)buf, sizeof(buf));
+		parserunline(function, (STR)buf, sizeof(buf));
 		ptr = buf;
 		while (*ptr)
 		{
@@ -400,7 +400,7 @@ int customthing(char *name, char *title, char *function, struct dopusfuncpar *pa
 				*ptr = '\n';
 			++ptr;
 		}
-		len = strlen((STRPTR)buf);
+		len = strlen((STR)buf);
 		count = funcdata->function_count;
 		endarg = usearg = funcdata->arg_use;
 
@@ -415,7 +415,7 @@ int customthing(char *name, char *title, char *function, struct dopusfuncpar *pa
 				break;
 			}
 			moretodo = 0;
-			if(!(buildcustfunc((STRPTR)buf, len, buf2, &moretodo, par->which & FLAG_RECURSE, par->which & FLAG_RELOAD, ((par->which & FLAG_NOQUOTE) ? 0 : 1), funcdata)))
+			if(!(buildcustfunc((STR)buf, len, buf2, &moretodo, par->which & FLAG_RECURSE, par->which & FLAG_RELOAD, ((par->which & FLAG_NOQUOTE) ? 0 : 1), funcdata)))
 			{
 				if(type != FT_AREXX)
 					closescriptfile(NULL, 0, funcdata);
@@ -462,7 +462,7 @@ int customthing(char *name, char *title, char *function, struct dopusfuncpar *pa
 	return (retval);
 }
 
-int buildcustfunc(STRPTR function, int line_len, char *buffer, int *moretodo, int star, int reload, int quote, struct function_data *funcdata)
+int buildcustfunc(STR function, int line_len, char *buffer, int *moretodo, int star, int reload, int quote, struct function_data *funcdata)
 {
 	char buf3[256], filebuf[FILEBUF_SIZE], dirbuf[2048] = { 0, };
 	char defbuf[256], titlebuf[80],  *ptr, *spath;
@@ -1129,7 +1129,7 @@ int addfilename(char *buf, char *part1, char *part2, int quote)
 	return (c);
 }
 
-void parserunline(STRPTR buf, STRPTR buf1, int buf1size)
+void parserunline(STR buf, STR buf1, int buf1size)
 {
 	int a, b, c, d;
 
@@ -1672,7 +1672,7 @@ int closescriptfile(struct dopusfuncpar *par, int run, struct function_data *fun
 	return (run);
 }
 
-int getdummyfile(struct Directory *fbuf,  STRPTR dirbuf, int dirbufsize)
+int getdummyfile(struct Directory *fbuf,  STR dirbuf, int dirbufsize)
 {
 	struct FileRequester *aslfreq;
 	char file[FILEBUF_SIZE], buf[2048];
@@ -1846,10 +1846,10 @@ int check_dest_path(struct function_data *funcdata)
 	return (1);
 }
 
-int32 getdummypath(STRPTR dir, int title, int dirsize)
+S32 getdummypath(STR dir, int title, int dirsize)
 {
 	struct FileRequester *asldreq;
-	BOOL ret = FALSE;
+	S32 ret = FALSE;
 
 	if(!dir[0])
 	{

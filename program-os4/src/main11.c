@@ -88,7 +88,7 @@ static struct DiskObject iconify_appicon =
 void iconify(int louise, int buttons, int banknum)
 {
 	U32 class;
-	uint16 code, gadgetid = 0;
+	U16 code, gadgetid = 0;
 	struct DateTime dt;
 	struct Screen scrbuf, *sptr;
 	struct DrawInfo *drinfo;
@@ -210,7 +210,7 @@ void iconify(int louise, int buttons, int banknum)
 
 	if(!(icon_type & (ICON_NOWINDOW | ICON_APPICON)))
 	{
-		icon_win.Title = (STRPTR) str_space_string;
+		icon_win.Title = (STR) str_space_string;
 		if(!(icon_type & (ICON_MEMORY | ICON_DATE | ICON_TIME | ICON_CPU)))
 		{
 			if(buttons)
@@ -845,7 +845,7 @@ int getmaxmem(U32 type)
 	return (a);
 }
 
-void iconstatustext(const char *buf, int buttons)
+void iconstatustext(STR buf, int buttons)
 {
 	strlcpy(icontitletext, buf, sizeof(icontitletext));
 	IIntuition->SetWindowTitles(Window, icontitletext, (char *)-1);

@@ -534,10 +534,10 @@ void userentrymessage(struct DirectoryWindow *dir, struct Directory *entry, int 
 		   Arg2   = entry text
 		   Arg3   = userdata          */
 
-		msg->rm_Args[0] = (STRPTR) type;
+		msg->rm_Args[0] = (STR) type;
 		msg->rm_Args[1] = entry->name;
 		msg->rm_Args[2] = entry->comment;
-		msg->rm_Args[3] = (STRPTR) entry->protection;
+		msg->rm_Args[3] = (STR) entry->protection;
 
 		/* Fill in the message correctly.
 		   Arguments are integer/string/string/integer

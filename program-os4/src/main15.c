@@ -32,9 +32,9 @@
 #include "DOpus4.h"
 
 /* Removed and changed back to direct findfile() function call.
-struct Directory *dofindfile(struct DirectoryWindow *dir, STRPTR name, int *count)
+struct Directory *dofindfile(struct DirectoryWindow *dir, STR name, int *count)
 {
-	STRPTR fname = name;
+	STR fname = name;
 
 	if(str_arcorgname[0]) // required for double-click
 	{
@@ -295,7 +295,7 @@ void ftype_doubleclick(char *path, char *name, int state)
 
 int filesearch(char *name, int *found, int skipall)
 {
-	STRPTR message;
+	STR message;
 	int rec, in, suc;
 
 	*found = 0;
@@ -313,7 +313,7 @@ int filesearch(char *name, int *found, int skipall)
 			snprintf(buf, sizeof(buf), globstring[STR_FOUND_A_MATCH_READ], name);
 			if((rec = simplerequest(TDRIMAGE_INFO, buf, globstring[STR_OKAY], globstring[STR_ABORT], globstring[STR_SKIP], (skipall) ? globstring[STR_SKIP_ALL] : NULL, NULL)) == 1)
 			{
-				message = (STRPTR)IDOS->FilePart(name);
+				message = (STR)IDOS->FilePart(name);
 				busy();
 				rec = viewfile(name, message, 0, str_search_string, 1, 0);
 				unbusy();
