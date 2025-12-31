@@ -83,7 +83,7 @@ int _DOpus_ReadStringFile(struct DOpusIFace *Self, struct StringData *stringdata
 	{
 		if(!defstr[a].string)
 			break;
-		stringdata->string_table[defstr[a].string_id] = (char *)defstr[a].string;
+		stringdata->string_table[defstr[a].string_id] = (STR)defstr[a].string;
 	}
 	if(filename)
 	{
@@ -97,7 +97,7 @@ int _DOpus_ReadStringFile(struct DOpusIFace *Self, struct StringData *stringdata
 					{
 						if(!defstr[a].string)
 							break;
-						stringdata->string_table[defstr[a].string_id] = (char *)ILocale->GetCatalogStr(stringdata->catalog, defstr[a].string_id, defstr[a].string);
+						stringdata->string_table[defstr[a].string_id] = (STR)ILocale->GetCatalogStr(stringdata->catalog, defstr[a].string_id, defstr[a].string);
 					}
 					ILocale->CloseCatalog(stringdata->catalog);
 				}

@@ -128,17 +128,17 @@ void sortfontlist(struct AvailFonts *avail, int num, int type)
 				k = j + gap;
 				if(type == 0)
 				{
-					if(strcasecmp((char *)avail[j].af_Attr.ta_Name, (char *)avail[k].af_Attr.ta_Name) <= 0)
+					if(strcasecmp((STR)avail[j].af_Attr.ta_Name, (STR)avail[k].af_Attr.ta_Name) <= 0)
 						break;
 				}
 				else
 				{
-					if(strcasecmp((char *)avail[j].af_Attr.ta_Name, (char *)avail[k].af_Attr.ta_Name))
+					if(strcasecmp((STR)avail[j].af_Attr.ta_Name, (STR)avail[k].af_Attr.ta_Name))
 						break;
 					if(avail[j].af_Attr.ta_YSize <= avail[k].af_Attr.ta_YSize)
 						break;
 				}
-				SwapMem((char *)&avail[j], (char *)&avail[k], sizeof(struct AvailFonts));
+				SwapMem((STR)&avail[j], (STR)&avail[k], sizeof(struct AvailFonts));
 			}
 }
 

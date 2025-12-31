@@ -145,8 +145,8 @@ void allocate_borders(void)
 			for(a = 0; a < scr_gadget_rows; a++)
 			{
 				b = a * 2;
-				IExec->CopyMem((char *)drive_sel_border, (char *)&drive_bank_sel_border[b], sizeof(struct Border) * 2);
-				IExec->CopyMem((char *)drive_unsel_border, (char *)&drive_bank_unsel_border[b], sizeof(struct Border) * 2);
+				IExec->CopyMem((STR)drive_sel_border, (STR)&drive_bank_sel_border[b], sizeof(struct Border) * 2);
+				IExec->CopyMem((STR)drive_unsel_border, (STR)&drive_bank_unsel_border[b], sizeof(struct Border) * 2);
 				drive_bank_sel_border[b].NextBorder = &drive_bank_sel_border[b + 1];
 				drive_bank_sel_border[b + 1].NextBorder = (a < scr_gadget_rows - 1) ? &drive_bank_sel_border[b + 2] : NULL;
 				drive_bank_unsel_border[b].NextBorder = &drive_bank_unsel_border[b + 1];
@@ -180,7 +180,7 @@ void allocate_borders(void)
 	IDOpus->AddGadgetBorders(&border_key, &screen_gadgets[SCRGAD_BUFFERLEFT1], 4, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen);
 }
 
-void drawgadgets(int addgads, int bankoffset)
+void drawgadgets(int addgads, S32 bankoffset)
 {
 	int x, y, yoff, a, b, len, l, ty, num, uspos, x1, y1;
 	char buf[256];
@@ -670,13 +670,13 @@ int makeusstring(char *from, char *to, int *uspos)
 	return (len);
 }
 
-void drawgadgetcorner(struct RastPort *r, int x1, int y1)
+void drawgadgetcorner(struct RastPort *r, S32 x1, S32 y1)
 {
 	x1 += scrdata_gadget_width - 2;
 	drawcornerimage(r, x1, y1, screen_pens[0].pen, screen_pens[config->gadgetbotcol].pen, screen_pens[config->gadgettopcol].pen);
 }
 
-void drawcornerimage(struct RastPort *r, int x1, int y1, int bg, int bc, int tc)
+void drawcornerimage(struct RastPort *r, S32 x1, S32 y1, S32 bg, S32 bc, int tc)
 {
 	IGraphics->SetAPen(r, bg);
 	rectfill(r, x1 - 5, y1 - 1, 5, 4);
@@ -719,7 +719,7 @@ void get_bar_item(struct MenuItem *item, struct MenuItem *nextitem, struct Image
 	item->MutualExclude = 0;
 }
 
-struct Image *get_bar_image(int fg, int bg, int width)
+struct Image *get_bar_image(int fg, S32 bg, int width)
 {
 	struct Image *image;
 

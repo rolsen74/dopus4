@@ -81,7 +81,7 @@ int doplay8svx(STR fname, int loop)
 	return 1;
 }
 
-void drawrecaround(struct RastPort *r, int x, int y, int x1, int y1, int width, int height)
+void drawrecaround(struct RastPort *r, S32 x, S32 y, S32 x1, S32 y1, int width, int height)
 {
 	U8 o;
 
@@ -354,7 +354,7 @@ int doplay8svxold(STR fname, int loop)
 			audio_req1[a]->ioa_Volume = 64 * (a ? Unity - pan : pan) / Unity;
 			audio_req1[a]->ioa_Period = data_colorclock / (vhdr ? vhdr->vh_SamplesPerSec : 10000);
 			audio_req1[a]->ioa_Cycles = 1;
-			IExec->CopyMem((char *)audio_req1[a], (char *)audio_req2[a], sizeof(struct IOAudio));
+			IExec->CopyMem((STR)audio_req1[a], (STR)audio_req2[a], sizeof(struct IOAudio));
 			audio_req1[a]->ioa_Data = (U8 *) playdata[a];
 			audio_req2[a]->ioa_Data = (U8 *) playdata[a] + playsize / 2;
 			audioptr[a] = audio_req2[a];
@@ -379,7 +379,7 @@ int doplay8svxold(STR fname, int loop)
 				psample = ry;
 				for(a = 0; a < 2; a++)
 				{
-					IExec->CopyMem(psample + (a * stereo), (char *)playdata[a], playsize);
+					IExec->CopyMem(psample + (a * stereo), (STR)playdata[a], playsize);
 					audio_req1[a]->ioa_Length = audio_req2[a]->ioa_Length = playsize / 2;
 					audioptr[a] = audio_req2[a];
 				}
@@ -427,7 +427,7 @@ int doplay8svxold(STR fname, int loop)
 								else
 									audioptr[b] = audio_req1[b];
 								audioptr[b]->ioa_Length = (size < (playsize / 2)? size : (playsize / 2));
-								IExec->CopyMem(psample + (b * stereo), (char *)audioptr[b]->ioa_Data, audioptr[b]->ioa_Length);
+								IExec->CopyMem(psample + (b * stereo), (STR)audioptr[b]->ioa_Data, audioptr[b]->ioa_Length);
 							}
 							a |= 1 << b;
 						}

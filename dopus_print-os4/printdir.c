@@ -559,8 +559,8 @@ void save_printdir_env(int flags, int printer, char *filename)
 
 	if((file = IDOS->Open("env:DOpus_printdir.prefs", MODE_NEWFILE)))
 	{
-		IDOS->Write(file, (char *)&flags, sizeof(int));
-		IDOS->Write(file, (char *)&printer, sizeof(int));
+		IDOS->Write(file, (STR)&flags, sizeof(int));
+		IDOS->Write(file, (STR)&printer, sizeof(int));
 		IDOS->Write(file, filename, strlen(filename) + 1);
 		IDOS->Close(file);
 	}
@@ -572,8 +572,8 @@ void read_printdir_env(int *flags, int *printer, char *filename)
 
 	if((file = IDOS->Open("env:DOpus_printdir.prefs", MODE_OLDFILE)))
 	{
-		IDOS->Read(file, (char *)flags, sizeof(int));
-		IDOS->Read(file, (char *)printer, sizeof(int));
+		IDOS->Read(file, (STR)flags, sizeof(int));
+		IDOS->Read(file, (STR)printer, sizeof(int));
 		IDOS->Read(file, filename, FILEBUF_SIZE);
 		IDOS->Close(file);
 	}

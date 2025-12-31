@@ -291,12 +291,12 @@ int dogadgetconfig()
 								if(mode == GAD_COPYGADGET)
 								{
 									freenewfunction(secondgad);
-									IExec->CopyMem((char *)selgad, (char *)secondgad, sizeof(struct newdopusfunction));
+									IExec->CopyMem((STR)selgad, (STR)secondgad, sizeof(struct newdopusfunction));
 									secondgad->name = getcopy(selgad->name, -1, NULL);
 									secondgad->function = getcopy(selgad->function, -1, NULL);
 								}
 								else if(mode == GAD_SWAPGADGET)
-									SwapMem((char *)selgad, (char *)secondgad, sizeof(struct dopusfunction));
+									SwapMem((STR)selgad, (STR)secondgad, sizeof(struct dopusfunction));
 								showgadgetname(secondgad, gad);
 								if(selbank == currentbank)
 								{
@@ -376,7 +376,7 @@ int dogadgetconfig()
 					}
 					else if(!makenewbank(0))
 						break;
-					IExec->CopyMem((char *)bank2, (char *)currentbank, sizeof(struct newdopusfunction) * GADCOUNT);
+					IExec->CopyMem((STR)bank2, (STR)currentbank, sizeof(struct newdopusfunction) * GADCOUNT);
 					copygadgets(bank2, currentbank, NULL);
 					showgadgets(currentbank, 1);
 					break;
@@ -399,7 +399,7 @@ int dogadgetconfig()
 					}
 					if(bank == currentbank)
 						break;
-					SwapMem((char *)bank, (char *)currentbank, sizeof(struct newdopusfunction) * GADCOUNT);
+					SwapMem((STR)bank, (STR)currentbank, sizeof(struct newdopusfunction) * GADCOUNT);
 					showgadgets(currentbank, 1);
 					dogadgetinfo(cfg_string[STR_BANKS_SWAPPED]);
 					break;
@@ -804,7 +804,7 @@ int domenuconfig()
 							{
 								x = ((a + 20) / 20) * 20 - 1;
 								y = x - a;
-								IExec->CopyMem((char *)&config->menu[a + 1], &config->menu[a], y * sizeof(struct dopusfunction));
+								IExec->CopyMem((STR)&config->menu[a + 1], &config->menu[a], y * sizeof(struct dopusfunction));
 								clearmenu(&config->menu[x]);
 								config->menu[x].function = NULL;
 								config->menu[x].name = NULL;
@@ -816,7 +816,7 @@ int domenuconfig()
 							x = ((a + 20) / 20) * 20 - 1;
 							freenewfunction(&config->menu[x]);
 							for(b = x - 1; b >= a; b--)
-								IExec->CopyMem((char *)&config->menu[b], &config->menu[b + 1], sizeof(struct dopusfunction));
+								IExec->CopyMem((STR)&config->menu[b], &config->menu[b + 1], sizeof(struct dopusfunction));
 							clearmenu(&config->menu[a]);
 							config->menu[a].name = NULL;
 							config->menu[a].function = NULL;
@@ -878,17 +878,17 @@ int domenuconfig()
 									{
 									case MENU_COPYITEM:
 										freenewfunction(secondmenu);
-										IExec->CopyMem((char *)selmenu, (char *)secondmenu, sizeof(struct newdopusfunction));
+										IExec->CopyMem((STR)selmenu, (STR)secondmenu, sizeof(struct newdopusfunction));
 										secondmenu->function = getcopy(selmenu->function, -1, NULL);
 										secondmenu->name = getcopy(selmenu->name, -1, NULL);
 										break;
 									case MENU_SWAPITEM:
-										SwapMem((char *)selmenu, (char *)secondmenu, sizeof(struct newdopusfunction));
+										SwapMem((STR)selmenu, (STR)secondmenu, sizeof(struct newdopusfunction));
 										break;
 									case MENU_COPYMENU:
 										if(omnum < 0 || mnum == omnum)
 											break;
-										IExec->CopyMem((char *)&config->menu[omnum * 20], (char *)&config->menu[mnum * 20], sizeof(struct newdopusfunction) * 20);
+										IExec->CopyMem((STR)&config->menu[omnum * 20], (STR)&config->menu[mnum * 20], sizeof(struct newdopusfunction) * 20);
 										b = (mnum * 20) + 20;
 										for(a = mnum * 20; a < b; a++)
 										{
@@ -900,7 +900,7 @@ int domenuconfig()
 									case MENU_SWAPMENU:
 										if(omnum < 0 || mnum == omnum)
 											break;
-										SwapMem((char *)&config->menu[omnum * 20], (char *)&config->menu[mnum * 20], sizeof(struct newdopusfunction) * 20);
+										SwapMem((STR)&config->menu[omnum * 20], (STR)&config->menu[mnum * 20], sizeof(struct newdopusfunction) * 20);
 										SwapMem(config->menutit[mnum], config->menutit[omnum], 16);
 										break;
 									}
@@ -1177,7 +1177,7 @@ int doinitmenutext(int id)
 void sortmenustrip(int m)
 {
 	int gap, i, j, k;
-	char *ptr1, *ptr2, *zstr = (char *)"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f";
+	char *ptr1, *ptr2, *zstr = (STR)"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f";
 
 	m *= 20;
 	for(gap = 10; gap > 0; gap /= 2)
@@ -1189,7 +1189,7 @@ void sortmenustrip(int m)
 				ptr2 = (config->menu[k + m].name && config->menu[k + m].name[0]) ? config->menu[k + m].name : zstr;
 				if(strncasecmp(ptr1, ptr2, sizeof(config->menu[0].name)) <= 0)
 					break;
-				SwapMem((char *)&config->menu[j + m], (char *)&config->menu[k + m], sizeof(struct newdopusfunction));
+				SwapMem((STR)&config->menu[j + m], (STR)&config->menu[k + m], sizeof(struct newdopusfunction));
 			}
 }
 

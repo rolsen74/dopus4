@@ -248,7 +248,7 @@ int getprotectdata(int *prot, int *mask)
 
 	for(a = 0; a < 8; a++)
 	{
-		IExec->CopyMem((char *)protect_bit_template, (char *)protect_bits[a], sizeof(protect_bit_template));
+		IExec->CopyMem((STR)protect_bit_template, (STR)protect_bits[a], sizeof(protect_bit_template));
 
 		protect_bits[a][2].ti_Data = 7 - a;
 		protect_bits[a][3].ti_Data = a;

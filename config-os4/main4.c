@@ -309,25 +309,25 @@ int dodriveconfig()
 								switch (mode)
 								{
 								case DRIVE_COPYDRIVE:
-									IExec->CopyMem((char *)seldrive, (char *)seconddrive, sizeof(struct dopusfunction));
+									IExec->CopyMem((STR)seldrive, (STR)seconddrive, sizeof(struct dopusfunction));
 									seconddrive->function = getcopy(seldrive->function, -1, NULL);
 									break;
 								case DRIVE_SWAPDRIVE:
-									SwapMem((char *)seldrive, (char *)seconddrive, sizeof(struct dopusfunction));
+									SwapMem((STR)seldrive, (STR)seconddrive, sizeof(struct dopusfunction));
 									break;
 								case DRIVE_COPYBANK:
 									if(dnum != odnum)
 									{
 										for(a = 0; a < 6; a++)
 										{
-											IExec->CopyMem((char *)&config->drive[(odnum * 6) + a], (char *)&config->drive[(dnum * 6) + a], sizeof(struct dopusfunction));
+											IExec->CopyMem((STR)&config->drive[(odnum * 6) + a], (STR)&config->drive[(dnum * 6) + a], sizeof(struct dopusfunction));
 											config->drive[(dnum * 6) + a].function = getcopy(config->drive[(odnum * 6) + a].function, -1, NULL);
 										}
 									}
 									break;
 								case DRIVE_SWAPBANK:
 									if(dnum != odnum)
-										SwapMem((char *)&config->drive[odnum * 6], (char *)&config->drive[dnum * 6], sizeof(struct dopusfunction) * 6);
+										SwapMem((STR)&config->drive[odnum * 6], (STR)&config->drive[dnum * 6], sizeof(struct dopusfunction) * 6);
 									break;
 								}
 								seldrive = NULL;
@@ -616,7 +616,7 @@ void deletedrive(struct dopusfunction *drive)
 void sortdrivebank(int m)
 {
 	int gap, i, j, k;
-	char *ptr1, *ptr2, *zstr = (char *)"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f";
+	char *ptr1, *ptr2, *zstr = (STR)"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f";
 
 	m *= 6;
 	for(gap = 3; gap > 0; gap /= 2)
@@ -628,6 +628,6 @@ void sortdrivebank(int m)
 				ptr2 = (config->drive[k + m].name[0]) ? config->drive[k + m].name : zstr;
 				if(strncasecmp(ptr1, ptr2, sizeof(config->drive[0].name)) <= 0)
 					break;
-				SwapMem((char *)&config->drive[j + m], (char *)&config->drive[k + m], sizeof(struct dopusfunction));
+				SwapMem((STR)&config->drive[j + m], (STR)&config->drive[k + m], sizeof(struct dopusfunction));
 			}
 }

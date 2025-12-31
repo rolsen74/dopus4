@@ -46,9 +46,9 @@
 struct CustEntryMessage
 {
 	struct Message cem_Message;
-	int		cem_Action;
-	char *	cem_Data;
-	int		cem_UserData;
+	S32		cem_Action;
+	STR		cem_Data;
+	S32		cem_UserData;
 };
 
 struct RecursiveDirectory
@@ -62,37 +62,45 @@ struct RecursiveDirectory
 struct Help
 {
 	struct Help *next;
-	char *lookup, *message;
+	STR lookup;
+	STR message;
 };
 
+#if 0
+// rwo
 struct ProcessStart
 {
-	BPTR ps_NextSeg;
-	U16 ps_JMP;
-	PTR ps_EntryPoint;
+	BPTR	ps_NextSeg;
+	U16		ps_JMP;
+	PTR		ps_EntryPoint;
 };
+#endif
 
 struct dopusfuncpar
 {
-	int which, stack;
-	unsigned char key, qual;
-//	char type, pri, delay;
-	int8 type, pri, delay;
+	S32 which;
+	S32 stack;
+	U8 key;
+	U8 qual;
+	S8 type;
+	S8 pri;
+	S8 delay;
 };
 
 struct recpath
 {
-	char *path;
+	STR path;
 	struct recpath *next;
 };
 
 struct dopustaskmsg
 {
 	struct Message msg;
-	int command;
-	int total, value;
-	int flag;
-	char *data;
+	S32 command;
+	S32 total;
+	S32 value;
+	S32 flag;
+	STR data;
 };
 
 #define TASKMSGFLAG_SINGLE 0
@@ -100,25 +108,33 @@ struct dopustaskmsg
 
 struct DirectoryWindow
 {
-	struct DirectoryWindow *next, *last;
-	int number;
-	int pad;
+	struct DirectoryWindow *next;
+	struct DirectoryWindow *last;
+	S32 number;
+	S32 pad;
 	struct Directory *firstentry;
 	struct Directory *firstfile;
 	struct Directory *firstdir;
 	char directory[256];
 	char diskname[32];
-	int total;
-	int filetot, dirtot, filesel, dirsel;
-	S64 bytestot, bytessel;
-	int offset, hoffset;
-	int oldoff, oldhoff;
-	int hlen;
-	S64 disktot, diskfree;
-	int diskblock;
+	S32 total;
+	S32 filetot;
+	S32 dirtot;
+	S32 filesel;
+	S32 dirsel;
+	S64 bytestot;
+	S64 bytessel;
+	S32 offset;
+	S32 hoffset;
+	S32 oldoff;
+	S32 oldhoff;
+	S32 hlen;
+	S64 disktot;
+	S64 diskfree;
+	S32 diskblock;
 	char custhandler[32];
 	char realdevice[32];
-	char flags;
+	S32 flags;
 	struct DateStamp dirstamp;
 	char volumename[32];
 	U16 last_owner;
@@ -126,7 +142,7 @@ struct DirectoryWindow
 	char owner_name[32];
 	char group_name[32];
 	struct xadArchiveInfo *xai;
-	char *arcname;
+	STR arcname;
 	char arcpassword[32];
 };
 
@@ -217,11 +233,11 @@ struct RememberData
 
 struct ColourTable
 {
-	U32				red;
-	U32				green;
-	U32				blue;
-	unsigned char	pen;
-	char			alloc;
+	U32		red;
+	U32		green;
+	U32		blue;
+	U8		pen;
+	S8		alloc;
 };
 
 #ifdef __GNUC__

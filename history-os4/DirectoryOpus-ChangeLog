@@ -235,7 +235,7 @@ IDOS->ExamineDir(). Should be a lot faster.
 * Changed obsolete file type identifiers with ENTRY_FILE & ENTRY_DIRECTORY.
 
 2012-09-01 - DirectoryOpus 4.18.38 (main.c main1.c main4.c)
-* Added (char *) qualifier to strstri() function calls.
+* Added (STR) qualifier to strstri() function calls.
 
 2012-09-04 - DirectoryOpus 4.18.38 (main17.c)
 * Added qualifiers to address arguments passed to modify() function.

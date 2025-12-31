@@ -53,7 +53,7 @@ void doassign(int rexx)
 				if(!blank)
 				{
 					expand_path(dev->name, buf1);
-					if((!whatsit(globstring[STR_ENTER_ASSIGN_NAME], 256, buf1, (char *)-1)))
+					if((!whatsit(globstring[STR_ENTER_ASSIGN_NAME], 256, buf1, (STR)-1)))
 					{
 						myabort();
 						return;
@@ -119,7 +119,7 @@ void doassign(int rexx)
 	{
 		strlcpy(buf, rexx_args[0], sizeof(buf));
 	}
-	for(a = 0; a < strlen(buf); a++)
+	for( U32 a=0 ; a < strlen(buf) ; a++ )
 	{
 		if(buf[a] == ':' || buf[a] == '/')
 		{

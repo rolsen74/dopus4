@@ -113,7 +113,7 @@ int _DOpus_SearchPathList(struct DOpusIFace *Self, char *name, char *buffer, int
 		if(pass)
 			break;
 		if(a < 7)
-			proc = (struct Process *)IExec->FindTask((char *)pathlists[a]);
+			proc = (struct Process *)IExec->FindTask((STR)pathlists[a]);
 	}
 	IExec->Permit();
 	IDOS->SetProcWindow(wsave);

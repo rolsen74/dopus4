@@ -676,7 +676,7 @@ void defselect(int win, int o, int state)
 	}
 }
 
-void globalselect(int win, int all)
+void globalselect(int win, S32 all)
 {
 	struct Directory *temp;
 
@@ -902,7 +902,7 @@ void getprotselvals(STR buf, int *prot)
 	}
 }
 
-void wildselect(STR wild, int boobs, int and, int mode)
+void wildselect(STR wild, S32 boobs, S32 and, int mode)
 {
 	char buf[256] = { 0, };
 	struct Directory *temp;
@@ -949,7 +949,7 @@ void wildselect(STR wild, int boobs, int and, int mode)
 	doselinfo(data_active_window);
 }
 
-void dateselect(struct DateStamp *ds1, struct DateStamp *ds2, int boobs, int and)
+void dateselect(struct DateStamp *ds1, struct DateStamp *ds2, S32 boobs, S32 and)
 {
 	struct Directory *temp;
 
@@ -973,7 +973,7 @@ void dateselect(struct DateStamp *ds1, struct DateStamp *ds2, int boobs, int and
 	doselinfo(data_active_window);
 }
 
-void protselect(int protyes, int protno, int boobs, int and)
+void protselect(int protyes, int protno, S32 boobs, S32 and)
 {
 	struct Directory *temp;
 	int prot;
@@ -1000,7 +1000,7 @@ void protselect(int protyes, int protno, int boobs, int and)
 	doselinfo(data_active_window);
 }
 
-void wildselectthisone(struct Directory *temp, int win, int boobs)
+void wildselectthisone(struct Directory *temp, int win, S32 boobs)
 {
 	if(boobs == 1 && temp->type != ENTRY_DEVICE)
 		temp->selected = 1;

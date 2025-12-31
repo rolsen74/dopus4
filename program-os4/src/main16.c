@@ -37,11 +37,11 @@ int checkisfont(STR pathname, STR fontname, int fontname_size)
 	char fontsize[36], fontpath[256], *ptr;
 
 	strlcpy(fontpath, pathname, sizeof(fontpath));
-	if((ptr = (char *)IDOS->FilePart(fontpath)))
+	if((ptr = (STR)IDOS->FilePart(fontpath)))
 	{
 		strlcpy(fontsize, ptr, sizeof(fontsize));
 		*(--ptr) = 0;
-		if((ptr = (char *)IDOS->FilePart(fontpath)))
+		if((ptr = (STR)IDOS->FilePart(fontpath)))
 		{
 			for(a = 0;; a++)
 			{
@@ -402,7 +402,7 @@ STR helpcontext[] =
 	NULL
 };
 
-char *getAGnode(char *buf, char *func, int bufsize)
+char *getAGnode(char *buf, char *func, S32 bufsize)
 {
 	int i;
 

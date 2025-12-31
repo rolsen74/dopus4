@@ -55,8 +55,8 @@ struct dopus_func_start
 {
 	BPTR segment;			/* Pointer to pre-loaded segment */
 	STR procname;	/* Name to start process as      */
-	char *segname;			/* Name to load segment from     */
-	int argcount;			/* Argument count                */
+	STR segname;			/* Name to load segment from     */
+	S32 argcount;			/* Argument count                */
 	char **args;			/* Argument array                */
 	U32 stack;				/* Stack size for process        */
 	char flags;				/* Function flags                */

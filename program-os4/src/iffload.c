@@ -178,7 +178,7 @@ int WaitForMouseClick(struct Window *wind)
 {
 	struct IntuiMessage *msg;
 	U32 class;
-	U16 code, qual;
+	U16 code; //, qual;
 	int ticks = 0, waitfor = 0, waitbits, retcode = 1;
 
 	while((msg = (struct IntuiMessage *)IExec->GetMsg(wind->UserPort)))
@@ -193,14 +193,16 @@ int WaitForMouseClick(struct Window *wind)
 		{
 			class = msg->Class;
 			code = msg->Code;
-			qual = msg->Qualifier;
+//			qual = msg->Qualifier;
 			IExec->ReplyMsg((struct Message *)msg);
 			switch (class)
 			{
+
 			case IDCMP_INTUITICKS:
 				if(waitfor && (++ticks) >= waitfor)
 					retcode = 0;
 				break;
+
 			case IDCMP_RAWKEY:
 				switch (code)
 				{
@@ -209,9 +211,11 @@ int WaitForMouseClick(struct Window *wind)
 					break;
 				}
 				break;
+
 			case IDCMP_ACTIVEWINDOW:
 				IIntuition->ModifyIDCMP(wind, (wind->IDCMPFlags & ~IDCMP_ACTIVEWINDOW) | IDCMP_INACTIVEWINDOW);
 				break;
+
 			case IDCMP_INACTIVEWINDOW:
 				if(((struct IntuitionBase *)(IIntuition->Data.LibBase))->ActiveScreen != wind->WScreen)
 				{
@@ -219,6 +223,7 @@ int WaitForMouseClick(struct Window *wind)
 					break;
 				}
 				code = SELECTDOWN;
+
 			case IDCMP_MOUSEBUTTONS:
 				if(code == IECODE_LBUTTON)
 					retcode = 0;
@@ -226,11 +231,14 @@ int WaitForMouseClick(struct Window *wind)
 					retcode = -1;
 				break;
 			}
+
 			if(retcode != 1)
 				break;
 		}
+
 		if(retcode != 1)
 			break;
+
 		IExec->Wait(waitbits);
 	}
 	return (retcode);

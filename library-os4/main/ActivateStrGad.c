@@ -64,7 +64,7 @@ void _DOpus_ActivateStrGad(struct DOpusIFace *Self, struct Gadget *gad, struct W
 
 	si = (struct StringInfo *)(gad->SpecialInfo);
 
-	si->BufferPos = (gad->Activation & GACT_STRINGRIGHT) ? 0 : strlen((char *)si->Buffer);
+	si->BufferPos = (gad->Activation & GACT_STRINGRIGHT) ? 0 : strlen((STR)si->Buffer);
 
 	IIntuition->RefreshGList(gad,win,NULL,1);
 	IIntuition->ActivateGadget(gad,win,NULL);

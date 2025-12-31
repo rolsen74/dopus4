@@ -120,11 +120,15 @@ void quit(void)
 //	if(sortmenu)
 //		IPopupMenu->PM_FreePopupMenu(sortmenu);
 
-	ILocale->CloseLocale(locale);
+	if ( locale )
+	{
+		ILocale->CloseLocale(locale);
+	}
 
 	IExec->DropInterface((struct Interface *)IDOpus);
 	IExec->CloseLibrary(DOpusBase);
 
+	#if 0
 	IExec->DropInterface((struct Interface *)IXadMaster);
 	IExec->CloseLibrary(XadMasterBase);
 	IExec->DropInterface((struct Interface *)IRexxSys);
@@ -141,6 +145,9 @@ void quit(void)
 	IExec->CloseLibrary(RexxSysBase);
 	IExec->DropInterface((struct Interface *)IAmigaGuide);
 	IExec->CloseLibrary(AmigaGuideBase);
+	#endif
+
+	myCloseResources();
 
 	main_proc->pr_CIS = old_pr_cis;
 	main_proc->pr_COS = old_pr_cos;
@@ -246,7 +253,7 @@ int checkwindowquit(void)
 	return (1);
 }
 
-void dotaskmsg(struct MsgPort *port, int command, int value, int total, char *data, int flag)
+void dotaskmsg(struct MsgPort *port, S32 command, int value, int total, char *data, int flag)
 {
 	if(port)
 	{

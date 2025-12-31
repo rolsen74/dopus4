@@ -48,7 +48,7 @@ void ftype_doubleclick(char *path, char *name, int state)
 {
 	int a, b, dodef = 0;
 	int size;
-	U32 threelongs[3];
+//	U32 threelongs[3];
 	char buf[256], buf2[256];
 	struct dopusfiletype *type;
 	struct dopusfuncpar par;
@@ -57,7 +57,7 @@ void ftype_doubleclick(char *path, char *name, int state)
 
 	strlcpy(buf, path, sizeof(buf));
 	IDOS->AddPart(buf, name, sizeof(buf));
-	threelongs[0] = 0;
+//	threelongs[0] = 0;
 
 	if(IDOpus->CheckExist(buf, &size) >= 0)
 	{
@@ -147,7 +147,7 @@ void ftype_doubleclick(char *path, char *name, int state)
 			else if (cl && (lock = IDOS->Lock("SYS:Utilities/UnArc", SHARED_LOCK)))
 			{
 				IDOS->UnLock(lock);
-				arcname = (char *)IDOS->FilePart(buf);
+				arcname = (STR)IDOS->FilePart(buf);
 				if (arcname != pathbuf)
 				{
 					strlcpy(pathbuf, buf, sizeof(pathbuf));
@@ -380,7 +380,7 @@ int internal_function(int function, int rexx, char *source, char *dest)
 		{
 			a = data_drive_offset + (function - DRIVE1);
 			if(config->drive[a].name[0])
-				dohelp(NULL, (char *)"*drivegadgets", config->drive[a].key, config->drive[a].qual, NULL);
+				dohelp(NULL, (STR)"*drivegadgets", config->drive[a].key, config->drive[a].qual, NULL);
 		}
 		else if(command)
 		{
@@ -647,7 +647,7 @@ int internal_function(int function, int rexx, char *source, char *dest)
 
 						strlcpy(func_external_file, rexx_args[0], sizeof(func_external_file));
 						strlcpy(buf2, func_external_file, sizeof(buf2));
-						if((ptr = (char *)IDOS->FilePart(buf2)))
+						if((ptr = (STR)IDOS->FilePart(buf2)))
 						{
 							strlcpy(func_single_file, ptr, sizeof(func_single_file));
 							*ptr = 0;

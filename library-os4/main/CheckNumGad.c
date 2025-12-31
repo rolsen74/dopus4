@@ -68,13 +68,13 @@ int _DOpus_CheckNumGad(struct DOpusIFace *Self, struct Gadget *gad, struct Windo
 	int a, b;
 
 	sinfo = (struct StringInfo *)gad->SpecialInfo;
-	a = b = atoi((char *)sinfo->Buffer);
+	a = b = atoi((STR)sinfo->Buffer);
 	if(a < min)
 		a = min;
 	else if(a > max)
 		a = max;
-//	LSprintf((char *)sinfo->Buffer, "%ld", a);
-	snprintf((char *)sinfo->Buffer, sinfo->MaxChars, "%d", a);
+//	LSprintf((STR)sinfo->Buffer, "%ld", a);
+	snprintf((STR)sinfo->Buffer, sinfo->MaxChars, "%d", a);
 	if(a != b)
 	{
 		if(win)

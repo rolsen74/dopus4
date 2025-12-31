@@ -111,7 +111,7 @@ void makedir(int rexx)
 		if(!(lock = IDOS->CreateDir(new_directory)))
 		{
 			doerror((err = IDOS->IoErr()));
-			if(rexx || (a = checkerror(globstring[STR_CREATING_DIRECTORY], (char *)IDOS->FilePart(new_directory), -err)) == 3)
+			if(rexx || (a = checkerror(globstring[STR_CREATING_DIRECTORY], (STR)IDOS->FilePart(new_directory), -err)) == 3)
 			{
 				myabort();
 				return;
@@ -173,7 +173,7 @@ int iconwrite(int type, STR name)
 		return (0);
 
 	strlcpy(namebuf, name, sizeof(namebuf));
-	if((ptr = (char *)strstri(namebuf, ".info")))
+	if((ptr = (STR)strstri(namebuf, ".info")))
 		*ptr = 0;
 
 	if(type == ICONTYPE_DRAWER)
@@ -233,7 +233,7 @@ int iconwrite(int type, STR name)
 				err = IDOS->IoErr();
 			}
 		}
-		if((suc = checkerror(globstring[STR_ADDING_ICON], (char *)IDOS->FilePart(namebuf), err)) == 3)
+		if((suc = checkerror(globstring[STR_ADDING_ICON], (STR)IDOS->FilePart(namebuf), err)) == 3)
 			return (-1);
 		if(suc == 0 || suc == 2)
 			return (0);
@@ -247,7 +247,7 @@ int copyicon(STR srce, STR dest, int *err)
 	char buf[256], *ptr;
 
 	strlcpy(buf, srce, sizeof(buf));
-	if((ptr = (char *)strstri(buf, ".info")))
+	if((ptr = (STR)strstri(buf, ".info")))
 		*ptr = 0;
 
 	if((diskobj = IIcon->GetDiskObject(buf)))
@@ -278,7 +278,7 @@ char *isicon(STR name)
 	return (NULL);
 }
 
-char *getarexxpath(int rexx, int win, int num, int argnum)
+char *getarexxpath(int rexx, int win, int num, S32 argnum)
 {
 	int a, b;
 	char *ptr;
@@ -310,7 +310,7 @@ char *getarexxpath(int rexx, int win, int num, int argnum)
 				IDOS->FreeDosObject(DOS_EXAMINEDATA, data);
 			}
 			IDOS->SetProcWindow(save);
-			ptr = (char *)IDOS->FilePart(rexx_args[argnum]);
+			ptr = (STR)IDOS->FilePart(rexx_args[argnum]);
 			strlcpy(dos_global_entry.name, ptr, sizeof(dos_global_entry.name));
 			if(ptr > rexx_args[argnum])
 			{
@@ -433,7 +433,7 @@ int checkscreenmode(U32 mode)
 	return (mode);
 }
 
-void doarrowgadgets(struct Gadget *gad, int dir)
+void doarrowgadgets(struct Gadget *gad, S32 dir)
 {
 	int a;
 
@@ -493,7 +493,7 @@ void dolittlegads(struct Gadget *gad, STR txt, int num)
 	IGraphics->SetFont(main_rp, font);
 }
 
-void rectfill(struct RastPort *r, int x, int y, int w, int h)
+void rectfill(struct RastPort *r, S32 x, S32 y, int w, int h)
 {
 	if(w < 0 || h < 0)
 		return;

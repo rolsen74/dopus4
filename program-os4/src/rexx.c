@@ -114,7 +114,7 @@ void rexx_dispatch(int allfuncs)
 			}
 			else
 			{
-				command = (char *)msg->rm_Args[0];
+				command = (STR)msg->rm_Args[0];
 				while(*command > 0 && *command <= ' ')
 					++command;
 				msg->rm_Result1 = 0;
@@ -204,7 +204,7 @@ void rexx_msg_reply(struct RexxMsg *msg)
 
 	if((oldmsg = (struct RexxMsg *)(msg->rm_Args[2])))
 	{
-		rexx_set_return(oldmsg, msg->rm_Result1, (char *)msg->rm_Result2);
+		rexx_set_return(oldmsg, msg->rm_Result1, (STR)msg->rm_Result2);
 		IExec->ReplyMsg((struct Message *)oldmsg);
 	}
 }

@@ -80,7 +80,7 @@ int _DOpus_AddGadgets(struct DOpusIFace *Self, struct Window *win, struct Gadget
 
 	while (gad && num < count)
 	{
-		while (text && text[realcount] && text[realcount] != (char *)-1 && !text[realcount][0])
+		while (text && text[realcount] && text[realcount] != (STR)-1 && !text[realcount][0])
 			++realcount;
 		if(text && !text[realcount])
 			text = NULL;
@@ -109,7 +109,7 @@ int _DOpus_AddGadgets(struct DOpusIFace *Self, struct Window *win, struct Gadget
 		IGraphics->SetAPen(rp, of);
 		IGraphics->SetBPen(rp, ob);
 
-		if(text && text[realcount] && text[realcount] != (char *)-1 && text[realcount][0])
+		if(text && text[realcount] && text[realcount] != (STR)-1 && text[realcount][0])
 		{
 			a = strlen(text[realcount]);
 			up = -1;

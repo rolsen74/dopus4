@@ -1,9 +1,11 @@
 {
 	"editor.renderControlCharacters": true,
-	"editor.renderWhitespace": "all",
-	"editor.indentSize": "tabSize",
+	"editor.quickSuggestionsDelay": 500,
 	"editor.detectIndentation": true,
+	"editor.renderWhitespace": "all",
 	"editor.insertSpaces": false,
+	"editor.hover.delay": 1000,
+	"editor.indentSize": "tabSize",
 	"editor.tabSize": 4,
 	"files.eol": "\n",
 	"[c]": {

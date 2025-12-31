@@ -46,7 +46,7 @@ int doerror(int err)
 	return (0);
 }
 
-void geterrorstring(char *buf, int err, int bufsize)
+void geterrorstring(char *buf, S32 err, S32 bufsize)
 {
 	char buf2[80];
 
@@ -104,12 +104,12 @@ void dostatustext(char *text)
 	else
 	{
 		if(status_publicscreen)
-			IIntuition->SetWindowTitles(Window, str_last_statustext, (char *)-1);
+			IIntuition->SetWindowTitles(Window, str_last_statustext, (STR)-1);
 		else
 		{
-			IIntuition->SetWindowTitles(Window, (char *)-1, str_last_statustext);
+			IIntuition->SetWindowTitles(Window, (STR)-1, str_last_statustext);
 			if(((struct IntuitionBase *)(IIntuition->Data.LibBase))->ActiveScreen == MainScreen && ((struct IntuitionBase *)(IIntuition->Data.LibBase))->ActiveWindow != Window)
-				IIntuition->SetWindowTitles(((struct IntuitionBase *)(IIntuition->Data.LibBase))->ActiveWindow, (char *)-1, str_last_statustext);
+				IIntuition->SetWindowTitles(((struct IntuitionBase *)(IIntuition->Data.LibBase))->ActiveWindow, (STR)-1, str_last_statustext);
 			MainScreen->DefaultTitle = str_last_statustext; // Why write statustext in both window and screen title?
 		}
 	}
@@ -189,7 +189,7 @@ void geterrorhelp(int st)
 		dostatustext(globstring[STR_NO_HELP_FOR_ERROR]);
 }
 
-int checkerror(char *action, char *name, int err)
+int checkerror(char *action, char *name, S32 err)
 {
 	char buf[300], buf2[300];
 	int a, skip = 1, erhelp = 1;

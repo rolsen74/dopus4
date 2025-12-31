@@ -83,19 +83,19 @@ void _DOpus_AssignGadget(struct DOpusIFace *Self, struct ConfigStuff *cstuff, in
 		bank = temp;
 	}
 
-	if(name != (char *)-1)
+	if(name != (STR)-1)
 	{
 		freestring(bank->gadgets[gad].name);
 		bank->gadgets[gad].name = NULL;
 		if(name && name[0])
-			bank->gadgets[gad].name = (char *)getstringcopy(name);
+			bank->gadgets[gad].name = (STR)getstringcopy(name);
 	}
-	if(func != (char *)-1)
+	if(func != (STR)-1)
 	{
 		freestring(bank->gadgets[gad].function);
 		bank->gadgets[gad].function = NULL;
 		if(func && func[0])
-			bank->gadgets[gad].function = (char *)getstringcopy(func);
+			bank->gadgets[gad].function = (STR)getstringcopy(func);
 	}
 }
 

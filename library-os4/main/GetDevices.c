@@ -95,7 +95,7 @@ int _DOpus_GetDevices(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 				k = j + gap;
 				if(IUtility->Stricmp(config->drive[j].name, config->drive[k].name) <= 0)
 					break;
-				SwapMem((char *)&config->drive[j], (char *)&config->drive[k], sizeof(struct dopusfunction));
+				SwapMem((STR)&config->drive[j], (STR)&config->drive[k], sizeof(struct dopusfunction));
 			}
 		}
 	}
@@ -128,7 +128,7 @@ int _DOpus_GetDevices(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 				l = j + d;
 				if(IUtility->Stricmp(config->drive[l].name, config->drive[k].name) <= 0)
 					break;
-				SwapMem((char *)&config->drive[l], (char *)&config->drive[k], sizeof(struct dopusfunction));
+				SwapMem((STR)&config->drive[l], (STR)&config->drive[k], sizeof(struct dopusfunction));
 			}
 		}
 	}

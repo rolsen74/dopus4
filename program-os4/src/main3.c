@@ -84,7 +84,7 @@ int doroot(char *str, int size)
 
 		while(!(l = IDOS->Lock(str, ACCESS_READ)))
 		{
-			c = (char *)IDOS->FilePart(str);
+			c = (STR)IDOS->FilePart(str);
 			if(c > str)
 				*(--c) = 0;
 		}
@@ -338,19 +338,19 @@ struct Directory *addfile(struct DirectoryWindow *dir, int win, char *name, S64 
 			switch (size)
 			{
 			case DLT_DEVICE:
-				comment = (char *)"<DEV>";
+				comment = (STR)"<DEV>";
 				break;
 			case DLT_DIRECTORY:
-				comment = (char *)"<ASN>";
+				comment = (STR)"<ASN>";
 				break;
 			case DLT_VOLUME:
-				comment = (char *)"<VOL>";
+				comment = (STR)"<VOL>";
 				break;
 			case DLT_LATE:
-				comment = (char *)"<DFR>";
+				comment = (STR)"<DFR>";
 				break;
 			case DLT_NONBINDING:
-				comment = (char *)"<NBD>";
+				comment = (STR)"<NBD>";
 				break;
 			}
 		}
@@ -973,7 +973,7 @@ int dorun(STR name, int state, int workbench)
 		strlcat(buf, argbuf, sizeof(buf));
 	}
 	defaultpar(&par);
-	dofunctionstring(buf, NULL, (char *)IDOS->FilePart(name), &par);
+	dofunctionstring(buf, NULL, (STR)IDOS->FilePart(name), &par);
 	return (1);
 }
 

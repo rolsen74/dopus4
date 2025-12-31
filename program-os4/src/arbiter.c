@@ -106,7 +106,7 @@ S32 arbiter_command(U32 command, U32 current, U32 total, S64 file_current, S64 f
 
 U32 window_mask;
 
-S32 arbiter_process(char *argstr, S32 arglen, struct ExecBase *sysbase2)
+S32 arbiter_process( char *argstr UNUSED, S32 arglen UNUSED, struct ExecBase *sysbase2 UNUSED )
 {
 	struct MsgPort *my_process_port;
 	struct ArbiterMessage *arb_msg;
@@ -138,7 +138,11 @@ S32 arbiter_process(char *argstr, S32 arglen, struct ExecBase *sysbase2)
 					progwindow = ra_progresswindow_open(progwin);
 					if(progwindow)
 					{
-						IIntuition->GetAttr(WINDOW_SigMask, progwin, &window_mask);
+						IIntuition->GetAttrs( progwin, 
+							WINDOW_SigMask, & window_mask,
+							TAG_END
+						);
+//						IIntuition->GetAttr(WINDOW_SigMask, progwin, &window_mask);
 						wait_mask |= window_mask;
 					}
 					break;

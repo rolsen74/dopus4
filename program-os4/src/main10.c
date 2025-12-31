@@ -64,7 +64,7 @@ void doarexx(int rexx)
 	else
 	{
 		strlcpy(buf, str_arexx_command, sizeof(buf));
-		if(!(whatsit(globstring[STR_ENTER_AREXX_COMMAND], 256, buf, (char *)-2)))
+		if(!(whatsit(globstring[STR_ENTER_AREXX_COMMAND], 256, buf, (STR)-2)))
 			return;
 	}
 	if(!buf[0])
@@ -100,7 +100,7 @@ void setcurdir(int rexx)
 	if(!rexx)
 	{
 		expand_path("", dir);
-		if(!(whatsit(globstring[STR_ENTER_NEW_CD], 256, dir, (char *)-1)))
+		if(!(whatsit(globstring[STR_ENTER_NEW_CD], 256, dir, (STR)-1)))
 		{
 			myabort();
 			return;
@@ -306,7 +306,7 @@ void centerwindow(struct NewWindow *wind)
 	}
 }
 
-char *parsedatetime(char *buf, char *dbuf, char *tbuf, int *dis, int bufsize)
+char *parsedatetime(char *buf, char *dbuf, char *tbuf, int *dis, S32 bufsize)
 {
 	STR datebuf, timebuf, ptr, temp;
 	char dbuffer[80], mydtbuf[20], mytmbuf[20];
@@ -421,7 +421,7 @@ char *parsedatetime(char *buf, char *dbuf, char *tbuf, int *dis, int bufsize)
 			*dis = -1;
 	}
 	else
-		strlcpy(tbuf, c ? (char *)mytmbuf : (char *)"00:00:00", bufsize);
+		strlcpy(tbuf, c ? (STR)mytmbuf : (STR)"00:00:00", bufsize);
 
 	return (ptr);
 }
@@ -462,7 +462,7 @@ U32 clone_screen(struct Screen *original, struct ExtNewScreen *clone)
 	return ((U32) clone->ViewModes);
 }
 
-struct MsgPort *CreateUniquePort(STR base, STR buffer, int *count, int bufsize)
+struct MsgPort *CreateUniquePort(STR base, STR buffer, int *count, S32 bufsize)
 {
 	int a;
 	struct MsgPort *port;

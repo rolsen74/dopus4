@@ -195,7 +195,7 @@ void startgetdir(int win, int flags)
 
 /* Moves forward or backward a buffer and refreshes display */
 
-void incrementbuf(int win, int dir, int show)
+void incrementbuf(int win, S32 dir, int show)
 {
 	advancebuf(win, dir);
 	strlcpy(str_pathbuffer[win], dopus_curwin[win]->directory, sizeof(str_pathbuffer[win]));
@@ -213,7 +213,7 @@ void incrementbuf(int win, int dir, int show)
 
 /* Copies the contents of one window to another */
 
-void copydirwin(struct DirectoryWindow *sourcewin, struct DirectoryWindow *destwin, int dest)
+void copydirwin(struct DirectoryWindow *sourcewin, struct DirectoryWindow *destwin, S32 dest)
 {
 	struct Directory *copy;
 
@@ -253,15 +253,15 @@ void swapdirwin(void)
 	if(status_iconified)
 		return;
 
-	IExec->CopyMem((char *)dopus_curwin[0], (char *)&tempwin, sizeof(struct DirectoryWindow));
+	IExec->CopyMem((STR)dopus_curwin[0], (STR)&tempwin, sizeof(struct DirectoryWindow));
 	tempwin.next = dopus_curwin[1]->next;
 	tempwin.number = dopus_curwin[1]->number;
 	tempwin.last = dopus_curwin[1]->last;
 	dopus_curwin[1]->next = dopus_curwin[0]->next;
 	dopus_curwin[1]->number = dopus_curwin[0]->number;
 	dopus_curwin[1]->last = dopus_curwin[0]->last;
-	IExec->CopyMem((char *)dopus_curwin[1], (char *)dopus_curwin[0], sizeof(struct DirectoryWindow));
-	IExec->CopyMem((char *)&tempwin, (char *)dopus_curwin[1], sizeof(struct DirectoryWindow));
+	IExec->CopyMem((STR)dopus_curwin[1], (STR)dopus_curwin[0], sizeof(struct DirectoryWindow));
+	IExec->CopyMem((STR)&tempwin, (STR)dopus_curwin[1], sizeof(struct DirectoryWindow));
 
 	for(tmp = 0; tmp < 2; tmp++)
 	{
@@ -275,7 +275,7 @@ void swapdirwin(void)
 
 /* Moves forwards or backwards a directory */
 
-void advancebuf(int win, int dir)
+void advancebuf(int win, S32 dir)
 {
 	int a;
 
@@ -322,7 +322,7 @@ void clearbuffers(void)
 
 /* Searches backwards for a named buffer and moves to it if found */
 
-struct DirectoryWindow *findbuffer(char *dirbuf, int win, int canchecklocks, int onlyreturn)
+struct DirectoryWindow *findbuffer(char *dirbuf, int win, S32 canchecklocks, int onlyreturn)
 {
 	int a, founddir = 0, ret = 0, try, checklocks = 0;
 	struct DirectoryWindow *dir;

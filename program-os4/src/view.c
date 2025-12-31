@@ -235,7 +235,7 @@ int viewfile(STR filename, STR name, int function, STR initialsearch, int wait, 
 	return ret;
 }
 
-S32 view_file_process(char *argStr, S32 argLen, struct ExecBase *sysbase)
+S32 view_file_process( char *argStr UNUSED, S32 argLen UNUSED, struct ExecBase *sysbase UNUSED )
 {
 	S64 size;
 //	int size;
@@ -1445,7 +1445,7 @@ void view_displayall(struct ViewData *vdata)
 	view_update_status(vdata);
 }
 
-void view_print(struct ViewData *vdata, STR str, int y, int len)
+void view_print(struct ViewData *vdata, STR str, S32 y, int len)
 {
 	U8 textbuf[300];
 
@@ -1507,7 +1507,7 @@ void view_print(struct ViewData *vdata, STR str, int y, int len)
 				textbuf[len - 1] = ' ';
 		}
 		if(len > 0)
-			IGraphics->Text(vdata->view_rastport, (char *)textbuf, len);
+			IGraphics->Text(vdata->view_rastport, (STR)textbuf, len);
 	}
 }
 
@@ -1639,7 +1639,7 @@ void view_gobottom(struct ViewData *vdata)
 	}
 }
 
-void view_search(struct ViewData *vdata, int ask)
+void view_search(struct ViewData *vdata, S32 ask)
 {
 	int a, off, bpos, c, d, e, f, mlen;
 	char temp[128];
@@ -1816,7 +1816,7 @@ void view_unbusy(struct ViewData *vdata)
 		IIntuition->EndRequest(&vdata->view_busy_request, vdata->view_window);*/
 }
 
-void view_doscroll(struct ViewData *vdata, int dy, int w)
+void view_doscroll(struct ViewData *vdata, S32 dy, int w)
 {
 	if(!vdata->view_display_as_ansi)
 		SetWrMsk(vdata->view_rastport, vdata->view_colour_table[PEN_TEXT]);
@@ -1925,7 +1925,7 @@ void view_printtext(struct ViewData *vdata, int state)
 			for(a = 0; a < vdata->view_line_count; a++)
 			{
 				view_makeuphex(vdata, str, buf1, a, sizeof(buf1));
-				if((IDOS->Write(out, (char *)buf1, 63)) < 63)
+				if((IDOS->Write(out, (STR)buf1, 63)) < 63)
 				{
 					IDOS->Close(out);
 					snprintf(temp, sizeof(temp), globstring[STR_ERROR_PRINTING_FILE], IDOS->IoErr());
@@ -1944,7 +1944,7 @@ void view_printtext(struct ViewData *vdata, int state)
 			for(a = 0; a < vdata->view_lines_per_screen; a++)
 			{
 				view_makeuphex(vdata, str, buf1, vdata->view_text_offset + a, sizeof(buf1));
-				if((IDOS->Write(out, (char *)buf1, 63)) < 63)
+				if((IDOS->Write(out, (STR)buf1, 63)) < 63)
 				{
 					IDOS->Close(out);
 					snprintf(temp, sizeof(temp), globstring[STR_ERROR_PRINTING_FILE], IDOS->IoErr());
@@ -1962,7 +1962,7 @@ void view_printtext(struct ViewData *vdata, int state)
 	return;
 }
 
-void view_checkprint(struct ViewData *vdata, int code)
+void view_checkprint(struct ViewData *vdata, S32 code)
 {
 	view_busy(vdata);
 	if((code == 0 && !vdata->view_display_as_hex) || (view_simplerequest(vdata, globstring[STR_READY_PRINTER], str_okaystring, str_cancelstring, NULL)))
@@ -1998,7 +1998,7 @@ void view_makeuphex(struct ViewData *vdata, STR hex, U8 *textbuf, int line, int 
 	else
 		c = -1;
 	buf2[16] = 0;
-	snprintf((char *)textbuf, textbuf_size, "%08lx: %08lx %08lx %08lx %08lx %s\n", (long)line * 16, ((long *)hex)[0], ((long *)hex)[1], ((long *)hex)[2], ((long *)hex)[3], buf2);
+	snprintf((STR)textbuf, textbuf_size, "%08lx: %08lx %08lx %08lx %08lx %s\n", (long)line * 16, ((long *)hex)[0], ((long *)hex)[1], ((long *)hex)[2], ((long *)hex)[3], buf2);
 	if(c > -1)
 	{
 		for(b = c; b < 46; b++)
@@ -2019,7 +2019,7 @@ void view_togglescroll(struct ViewData *vdata)
 	}
 }
 
-void view_viewhilite(struct ViewData *vdata, int x, int y, int x1, int y1)
+void view_viewhilite(struct ViewData *vdata, S32 x, S32 y, S32 x1, S32 y1)
 {
 	struct viewhilite *hi;
 
@@ -2187,7 +2187,7 @@ int view_simplerequest(struct ViewData *vdata, char *txt, ...)
 	num = 0;
 	for(a = 0; a < 3; a++)
 	{
-		if(!(gad = (char *)va_arg(ap, char *)))
+		if(!(gad = (STR)va_arg(ap, char *)))
 		{
 			  break;
 		}

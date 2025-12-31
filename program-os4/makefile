@@ -33,13 +33,14 @@ CFLAGS		+= -I.
 CFLAGS		+= -I../include-os4
 #CFLAGS		+= -DDEBUG
 CFLAGS		+= -gstabs
+CFLAGS		+= -Wno-deprecated-declarations
 
 # Linker Flags
 LDFLAGS		:=
 
 # Link Libraries
-LIBS		:= -lauto 
-LIBS		+= -lraauto
+LIBS		+= # -lauto 
+LIBS		+= # -lraauto
 
 # Empty Source File List (Will grow)
 SRCS		:=

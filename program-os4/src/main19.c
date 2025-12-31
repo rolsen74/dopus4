@@ -75,7 +75,7 @@ void makereselect(struct DirWindowPars *winpar, int win)
 
 void doreselect(struct DirWindowPars *winpar, int moveold)
 {
-	int a, num = 0, top = -1;
+	int num = 0, top = -1;
 	struct Directory *dir;
 
 	if(winpar->reselection_list && winpar->reselection_dir == dopus_curwin[winpar->reselection_win])
@@ -93,7 +93,7 @@ void doreselect(struct DirWindowPars *winpar, int moveold)
 			++num;
 			dir = dir->next;
 		}
-		for(a = 0; a < winpar->reselection_size; a += FILEBUF_SIZE)
+		for( U32 a=0 ; a < winpar->reselection_size; a += FILEBUF_SIZE )
 		{
 			if(winpar->reselection_list[a])
 			{
@@ -173,7 +173,8 @@ void hilite_req_gadget(struct Window *win, U16 gadid)
 int simplerequest(U32 image, STR txt, ...)
 {
 	char *gads[11], *cancelgad = NULL, *gad, gadgets[1024] = { 0, };
-	int a, i, r = 1, rets[10], gnum = 0, rnum = 0;
+	int a, i, gnum = 0;
+//	int rets[10], r = 1, rnum = 0;
 	va_list ap;
 	struct EasyStruct easy = {sizeof (struct EasyStruct), (ESF_EVENSIZE | ESF_SCREEN), NULL, NULL, NULL, MainScreen, NULL};
 
@@ -193,7 +194,7 @@ int simplerequest(U32 image, STR txt, ...)
 			if(gad[0] != '\n')
 			{
 				gads[gnum++] = gad;
-				rets[rnum++] = r++;
+//				rets[rnum++] = r++;
 			}
 		}
 	}
@@ -232,14 +233,16 @@ int simplerequest(U32 image, STR txt, ...)
 		}
 	}
 
-	return (IDOS->TimedDosRequesterTags(TDR_Timeout, 0,
-	                               TDR_EasyStruct, &easy,
-	                               TDR_TitleString, globstring[STR_DIRECTORY_OPUS_REQUEST],
-	                               TDR_ImageType, image, //TDRIMAGE number
-	                               TDR_GadgetString, gadgets,
-		                           TDR_FormatString, "%s",
-	                               TDR_Arg1, txt,
-	                               TAG_DONE));
+	return( IDOS->TimedDosRequesterTags(
+		TDR_Timeout, 0,
+		TDR_EasyStruct, &easy,
+		TDR_TitleString, globstring[STR_DIRECTORY_OPUS_REQUEST],
+		TDR_ImageType, image, //TDRIMAGE number
+		TDR_GadgetString, gadgets,
+		TDR_FormatString, "%s",
+		TDR_Arg1, txt,
+		TAG_DONE
+	));
 }
 
 int whatsit(char *txt, int max, char *buffer, char *skiptxt)
@@ -255,9 +258,9 @@ int whatsit(char *txt, int max, char *buffer, char *skiptxt)
 	gads[0] = globstring[STR_OKAY];
 	rets[0] = 1;
 
-	if(skiptxt == (char *)-1)
+	if(skiptxt == (STR)-1)
 		request.flags = SRF_GLASS | SRF_DIRGLASS;
-	else if(skiptxt == (char *)-2)
+	else if(skiptxt == (STR)-2)
 		request.flags = SRF_GLASS;
 	else if(skiptxt)
 	{
@@ -348,13 +351,13 @@ int checkfiletypefunc(char *name, int fn)
 
 		if(type->actionstring[fn][0])
 		{
-			do_title_string(type->actionstring[fn], title, 0, (char *)IDOS->FilePart(name), sizeof(title));
+			do_title_string(type->actionstring[fn], title, 0, (STR)IDOS->FilePart(name), sizeof(title));
 			dostatustext(title);
 		}
 		else
 			title[0] = 0;
 
-		dofunctionstring(type->function[fn], (char *)IDOS->FilePart(name), title, &par);
+		dofunctionstring(type->function[fn], (STR)IDOS->FilePart(name), title, &par);
 		return (1);
 	}
 	return (0);
@@ -616,7 +619,7 @@ int checktypechars(int file, char *match, int nocase)
 	{
 		clen = 256;
 	}
-	if((IDOS->Read(file, (char *)matchbuf, clen)) != clen)
+	if((IDOS->Read(file, (STR)matchbuf, clen)) != clen)
 	{
 		return (0);
 	}
@@ -676,7 +679,7 @@ int checktypechars(int file, char *match, int nocase)
 	return (1);
 }
 
-S64 typesearch(int file, char *find, int flags, char *buffer, int bufsize)
+S64 typesearch(int file, char *find, int flags, char *buffer, S32 bufsize)
 {
 	char *findbuf, matchbuf[256];
 	int matchsize, a, len, size;

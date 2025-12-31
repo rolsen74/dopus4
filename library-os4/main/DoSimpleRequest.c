@@ -157,7 +157,7 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 	sw = (maxwidth / cw) - 2;
 	sfy = tfnt->tf_YSize;
 
-	if(!(text = (char *)Self->LAllocRemember(&key, textlen + 2, MEMF_CLEAR)) || !(keys = (char *)Self->LAllocRemember(&key, gnum, MEMF_CLEAR)) || !(newwindow = (struct NewWindow *)Self->LAllocRemember(&key, sizeof(struct NewWindow), MEMF_CLEAR)) || !(gadgets = (struct Gadget *)Self->LAllocRemember(&key, sizeof(struct Gadget) * (num + 1), MEMF_CLEAR)) || !(contgad = (struct Gadget *)Self->LAllocRemember(&key, sizeof(struct Gadget), MEMF_CLEAR)) || !(gadptr = (char **)Self->LAllocRemember(&key, (num + hnum + 1) * 4, MEMF_CLEAR)) || !(buf = (char *)Self->LAllocRemember(&key, sw + 2, 0)))
+	if(!(text = (STR)Self->LAllocRemember(&key, textlen + 2, MEMF_CLEAR)) || !(keys = (STR)Self->LAllocRemember(&key, gnum, MEMF_CLEAR)) || !(newwindow = (struct NewWindow *)Self->LAllocRemember(&key, sizeof(struct NewWindow), MEMF_CLEAR)) || !(gadgets = (struct Gadget *)Self->LAllocRemember(&key, sizeof(struct Gadget) * (num + 1), MEMF_CLEAR)) || !(contgad = (struct Gadget *)Self->LAllocRemember(&key, sizeof(struct Gadget), MEMF_CLEAR)) || !(gadptr = (char **)Self->LAllocRemember(&key, (num + hnum + 1) * 4, MEMF_CLEAR)) || !(buf = (STR)Self->LAllocRemember(&key, sw + 2, 0)))
 	{
 		Self->LFreeRemember(&key);
 		return (0);
@@ -167,7 +167,7 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 	{
 		if(!(sinfo = (struct StringInfo *)Self->LAllocRemember(&key, sizeof(struct StringInfo), MEMF_CLEAR)) ||
 		   !(extend = (struct StringExtend *)Self->LAllocRemember(&key, sizeof(struct StringExtend), MEMF_CLEAR)) ||
-		   !(strbuf = (char *)Self->LAllocRemember(&key, simple->strlen + 1, MEMF_CLEAR)))
+		   !(strbuf = (STR)Self->LAllocRemember(&key, simple->strlen + 1, MEMF_CLEAR)))
 		{
 			Self->LFreeRemember(&key);
 			return (0);
@@ -341,7 +341,7 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 			sinfo->MaxChars = simple->strlen + 1;
 
 			if(simple->flags & SRF_EXTEND)
-				IExec->CopyMem((char *)simple->value, (char *)extend, sizeof(struct StringExtend));
+				IExec->CopyMem((STR)simple->value, (STR)extend, sizeof(struct StringExtend));
 			else
 			{
 				extend->Font = fnt;
@@ -662,7 +662,7 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 					strlcpy(dirbuf, strbuf, sizeof(dirbuf));
 					if(!(simple->flags & SRF_DIRGLASS))
 					{
-						if((ptr = (char *)IDOS->FilePart(dirbuf)) > dirbuf)
+						if((ptr = (STR)IDOS->FilePart(dirbuf)) > dirbuf)
 						{
 							strlcpy(filebuf, ptr, sizeof(filebuf));
 							*ptr = 0;

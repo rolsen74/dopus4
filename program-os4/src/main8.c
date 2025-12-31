@@ -36,7 +36,7 @@ int checkexec(STR name)
 
 	if(!(file = IDOS->Open(name, MODE_OLDFILE)))
 		return (0);
-	IDOS->Read(file, (char *)&check, 4);
+	IDOS->Read(file, (STR)&check, 4);
 	IDOS->Close(file);
 //	return ((check == 0x3f3));
 	return ((check == 0x7f454c46) || (check == 0x3f3));
@@ -92,7 +92,7 @@ int getprotval(STR buf)
 	return (prot);
 }
 
-int checkexistreplace(STR sourcename, STR destname, int destname_size, struct DateStamp *date, int allabort, int type)
+int checkexistreplace( STR sourcename, STR destname, S32 destname_size, struct DateStamp *date, S32 allabort, int type UNUSED )
 {
 	struct ExamineData *sdata, *ddata;
 	char buf[500], datebuf1[40], datebuf2[40], gadgetbuf[100];
@@ -150,7 +150,7 @@ int checkexistreplace(STR sourcename, STR destname, int destname_size, struct Da
 	}
 	else if(config->existflags & REPLACE_ASK)
 	{
-		S32 dirtodir = FALSE;
+//		S32 dirtodir = FALSE;
 		doerror(ERROR_OBJECT_EXISTS);
 		if(sourcename == destname || !ddata)
 		{
@@ -166,7 +166,7 @@ int checkexistreplace(STR sourcename, STR destname, int destname_size, struct Da
 				/* Both entries are directories */
 				U32 size = IUtility->Strlcpy(buf, globstring[STR_DIRECTORY], 100);
 				buf[size] = ' ';
-				dirtodir = TRUE;
+//				dirtodir = TRUE;
 				snprintf(&buf[size +1], 400, globstring[STR_FILE_EXISTS_REPLACE], IDOS->FilePart(destname));
 //				IDOS->FreeDosObject(DOS_EXAMINEDATA, sdata);
 //				IDOS->FreeDosObject(DOS_EXAMINEDATA, ddata);
@@ -201,7 +201,7 @@ int checkexistreplace(STR sourcename, STR destname, int destname_size, struct Da
 				if(whatsit(globstring[STR_ENTER_NEW_NAME], FILEBUF_SIZE, dname, NULL))
 				{
 					// *IDOS->FilePart(destname) = 0;
-					char *ptr = (char *)IDOS->FilePart(destname);
+					char *ptr = (STR)IDOS->FilePart(destname);
 					ptr[0] = '\0';
 					strlcat(destname, dname, destname_size);
 				}

@@ -51,7 +51,7 @@ int readarchive(struct DirectoryWindow *dir, int win)
 	}
 	while(!(lock = IDOS->Lock(arcname, ACCESS_READ)))
 	{
-		c = (char *)IDOS->FilePart(arcname);
+		c = (STR)IDOS->FilePart(arcname);
 		if(c == arcname)
 		{
 			return 0;
@@ -197,7 +197,7 @@ void freearchive(struct DirectoryWindow *dir)
 	}
 }
 
-S32 getsourcefromarc(struct DirectoryWindow *dir, char *buf, char *file, int bufsize)
+S32 getsourcefromarc(struct DirectoryWindow *dir, char *buf, char *file, S32 bufsize)
 {
 	if(dir && (dir->flags & DWF_ARCHIVE))
 	{
@@ -330,13 +330,13 @@ void arcfillfib(struct FileInfoBlock *fib, struct Directory *entry)
 
 /* Progress Hook */
 
-U32 ProgressFunc(struct Hook *hook, PTR *Obj, struct xadProgressInfo *xadp)
+U32 ProgressFunc( struct Hook *hook UNUSED, PTR *Obj UNUSED, struct xadProgressInfo *xadp)
 {
 	S32 a;
 
 	if(xadp && xadp->xpi_FileInfo && (config->dynamicflags & UPDATE_PROGRESSIND_COPY))
 	{
-		arbiter_command(ARBITER_PROGRESS_UPDATE, 0, 0, xadp->xpi_CurrentSize, xadp->xpi_FileInfo->xfi_Size, (char *)IDOS->FilePart(xadp->xpi_FileInfo->xfi_FileName), 0);
+		arbiter_command(ARBITER_PROGRESS_UPDATE, 0, 0, xadp->xpi_CurrentSize, xadp->xpi_FileInfo->xfi_Size, (STR)IDOS->FilePart(xadp->xpi_FileInfo->xfi_FileName), 0);
 	}
 
 	switch(xadp->xpi_Mode)
@@ -424,7 +424,7 @@ U32 extractarchive(char *archivename, char *source, char *destination)
 						snprintf(destname, PATHBUF_SIZE, "%s%s", destination, xadfi->xfi_FileName);
 						if((config->dynamicflags & UPDATE_PROGRESSIND_COPY))
 						{
-							arbiter_command(ARBITER_PROGRESS_UPDATE, 0, 0, 0, 100, (char *)IDOS->FilePart(xadfi->xfi_FileName), 0);
+							arbiter_command(ARBITER_PROGRESS_UPDATE, 0, 0, 0, 100, (STR)IDOS->FilePart(xadfi->xfi_FileName), 0);
 						}
 						snprintf(formatstring, FORMATSTR_SIZE, globstring[STR_FILE_EXISTS_REPLACE], xadfi->xfi_FileName);
 						if((xad_result = IXadMaster->xadFileUnArc(xadai, XAD_ENTRYNUMBER, xadfi->xfi_EntryNumber, XAD_OUTFILENAME, (U32)destname, XAD_MAKEDIRECTORY, TRUE, XAD_OVERWRITE, xadoverwrite, XAD_PROGRESSHOOK, ProgressHook, TAG_END)) == 0L)

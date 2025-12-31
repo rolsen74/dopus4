@@ -152,14 +152,14 @@ void AssignDrive(struct ConfigStuff *cstuff, int drv, char *name, char *path)
 
 	if(!(config = cstuff->config))
 		return;
-	if(name != (char *)-1)
+	if(name != (STR)-1)
 	{
 		if(!name)
 			config->drive[drv].name[0] = 0;
 		else
 			IUtility->Strlcpy(config->drive[drv].name, name, 16);
 	}
-	if(path != (char *)-1)
+	if(path != (STR)-1)
 	{
 		freestring(config->drive[drv].function);
 		config->drive[drv].function = NULL;

@@ -1,26 +1,3 @@
-src/arbiter.c: In function ‘arbiter_process’:
-src/arbiter.c:141:49: warning: passing argument 4 of ‘IIntuition->GetAttr’ from incompatible pointer type [-Wincompatible-pointer-types]
-  141 |                                                 IIntuition->GetAttr(WINDOW_SigMask, progwin, &window_mask);
-      |                                                 ^~~~~~~~~~
-      |                                                 |
-      |                                                 U32 * {aka unsigned int *}
-src/arbiter.c:141:49: note: expected ‘uint32 *’ {aka ‘long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
-src/arbiter.c:109:27: warning: unused parameter ‘argstr’ [-Wunused-parameter]
-  109 | S32 arbiter_process(char *argstr, S32 arglen, struct ExecBase *sysbase2)
-      |                     ~~~~~~^~~~~~
-src/arbiter.c:109:39: warning: unused parameter ‘arglen’ [-Wunused-parameter]
-  109 | S32 arbiter_process(char *argstr, S32 arglen, struct ExecBase *sysbase2)
-      |                                   ~~~~^~~~~~
-src/arbiter.c:109:64: warning: unused parameter ‘sysbase2’ [-Wunused-parameter]
-  109 | S32 arbiter_process(char *argstr, S32 arglen, struct ExecBase *sysbase2)
-      |                                               ~~~~~~~~~~~~~~~~~^~~~~~~~
-src/archive.c: In function ‘ProgressFunc’:
-src/archive.c:333:31: warning: unused parameter ‘hook’ [-Wunused-parameter]
-  333 | U32 ProgressFunc(struct Hook *hook, PTR *Obj, struct xadProgressInfo *xadp)
-      |                  ~~~~~~~~~~~~~^~~~
-src/archive.c:333:42: warning: unused parameter ‘Obj’ [-Wunused-parameter]
-  333 | U32 ProgressFunc(struct Hook *hook, PTR *Obj, struct xadProgressInfo *xadp)
-      |                                     ~~~~~^~~
 src/custom.c: In function ‘buildcustfunc’:
 src/custom.c:828:40: warning: this statement may fall through [-Wimplicit-fallthrough=]
   828 |                                 bufpos += sblen;
@@ -124,18 +101,15 @@ src/doidcmp.c:811:33: note: here
   811 |                                 case RAWKEY_TAB: // TAB
       |                                 ^~~~
 src/iffload.c: In function ‘WaitForMouseClick’:
-src/iffload.c:181:19: warning: variable ‘qual’ set but not used [-Wunused-but-set-variable]
-  181 |         U16 code, qual;
-      |                   ^~~~
-src/iffload.c:221:38: warning: this statement may fall through [-Wimplicit-fallthrough=]
-  221 |                                 code = SELECTDOWN;
+src/iffload.c:225:38: warning: this statement may fall through [-Wimplicit-fallthrough=]
+  225 |                                 code = SELECTDOWN;
       |                                      ^
-src/iffload.c:222:25: note: here
-  222 |                         case IDCMP_MOUSEBUTTONS:
+src/iffload.c:227:25: note: here
+  227 |                         case IDCMP_MOUSEBUTTONS:
       |                         ^~~~
 src/main.c: In function ‘main’:
-src/main.c:207:33: warning: passing argument 1 of ‘strstri’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
-  207 |         if(( s = (STR) strstri( IDOS->FilePart( (STR) str_config_basename ), ".CFG" )))
+src/main.c:216:33: warning: passing argument 1 of ‘strstri’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+  216 |         if(( s = (STR) strstri( IDOS->FilePart( (STR) str_config_basename ), ".CFG" )))
       |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 In file included from sys_aos4/DOpus4.h:290,
                  from src/main.c:31:
@@ -143,25 +117,25 @@ In file included from sys_aos4/DOpus4.h:290,
   473 | STR strstri( STR, STR );
       |              ^~~
 src/main.c: In function ‘load_palette’:
-src/main.c:1438:9: warning: passing argument 3 of ‘IGraphics->LoadRGB32’ from incompatible pointer type [-Wincompatible-pointer-types]
- 1438 |         IGraphics->LoadRGB32(&screen->ViewPort, backup_palette);
+src/main.c:1447:9: warning: passing argument 3 of ‘IGraphics->LoadRGB32’ from incompatible pointer type [-Wincompatible-pointer-types]
+ 1447 |         IGraphics->LoadRGB32(&screen->ViewPort, backup_palette);
       |         ^~~~~~~~~
       |         |
       |         U32 * {aka unsigned int *}
-src/main.c:1438:9: note: expected ‘const ULONG *’ {aka ‘const long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
+src/main.c:1447:9: note: expected ‘const ULONG *’ {aka ‘const long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
 src/main.c: In function ‘get_palette’:
-src/main.c:1447:9: warning: passing argument 5 of ‘IGraphics->GetRGB32’ from incompatible pointer type [-Wincompatible-pointer-types]
- 1447 |         IGraphics->GetRGB32(screen->ViewPort.ColorMap, 0, numcols, palette);
+src/main.c:1456:9: warning: passing argument 5 of ‘IGraphics->GetRGB32’ from incompatible pointer type [-Wincompatible-pointer-types]
+ 1456 |         IGraphics->GetRGB32(screen->ViewPort.ColorMap, 0, numcols, palette);
       |         ^~~~~~~~~
       |         |
       |         U32 * {aka unsigned int *}
-src/main.c:1447:9: note: expected ‘ULONG *’ {aka ‘long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
+src/main.c:1456:9: note: expected ‘ULONG *’ {aka ‘long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
 src/main.c: In function ‘main’:
-src/main.c:294:35: warning: this statement may fall through [-Wimplicit-fallthrough=]
-  294 |                                 if(CxBase && ICommodities)
+src/main.c:303:35: warning: this statement may fall through [-Wimplicit-fallthrough=]
+  303 |                                 if(CxBase && ICommodities)
       |                                   ^
-src/main.c:305:17: note: here
-  305 |                 case 0:
+src/main.c:314:17: note: here
+  314 |                 case 0:
       |                 ^~~~
 src/main1.c: In function ‘readsetup’:
 src/main1.c:41:30: warning: passing argument 1 of ‘strstri’ discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
@@ -172,53 +146,6 @@ In file included from sys_aos4/DOpus4.h:290,
 ./inc/Protos.h:473:14: note: expected ‘STR’ {aka ‘char *’} but argument is of type ‘CONST_STRPTR’ {aka ‘const char *’}
   473 | STR strstri( STR, STR );
       |              ^~~
-src/main11.c:44:1: warning: missing initializer for field ‘CWidth’ of ‘struct PropInfo’ [-Wmissing-field-initializers]
-   44 | };
-      | ^
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/libraries/amigaguide.h:32,
-                 from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/amigaguide.h:23,
-                 from sys_aos4/DOpus4.h:35,
-                 from src/main11.c:31:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/intuition/intuition.h:640:11: note: ‘CWidth’ declared here
-  640 |     UWORD CWidth;    /* Container width (with any relativity absoluted) */
-      |           ^~~~~~
-src/main11.c: In function ‘iconstatustext’:
-src/main11.c:848:34: warning: unused parameter ‘buttons’ [-Wunused-parameter]
-  848 | void iconstatustext(STR buf, int buttons)
-      |                              ~~~~^~~~~~~
-src/main11.c: In function ‘iconify’:
-src/main11.c:472:81: warning: ‘%02d’ directive output may be truncated writing between 2 and 9 bytes into a region of size between 2 and 10 [-Wformat-truncation=]
-  472 |                                         snprintf(time, sizeof(time), "%02d:%02d:%02d", h, m, s);
-      |                                                                                 ^~~~
-src/main11.c:472:70: note: directive argument in the range [-42949672, 42949672]
-  472 |                                         snprintf(time, sizeof(time), "%02d:%02d:%02d", h, m, s);
-      |                                                                      ^~~~~~~~~~~~~~~~
-src/main11.c:472:41: note: ‘snprintf’ output between 9 and 24 bytes into a destination of size 16
-  472 |                                         snprintf(time, sizeof(time), "%02d:%02d:%02d", h, m, s);
-      |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-src/main12.c: In function ‘doAllocVec’:
-src/main12.c:85:35: warning: unused parameter ‘attributes’ [-Wunused-parameter]
-   85 | PTR  doAllocVec(U32 byteSize, U32 attributes)
-      |                               ~~~~^~~~~~~~~~
-src/main13.c: In function ‘seedate’:
-src/main13.c:33:52: warning: unused parameter ‘pad’ [-Wunused-parameter]
-   33 | void seedate(struct DateStamp *ds, char *date, int pad, int datesize)
-      |                                                ~~~~^~~
-src/main13.c: In function ‘displayname.part.0’:
-src/main13.c:161:74: warning: ‘)’ directive output may be truncated writing 1 byte into a region of size between 0 and 29 [-Wformat-truncation=]
-  161 |                                         snprintf(buf1, sizeof(buf1), "(%s)", buf);
-      |                                                                          ^
-src/main13.c:161:41: note: ‘snprintf’ output between 3 and 32 bytes into a destination of size 30
-  161 |                                         snprintf(buf1, sizeof(buf1), "(%s)", buf);
-      |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-src/main14.c: In function ‘doassign’:
-src/main14.c:122:22: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘unsigned int’} [-Wsign-compare]
-  122 |         for(a = 0; a < strlen(buf); a++)
-      |                      ^
-src/main15.c: In function ‘ftype_doubleclick’:
-src/main15.c:51:13: warning: variable ‘threelongs’ set but not used [-Wunused-but-set-variable]
-   51 |         U32 threelongs[3];
-      |             ^~~~~~~~~~
 src/main15.c: In function ‘internal_function’:
 src/main15.c:356:44: warning: comparison of integer expressions of different signedness: ‘U32’ {aka ‘unsigned int’} and ‘int’ [-Wsign-compare]
   356 |                 if(commandlist[a].function == function)
@@ -241,139 +168,65 @@ In file included from sys_aos4/DOpus4.h:290,
 ./inc/Protos.h:473:14: note: expected ‘STR’ {aka ‘char *’} but argument is of type ‘CONST_STRPTR’ {aka ‘const char *’}
   473 | STR strstri( STR, STR );
       |              ^~~
-src/main18.c: In function ‘recursedir’:
-src/main18.c:116:17: warning: ‘OBSOLETEExamine’ is deprecated [-Wdeprecated-declarations]
-  116 |                 IDOS->Examine(mylock, myfinfo);
-      |                 ^~~~
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/dos.h:80,
-                 from sys_aos4/DOpus4.h:43,
-                 from src/main18.c:31:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/interfaces/dos.h:92:35: note: declared here
-   92 |         DEPRECATED LONG APICALL (*OBSOLETEExamine)(struct DOSIFace *Self, BPTR lock, struct FileInfoBlock * fileInfoBlock);
-      |                                   ^~~~~~~~~~~~~~~
-src/main18.c:156:17: warning: ‘OBSOLETEExNext’ is deprecated [-Wdeprecated-declarations]
-  156 |                 to_do = IDOS->ExNext(mylock, myfinfo);
-      |                 ^~~~~
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/dos.h:80,
-                 from sys_aos4/DOpus4.h:43,
-                 from src/main18.c:31:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/interfaces/dos.h:93:35: note: declared here
-   93 |         DEPRECATED LONG APICALL (*OBSOLETEExNext)(struct DOSIFace *Self, BPTR lock, struct FileInfoBlock * fileInfoBlock);
-      |                                   ^~~~~~~~~~~~~~
-src/main18.c:278:41: warning: ‘OBSOLETEExNext’ is deprecated [-Wdeprecated-declarations]
-  278 |                                         to_do = IDOS->ExNext(mylock, myfinfo);
-      |                                         ^~~~~
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/dos.h:80,
-                 from sys_aos4/DOpus4.h:43,
-                 from src/main18.c:31:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/interfaces/dos.h:93:35: note: declared here
-   93 |         DEPRECATED LONG APICALL (*OBSOLETEExNext)(struct DOSIFace *Self, BPTR lock, struct FileInfoBlock * fileInfoBlock);
-      |                                   ^~~~~~~~~~~~~~
-src/main18.c:452:49: warning: ‘OBSOLETEExamine’ is deprecated [-Wdeprecated-declarations]
-  452 |                                                 IDOS->Examine(mylock, myfinfo);
-      |                                                 ^~~~
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/dos.h:80,
-                 from sys_aos4/DOpus4.h:43,
-                 from src/main18.c:31:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/interfaces/dos.h:92:35: note: declared here
-   92 |         DEPRECATED LONG APICALL (*OBSOLETEExamine)(struct DOSIFace *Self, BPTR lock, struct FileInfoBlock * fileInfoBlock);
-      |                                   ^~~~~~~~~~~~~~~
-src/main18.c:453:49: warning: ‘OBSOLETEExNext’ is deprecated [-Wdeprecated-declarations]
-  453 |                                                 to_do = IDOS->ExNext(mylock, myfinfo);
-      |                                                 ^~~~~
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/dos.h:80,
-                 from sys_aos4/DOpus4.h:43,
-                 from src/main18.c:31:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/interfaces/dos.h:93:35: note: declared here
-   93 |         DEPRECATED LONG APICALL (*OBSOLETEExNext)(struct DOSIFace *Self, BPTR lock, struct FileInfoBlock * fileInfoBlock);
-      |                                   ^~~~~~~~~~~~~~
-src/main18.c:704:25: warning: ‘OBSOLETEExNext’ is deprecated [-Wdeprecated-declarations]
-  704 |                         to_do = IDOS->ExNext(mylock, myfinfo);
-      |                         ^~~~~
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/dos.h:80,
-                 from sys_aos4/DOpus4.h:43,
-                 from src/main18.c:31:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/interfaces/dos.h:93:35: note: declared here
-   93 |         DEPRECATED LONG APICALL (*OBSOLETEExNext)(struct DOSIFace *Self, BPTR lock, struct FileInfoBlock * fileInfoBlock);
-      |                                   ^~~~~~~~~~~~~~
-src/main19.c: In function ‘doreselect’:
-src/main19.c:96:30: warning: comparison of integer expressions of different signedness: ‘int’ and ‘ULONG’ {aka ‘long unsigned int’} [-Wsign-compare]
-   96 |                 for(a = 0; a < winpar->reselection_size; a += FILEBUF_SIZE)
-      |                              ^
-src/main19.c: In function ‘simplerequest’:
-src/main19.c:176:26: warning: variable ‘rets’ set but not used [-Wunused-but-set-variable]
-  176 |         int a, i, r = 1, rets[10], gnum = 0, rnum = 0;
-      |                          ^~~~
 src/main19.c: In function ‘dochecktype’:
-src/main19.c:511:41: warning: passing argument 3 of ‘IDOS->HexToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
-  511 |                                         val = IDOS->HexToLong(&buf[1], &res);
+src/main19.c:514:41: warning: passing argument 3 of ‘IDOS->HexToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
+  514 |                                         val = IDOS->HexToLong(&buf[1], &res);
       |                                         ^~~
       |                                         |
       |                                         U32 * {aka unsigned int *}
-src/main19.c:511:41: note: expected ‘ULONG *’ {aka ‘long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
-src/main19.c:515:41: warning: passing argument 3 of ‘IDOS->StrToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
-  515 |                                         val = IDOS->StrToLong(buf, &resstr);
+src/main19.c:514:41: note: expected ‘ULONG *’ {aka ‘long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
+src/main19.c:518:41: warning: passing argument 3 of ‘IDOS->StrToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
+  518 |                                         val = IDOS->StrToLong(buf, &resstr);
       |                                         ^~~
       |                                         |
       |                                         S32 * {aka int *}
-src/main19.c:515:41: note: expected ‘LONG *’ {aka ‘long int *’} but argument is of type ‘S32 *’ {aka ‘int *’}
-src/main19.c:534:41: warning: passing argument 3 of ‘IDOS->HexToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
-  534 |                                         val = IDOS->HexToLong(&buf[1], &res);
+src/main19.c:518:41: note: expected ‘LONG *’ {aka ‘long int *’} but argument is of type ‘S32 *’ {aka ‘int *’}
+src/main19.c:537:41: warning: passing argument 3 of ‘IDOS->HexToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
+  537 |                                         val = IDOS->HexToLong(&buf[1], &res);
       |                                         ^~~
       |                                         |
       |                                         U32 * {aka unsigned int *}
-src/main19.c:534:41: note: expected ‘ULONG *’ {aka ‘long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
-src/main19.c:538:41: warning: passing argument 3 of ‘IDOS->StrToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
-  538 |                                         val = IDOS->StrToLong(buf, &resstr);
+src/main19.c:537:41: note: expected ‘ULONG *’ {aka ‘long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
+src/main19.c:541:41: warning: passing argument 3 of ‘IDOS->StrToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
+  541 |                                         val = IDOS->StrToLong(buf, &resstr);
       |                                         ^~~
       |                                         |
       |                                         S32 * {aka int *}
-src/main19.c:538:41: note: expected ‘LONG *’ {aka ‘long int *’} but argument is of type ‘S32 *’ {aka ‘int *’}
-src/main19.c:415:51: warning: unused parameter ‘name’ [-Wunused-parameter]
-  415 | int dochecktype(struct dopusfiletype *type, char *name, int file, struct ExamineData *exadat)
+src/main19.c:541:41: note: expected ‘LONG *’ {aka ‘long int *’} but argument is of type ‘S32 *’ {aka ‘int *’}
+src/main19.c:418:51: warning: unused parameter ‘name’ [-Wunused-parameter]
+  418 | int dochecktype(struct dopusfiletype *type, char *name, int file, struct ExamineData *exadat)
       |                                             ~~~~~~^~~~
 src/main19.c: In function ‘checktypechars’:
-src/main19.c:634:33: warning: passing argument 3 of ‘IDOS->HexToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
-  634 |                                 IDOS->HexToLong(hexbuf, &val);
+src/main19.c:637:33: warning: passing argument 3 of ‘IDOS->HexToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
+  637 |                                 IDOS->HexToLong(hexbuf, &val);
       |                                 ^~~~
       |                                 |
       |                                 U32 * {aka unsigned int *}
-src/main19.c:634:33: note: expected ‘ULONG *’ {aka ‘long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
+src/main19.c:637:33: note: expected ‘ULONG *’ {aka ‘long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
 src/main19.c: In function ‘typesearch’:
-src/main19.c:699:33: warning: passing argument 3 of ‘IDOS->HexToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
-  699 |                                 IDOS->HexToLong(&hexbuf[0], &value);
+src/main19.c:702:33: warning: passing argument 3 of ‘IDOS->HexToLong’ from incompatible pointer type [-Wincompatible-pointer-types]
+  702 |                                 IDOS->HexToLong(&hexbuf[0], &value);
       |                                 ^~~~
       |                                 |
       |                                 U32 * {aka unsigned int *}
-src/main19.c:699:33: note: expected ‘ULONG *’ {aka ‘long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
-src/main2.c: In function ‘entry_text’:
-src/main2.c:845:66: warning: unused parameter ‘len’ [-Wunused-parameter]
-  845 | void entry_text(int win, struct Directory *entry, char *buf, int len, int x, int y)
-      |                                                              ~~~~^~~
-src/main2.c: In function ‘doinfodisplay’:
-src/main2.c:527:38: warning: ‘%s’ directive output may be truncated writing up to 15 bytes into a region of size between 14 and 29 [-Wformat-truncation=]
-  527 |         snprintf(date, datesize, "%s %s", datebuf, timebuf);
-      |                                      ^~            ~~~~~~~
-src/main2.c:527:9: note: ‘snprintf’ output between 2 and 32 bytes into a destination of size 30
-  527 |         snprintf(date, datesize, "%s %s", datebuf, timebuf);
-      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/main19.c:702:33: note: expected ‘ULONG *’ {aka ‘long unsigned int *’} but argument is of type ‘U32 *’ {aka ‘unsigned int *’}
 src/main20.c: In function ‘quit’:
 src/main20.c:119:10: warning: #warning rwo fix me? [-Wcpp]
   119 |         #warning rwo fix me?
       |          ^~~~~~~
 src/main20.c: In function ‘checkwindowquit’:
-src/main20.c:232:63: warning: ‘%s’ directive output may be truncated writing up to 29 bytes into a region of size 20 [-Wformat-truncation=]
-  232 |                         snprintf(portname, sizeof(portname), "%s_VIEW%d", str_arexx_portname, a);
+src/main20.c:239:63: warning: ‘%s’ directive output may be truncated writing up to 29 bytes into a region of size 20 [-Wformat-truncation=]
+  239 |                         snprintf(portname, sizeof(portname), "%s_VIEW%d", str_arexx_portname, a);
       |                                                               ^~          ~~~~~~~~~~~~~~~~~~
-src/main20.c:232:62: note: directive argument in the range [0, 14]
-  232 |                         snprintf(portname, sizeof(portname), "%s_VIEW%d", str_arexx_portname, a);
+src/main20.c:239:62: note: directive argument in the range [0, 14]
+  239 |                         snprintf(portname, sizeof(portname), "%s_VIEW%d", str_arexx_portname, a);
       |                                                              ^~~~~~~~~~~
-src/main20.c:232:25: note: ‘snprintf’ output between 7 and 37 bytes into a destination of size 20
-  232 |                         snprintf(portname, sizeof(portname), "%s_VIEW%d", str_arexx_portname, a);
+src/main20.c:239:25: note: ‘snprintf’ output between 7 and 37 bytes into a destination of size 20
+  239 |                         snprintf(portname, sizeof(portname), "%s_VIEW%d", str_arexx_portname, a);
       |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 src/main21.c: In function ‘get_bar_image’:
 src/main21.c:722:41: warning: unused parameter ‘bg’ [-Wunused-parameter]
-  722 | struct Image *get_bar_image(int fg, int bg, int width)
+  722 | struct Image *get_bar_image(int fg, S32 bg, int width)
       |                                     ~~~~^~
 src/main22.c: In function ‘dofilefunction’:
 src/main22.c:548:52: warning: comparison of integer expressions of different signedness: ‘U32’ {aka ‘unsigned int’} and ‘int’ [-Wsign-compare]
@@ -453,13 +306,6 @@ src/main7.c:195:22: warning: comparison of integer expressions of different sign
 src/main7.c:266:38: warning: assignment to ‘HOOKFUNC’ {aka ‘long unsigned int (*)(struct Hook *, void *, void *)’} from incompatible pointer type ‘U32 (*)(struct AHIAudioCtrl *, struct AHISoundMessage *)’ {aka ‘unsigned int (*)(struct AHIAudioCtrl *, struct AHISoundMessage *)’} [-Wincompatible-pointer-types]
   266 |                 AHISoundHook.h_Entry = AHISoundFunc;
       |                                      ^
-src/main8.c: In function ‘checkexistreplace’:
-src/main8.c:153:21: warning: variable ‘dirtodir’ set but not used [-Wunused-but-set-variable]
-  153 |                 S32 dirtodir = FALSE;
-      |                     ^~~~~~~~
-src/main8.c:95:114: warning: unused parameter ‘type’ [-Wunused-parameter]
-   95 | int checkexistreplace(STR sourcename, STR destname, int destname_size, struct DateStamp *date, int allabort, int type)
-      |                                                                                                              ~~~~^~~~
 src/makelinkdata.c:46:1: warning: missing initializer for field ‘rb_string_table’ of ‘struct RequesterBase’ [-Wmissing-field-initializers]
    46 | };
       | ^
@@ -488,16 +334,6 @@ In file included from ../include-os4/proto/dopus.h:21,
 ../include-os4/dopus/requesters.h:78:16: note: ‘rb_string_table’ declared here
    78 |         char **rb_string_table; /* String table (RBF_STRINGS)     */
       |                ^~~~~~~~~~~~~~~
-src/parentmulti.c: In function ‘get_multi_volume’:
-src/parentmulti.c:254:27: warning: unused parameter ‘lock’ [-Wunused-parameter]
-  254 | int get_multi_volume(BPTR lock, STR *table, struct DOpusRemember **key)
-      |                      ~~~~~^~~~
-src/parentmulti.c:254:38: warning: unused parameter ‘table’ [-Wunused-parameter]
-  254 | int get_multi_volume(BPTR lock, STR *table, struct DOpusRemember **key)
-      |                                 ~~~~~^~~~~
-src/parentmulti.c:254:68: warning: unused parameter ‘key’ [-Wunused-parameter]
-  254 | int get_multi_volume(BPTR lock, STR *table, struct DOpusRemember **key)
-      |                                             ~~~~~~~~~~~~~~~~~~~~~~~^~~
 src/popupmenu.c: In function ‘handlelistermenu’:
 src/popupmenu.c:93:27: warning: unused parameter ‘a’ [-Wunused-parameter]
    93 | void handlelistermenu(int a)
@@ -550,88 +386,8 @@ src/renamedata.c:170:42: warning: this statement may fall through [-Wimplicit-fa
 src/renamedata.c:172:25: note: here
   172 |                         case IDCMP_GADGETUP:
       |                         ^~~~
-src/screendata.c:182:9: warning: missing initializer for field ‘CWidth’ of ‘struct PropInfo’ [-Wmissing-field-initializers]
-  182 |         { FREEVERT | PROPBORDERLESS, 0, 0, 0, 0xffff },
-      |         ^
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/libraries/amigaguide.h:32,
-                 from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/amigaguide.h:23,
-                 from sys_aos4/DOpus4.h:35,
-                 from src/screendata.c:34:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/intuition/intuition.h:640:11: note: ‘CWidth’ declared here
-  640 |     UWORD CWidth;    /* Container width (with any relativity absoluted) */
-      |           ^~~~~~
-src/screendata.c:183:9: warning: missing initializer for field ‘CWidth’ of ‘struct PropInfo’ [-Wmissing-field-initializers]
-  183 |         { FREEVERT | PROPBORDERLESS, 0, 0, 0, 0xffff }
-      |         ^
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/libraries/amigaguide.h:32,
-                 from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/amigaguide.h:23,
-                 from sys_aos4/DOpus4.h:35,
-                 from src/screendata.c:34:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/intuition/intuition.h:640:11: note: ‘CWidth’ declared here
-  640 |     UWORD CWidth;    /* Container width (with any relativity absoluted) */
-      |           ^~~~~~
-src/screendata.c:189:9: warning: missing initializer for field ‘CWidth’ of ‘struct PropInfo’ [-Wmissing-field-initializers]
-  189 |         { FREEHORIZ | PROPBORDERLESS, 0, 0, 0x4152, 0 },
-      |         ^
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/libraries/amigaguide.h:32,
-                 from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/amigaguide.h:23,
-                 from sys_aos4/DOpus4.h:35,
-                 from src/screendata.c:34:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/intuition/intuition.h:640:11: note: ‘CWidth’ declared here
-  640 |     UWORD CWidth;    /* Container width (with any relativity absoluted) */
-      |           ^~~~~~
-src/screendata.c:190:9: warning: missing initializer for field ‘CWidth’ of ‘struct PropInfo’ [-Wmissing-field-initializers]
-  190 |         { FREEHORIZ | PROPBORDERLESS, 0, 0, 0x4152, 0 }
-      |         ^
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/libraries/amigaguide.h:32,
-                 from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/amigaguide.h:23,
-                 from sys_aos4/DOpus4.h:35,
-                 from src/screendata.c:34:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/intuition/intuition.h:640:11: note: ‘CWidth’ declared here
-  640 |     UWORD CWidth;    /* Container width (with any relativity absoluted) */
-      |           ^~~~~~
-src/screendata.c:197:1: warning: missing initializer for field ‘CWidth’ of ‘struct PropInfo’ [-Wmissing-field-initializers]
-  197 | };
-      | ^
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/libraries/amigaguide.h:32,
-                 from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/amigaguide.h:23,
-                 from sys_aos4/DOpus4.h:35,
-                 from src/screendata.c:34:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/intuition/intuition.h:640:11: note: ‘CWidth’ declared here
-  640 |     UWORD CWidth;    /* Container width (with any relativity absoluted) */
-      |           ^~~~~~
-src/screendata.c:203:1: warning: missing initializer for field ‘CWidth’ of ‘struct PropInfo’ [-Wmissing-field-initializers]
-  203 | };
-      | ^
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/libraries/amigaguide.h:32,
-                 from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/amigaguide.h:23,
-                 from sys_aos4/DOpus4.h:35,
-                 from src/screendata.c:34:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/intuition/intuition.h:640:11: note: ‘CWidth’ declared here
-  640 |     UWORD CWidth;    /* Container width (with any relativity absoluted) */
-      |           ^~~~~~
-src/screendata.c:240:9: warning: missing initializer for field ‘UndoPos’ of ‘struct StringInfo’ [-Wmissing-field-initializers]
-  240 |         { (STR) str_pathbuffer[0], (STR) str_undobuffer, 0, PATHBUF_SIZE, 0 },
-      |         ^
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/libraries/amigaguide.h:32,
-                 from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/amigaguide.h:23,
-                 from sys_aos4/DOpus4.h:35,
-                 from src/screendata.c:34:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/intuition/intuition.h:686:10: note: ‘UndoPos’ declared here
-  686 |     WORD UndoPos;      /* character position in the undo buffer */
-      |          ^~~~~~~
-src/screendata.c:241:9: warning: missing initializer for field ‘UndoPos’ of ‘struct StringInfo’ [-Wmissing-field-initializers]
-  241 |         { (STR) str_pathbuffer[1], (STR) str_undobuffer, 0, PATHBUF_SIZE, 0 }
-      |         ^
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/libraries/amigaguide.h:32,
-                 from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/amigaguide.h:23,
-                 from sys_aos4/DOpus4.h:35,
-                 from src/screendata.c:34:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/intuition/intuition.h:686:10: note: ‘UndoPos’ declared here
-  686 |     WORD UndoPos;      /* character position in the undo buffer */
-      |          ^~~~~~~
-src/screendata.c:298:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
-  298 |         { &mainrmbgads[1], 0, 0, 0, 0, 0, FUNC_NEXTDRIVES },    /* Drive banks (NextDrives) */
+src/screendata.c:316:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
+  316 |         { &mainrmbgads[1], 0, 0, 0, 0, 0, FUNC_NEXTDRIVES },    /* Drive banks (NextDrives) */
       |         ^
 In file included from ../include-os4/proto/dopus.h:15,
                  from sys_aos4/DOpus4.h:44,
@@ -639,8 +395,8 @@ In file included from ../include-os4/proto/dopus.h:15,
 ../include-os4/libraries/dopus.h:232:30: note: ‘txt’ declared here
   232 |         struct RMBGadgetText txt[2];    /* Alternate gadget text displays */
       |                              ^~~
-src/screendata.c:299:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
-  299 |         { &mainrmbgads[2], 0, 0, 0, 0, 0, FUNC_CLEARBUFFERS },  /* B tiny gadget (clear buffers) */
+src/screendata.c:317:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
+  317 |         { &mainrmbgads[2], 0, 0, 0, 0, 0, FUNC_CLEARBUFFERS },  /* B tiny gadget (clear buffers) */
       |         ^
 In file included from ../include-os4/proto/dopus.h:15,
                  from sys_aos4/DOpus4.h:44,
@@ -648,8 +404,8 @@ In file included from ../include-os4/proto/dopus.h:15,
 ../include-os4/libraries/dopus.h:232:30: note: ‘txt’ declared here
   232 |         struct RMBGadgetText txt[2];    /* Alternate gadget text displays */
       |                              ^~~
-src/screendata.c:300:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
-  300 |         { &mainrmbgads[3], 0, 0, 0, 0, 0, FUNC_RESCAN },        /* R tiny gadget (rescan) */
+src/screendata.c:318:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
+  318 |         { &mainrmbgads[3], 0, 0, 0, 0, 0, FUNC_RESCAN },        /* R tiny gadget (rescan) */
       |         ^
 In file included from ../include-os4/proto/dopus.h:15,
                  from sys_aos4/DOpus4.h:44,
@@ -657,8 +413,8 @@ In file included from ../include-os4/proto/dopus.h:15,
 ../include-os4/libraries/dopus.h:232:30: note: ‘txt’ declared here
   232 |         struct RMBGadgetText txt[2];    /* Alternate gadget text displays */
       |                              ^~~
-src/screendata.c:301:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
-  301 |         { &mainrmbgads[4], 0, 0, 0, 0, 0, FUNC_DEVICELIST },    /* S tiny gadget (device list) */
+src/screendata.c:319:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
+  319 |         { &mainrmbgads[4], 0, 0, 0, 0, 0, FUNC_DEVICELIST },    /* S tiny gadget (device list) */
       |         ^
 In file included from ../include-os4/proto/dopus.h:15,
                  from sys_aos4/DOpus4.h:44,
@@ -666,8 +422,8 @@ In file included from ../include-os4/proto/dopus.h:15,
 ../include-os4/libraries/dopus.h:232:30: note: ‘txt’ declared here
   232 |         struct RMBGadgetText txt[2];    /* Alternate gadget text displays */
       |                              ^~~
-src/screendata.c:302:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
-  302 |         { &mainrmbgads[5], 0, 0, 0, 0, 0, FUNC_DIRTREE },       /* A tiny gadget (dir tree) */
+src/screendata.c:320:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
+  320 |         { &mainrmbgads[5], 0, 0, 0, 0, 0, FUNC_DIRTREE },       /* A tiny gadget (dir tree) */
       |         ^
 In file included from ../include-os4/proto/dopus.h:15,
                  from sys_aos4/DOpus4.h:44,
@@ -675,8 +431,8 @@ In file included from ../include-os4/proto/dopus.h:15,
 ../include-os4/libraries/dopus.h:232:30: note: ‘txt’ declared here
   232 |         struct RMBGadgetText txt[2];    /* Alternate gadget text displays */
       |                              ^~~
-src/screendata.c:303:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
-  303 |         { &mainrmbgads[6], 0, 0, 0, 0, 0, FUNC_ROOT },          /* Left parent gadget (root) */
+src/screendata.c:321:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
+  321 |         { &mainrmbgads[6], 0, 0, 0, 0, 0, FUNC_ROOT },          /* Left parent gadget (root) */
       |         ^
 In file included from ../include-os4/proto/dopus.h:15,
                  from sys_aos4/DOpus4.h:44,
@@ -684,8 +440,8 @@ In file included from ../include-os4/proto/dopus.h:15,
 ../include-os4/libraries/dopus.h:232:30: note: ‘txt’ declared here
   232 |         struct RMBGadgetText txt[2];    /* Alternate gadget text displays */
       |                              ^~~
-src/screendata.c:304:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
-  304 |         { NULL, 0, 0, 0, 0, 0, FUNC_ROOT }                      /* Right parent gadget (root) */
+src/screendata.c:322:9: warning: missing initializer for field ‘txt’ of ‘struct RMBGadget’ [-Wmissing-field-initializers]
+  322 |         { NULL, 0, 0, 0, 0, 0, FUNC_ROOT }                      /* Right parent gadget (root) */
       |         ^
 In file included from ../include-os4/proto/dopus.h:15,
                  from sys_aos4/DOpus4.h:44,
@@ -693,28 +449,6 @@ In file included from ../include-os4/proto/dopus.h:15,
 ../include-os4/libraries/dopus.h:232:30: note: ‘txt’ declared here
   232 |         struct RMBGadgetText txt[2];    /* Alternate gadget text displays */
       |                              ^~~
-src/screendata.c:312:1: warning: missing initializer for field ‘VUserExt’ of ‘struct VSprite’ [-Wmissing-field-initializers]
-  312 | };
-      | ^
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/graphics.h:41,
-                 from ../include-os4/libraries/dopus.h:54,
-                 from ../include-os4/proto/dopus.h:15,
-                 from sys_aos4/DOpus4.h:44,
-                 from src/screendata.c:34:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/graphics/gels.h:164:16: note: ‘VUserExt’ declared here
-  164 |     VUserStuff VUserExt;      /* user definable:  see note above */
-      |                ^~~~~~~~
-src/screendata.c:317:1: warning: missing initializer for field ‘BUserExt’ of ‘struct Bob’ [-Wmissing-field-initializers]
-  317 | };
-      | ^
-In file included from /home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/proto/graphics.h:41,
-                 from ../include-os4/libraries/dopus.h:54,
-                 from ../include-os4/proto/dopus.h:15,
-                 from sys_aos4/DOpus4.h:44,
-                 from src/screendata.c:34:
-/home/vm/git/amy_gcc/aos4_cross/ppc-amigaos/SDK/include/include_h/graphics/gels.h:193:16: note: ‘BUserExt’ declared here
-  193 |     BUserStuff BUserExt;           /* Bob user extension */
-      |                ^~~~~~~~
 src/select.c: In function ‘doselection’:
 src/select.c:308:57: warning: passing argument 2 of ‘IIntuition->CurrentTime’ from incompatible pointer type [-Wincompatible-pointer-types]
   308 |                                                         IIntuition->CurrentTime(&time_previous_sec, &time_previous_micro);
@@ -797,16 +531,6 @@ src/tasks.c:193:27: warning: this statement may fall through [-Wimplicit-fallthr
 src/tasks.c:195:17: note: here
   195 |                 case HOTKEY_UNICONIFY:
       |                 ^~~~
-src/view.c: In function ‘view_file_process’:
-src/view.c:238:29: warning: unused parameter ‘argStr’ [-Wunused-parameter]
-  238 | S32 view_file_process(char *argStr, S32 argLen, struct ExecBase *sysbase)
-      |                       ~~~~~~^~~~~~
-src/view.c:238:41: warning: unused parameter ‘argLen’ [-Wunused-parameter]
-  238 | S32 view_file_process(char *argStr, S32 argLen, struct ExecBase *sysbase)
-      |                                     ~~~~^~~~~~
-src/view.c:238:66: warning: unused parameter ‘sysbase’ [-Wunused-parameter]
-  238 | S32 view_file_process(char *argStr, S32 argLen, struct ExecBase *sysbase)
-      |                                                 ~~~~~~~~~~~~~~~~~^~~~~~~
 src/view.c: In function ‘view_idcmp’:
 src/view.c:823:57: warning: this statement may fall through [-Wimplicit-fallthrough=]
   823 |                                                 retcode = -1;

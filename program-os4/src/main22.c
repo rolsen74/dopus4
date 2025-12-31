@@ -70,7 +70,7 @@ int checkrecurse(STR source, STR dest)
 	return err;
 }
 
-int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int act, int inact, int rexx)
+int dofilefunction(int function, int flags, char *sourcedir, char *destdir, S32 act, int inact, int rexx)
 {
 	struct InfoData *infodata = NULL;
 	struct ExamineData *exdata = NULL;
@@ -547,7 +547,7 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 			}
 			if(commandlist[x].function == function && !(commandlist[x].flags & RCL_SYNONYM))
 			{
-				title = (char *)commandlist[x].name;
+				title = (STR)commandlist[x].name;
 				break;
 			}
 		}
@@ -989,7 +989,7 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 			}
 			else if(!sourcewild)
 			{
-				a = getwildrename((char *)"*", drename, file->name, namebuf);
+				a = getwildrename((STR)"*", drename, file->name, namebuf);
 			}
 			else if(sourcewild)
 			{
@@ -1100,7 +1100,7 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 					{
 						if(act > -1 && config->sortmethod[act] == DISPLAY_NAME)
 						{
-							IExec->CopyMem((char *)file, (char *)&filebuf, sizeof(struct Directory));
+							IExec->CopyMem((STR)file, (STR)&filebuf, sizeof(struct Directory));
 							if(file->comment)
 								strlcpy(buf2, file->comment, namesize);
 							else
@@ -2061,7 +2061,7 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 			{
 				if(act > -1 && config->sortmethod[act] == DISPLAY_COMMENT)
 				{
-					IExec->CopyMem((char *)file, (char *)&filebuf, sizeof(struct Directory));
+					IExec->CopyMem((STR)file, (STR)&filebuf, sizeof(struct Directory));
 					removefile(file, swindow, act, 0);
 					file = NULL;
 					addfile(swindow, act, namebuf, filebuf.size, filebuf.type, &filebuf.date, buf2, filebuf.protection, filebuf.subtype, 1, NULL, NULL, filebuf.owner_id, filebuf.group_id);
@@ -2278,7 +2278,7 @@ int dofilefunction(int function, int flags, char *sourcedir, char *destdir, int 
 					{
 						if(act > -1 && config->sortmethod[act] == DISPLAY_DATE)
 						{
-							IExec->CopyMem((char *)file, (char *)&filebuf, sizeof(struct Directory));
+							IExec->CopyMem((STR)file, (STR)&filebuf, sizeof(struct Directory));
 							if(file->comment)
 							{
 								strlcpy(buf2, file->comment, namesize);

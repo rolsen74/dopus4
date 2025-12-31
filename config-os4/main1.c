@@ -245,7 +245,7 @@ int dooperationconfig()
 							{
 								maingad[lastsel].Flags &= ~GFLG_SELECTED;
 								select_gadget(&maingad[lastsel], 0);
-								makehelpname((char *)-1);
+								makehelpname((STR)-1);
 								doscreentitle(cfg_string[STR_OPERATION_SCREEN]);
 							}
 							if(lastsel == OP_FORMAT)
@@ -258,7 +258,7 @@ int dooperationconfig()
 							{
 								removetickgads();
 								lastsel = -1;
-								makehelpname((char *)-1);
+								makehelpname((STR)-1);
 								doscreentitle(cfg_string[STR_OPERATION_SCREEN]);
 								break;
 							}
@@ -501,7 +501,7 @@ int dosystemconfig()
 					{
 						congad = (struct ConfigGadget *)gad->UserData;
 						ptr = ((struct StringInfo *)congad->gad->SpecialInfo)->Buffer;
-						if(system_requester(ptr, (char *)congad->buffer,
+						if(system_requester(ptr, (STR)congad->buffer,
 						                    congad->gad, congad->bit,
 						                    ((struct StringInfo *)congad->gad->SpecialInfo)->MaxChars))
 							processtickgad(systemgadgets[lastsel], 0, -1, -1);
@@ -664,7 +664,7 @@ int dosystemconfig()
 							{
 								maingad[lastsel].Flags &= ~GFLG_SELECTED;
 								select_gadget(&maingad[lastsel], 0);
-								makehelpname((char *)-1);
+								makehelpname((STR)-1);
 								doscreentitle(cfg_string[STR_SYSTEM_SCREEN]);
 							}
 							switch (lastsel)
@@ -689,7 +689,7 @@ int dosystemconfig()
 							{
 								removetickgads();
 								lastsel = -1;
-								makehelpname((char *)-1);
+								makehelpname((STR)-1);
 								doscreentitle(cfg_string[STR_SYSTEM_SCREEN]);
 								break;
 							}

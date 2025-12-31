@@ -709,7 +709,7 @@ void inittickgads(struct ConfigGadget *gads, int flag, int flag2)
 			if(gads[a].nameentry > -1)
 				namearray[gad] = cfg_string[gads[a].nameentry];
 			else
-				namearray[gad] = (char *)-1;
+				namearray[gad] = (STR)-1;
 			tickgad[gad].NextGadget = (gad < num - 1) ? &tickgad[gad + 1] : NULL;
 			if(gads[a].type == CTYPE_GAD)
 			{
@@ -801,7 +801,7 @@ void inittickgads(struct ConfigGadget *gads, int flag, int flag2)
 				++y;
 			}
 			if(gads[a].bit & 4 || gads[a].nameentry == -1)
-				namearray[gad] = (char *)-1;
+				namearray[gad] = (STR)-1;
 			else
 				namearray[gad] = cfg_string[gads[a].nameentry];
 			tickgad[gad].NextGadget = (gad < num - 1) ? &tickgad[gad + 1] : NULL;
@@ -895,7 +895,7 @@ void inittickgads(struct ConfigGadget *gads, int flag, int flag2)
 			if(gads[a].nameentry > -1)
 				namearray[gad] = cfg_string[gads[a].nameentry];
 			else
-				namearray[gad] = (char *)-1;
+				namearray[gad] = (STR)-1;
 			tickgad[gad].NextGadget = (gad < num - 1) ? &tickgad[gad + 1] : NULL;
 			tickgad[gad].LeftEdge = xp;
 			tickgad[gad].TopEdge = yp;
@@ -1008,7 +1008,7 @@ int processtickgad(struct ConfigGadget *gads, int flag, int sel, int num)
 				{
 					if(gads[a].bit & 2)
 						IDOpus->CheckHexGad(gad, Window, 0, 0xff);
-					strlcpy((char *)gads[a].buffer,
+					strlcpy((STR)gads[a].buffer,
 					      ((struct StringInfo *)gad->SpecialInfo)->Buffer,
 						  ((struct StringInfo *)gad->SpecialInfo)->MaxChars);
 				}
@@ -1032,14 +1032,14 @@ struct ConfigUndo *makeundo(int type)
 	if(!(undo = IDOpus->LAllocRemember(&key, sizeof(struct ConfigUndo), MEMF_CLEAR)))
 		return (0);
 	if(type & UNDO_MAIN)
-		undo->config = (struct Config *)getcopy((char *)config, sizeof(struct Config), &key);
+		undo->config = (struct Config *)getcopy((STR)config, sizeof(struct Config), &key);
 	if(type & UNDO_GADGET)
 	{
 		bank = firstbank;
 		curbank = NULL;
 		while(bank)
 		{
-			if((newbank = (struct dopusgadgetbanks *)getcopy((char *)bank, sizeof(struct dopusgadgetbanks), &key)))
+			if((newbank = (struct dopusgadgetbanks *)getcopy((STR)bank, sizeof(struct dopusgadgetbanks), &key)))
 			{
 				newbank->next = NULL;
 				copygadgets(bank, newbank, &key);
@@ -1052,7 +1052,7 @@ struct ConfigUndo *makeundo(int type)
 			bank = bank->next;
 		}
 	}
-	if(type & UNDO_MENU && (undo->menu = (struct newdopusfunction *)getcopy((char *)config->menu, sizeof(struct newdopusfunction) * MENUCOUNT, &key)))
+	if(type & UNDO_MENU && (undo->menu = (struct newdopusfunction *)getcopy((STR)config->menu, sizeof(struct newdopusfunction) * MENUCOUNT, &key)))
 	{
 		for(a = 0; a < MENUCOUNT; a++)
 		{
@@ -1062,7 +1062,7 @@ struct ConfigUndo *makeundo(int type)
 		for(a = 0; a < 5; a++)
 			strlcpy(undo->menutit[a], config->menutit[a], sizeof(undo->menutit[0]));
 	}
-	if(type & UNDO_DRIVE && (undo->drive = (struct dopusfunction *)getcopy((char *)config->drive, sizeof(struct dopusfunction) * DRIVECOUNT, &key)))
+	if(type & UNDO_DRIVE && (undo->drive = (struct dopusfunction *)getcopy((STR)config->drive, sizeof(struct dopusfunction) * DRIVECOUNT, &key)))
 	{
 		for(a = 0; a < DRIVECOUNT; a++)
 			undo->drive[a].function = getcopy(config->drive[a].function, -1, &key);
@@ -1075,7 +1075,7 @@ struct ConfigUndo *makeundo(int type)
 		curhotkey = NULL;
 		while(hotkey)
 		{
-			if((newhotkey = (struct dopushotkey *)getcopy((char *)hotkey, sizeof(struct dopushotkey), &key)))
+			if((newhotkey = (struct dopushotkey *)getcopy((STR)hotkey, sizeof(struct dopushotkey), &key)))
 			{
 				newhotkey->func.function = getcopy(hotkey->func.function, -1, &key);
 				newhotkey->next = NULL;
@@ -1112,7 +1112,7 @@ void copyfiletypes(struct dopusfiletype *oldfirst, struct dopusfiletype **newfir
 	*newfirst = NULL;
 	while(type)
 	{
-		if((newtype = (struct dopusfiletype *)getcopy((char *)type, sizeof(struct dopusfiletype), key)))
+		if((newtype = (struct dopusfiletype *)getcopy((STR)type, sizeof(struct dopusfiletype), key)))
 		{
 			for(a = 0; a < FILETYPE_FUNCNUM; a++)
 				newtype->function[a] = getcopy(type->function[a], -1, key);
@@ -1163,7 +1163,7 @@ void doundo(struct ConfigUndo *undo, int type)
 			curbank = NULL;
 			while(bank)
 			{
-				if((newbank = (struct dopusgadgetbanks *)getcopy((char *)bank, sizeof(struct dopusgadgetbanks), NULL)))
+				if((newbank = (struct dopusgadgetbanks *)getcopy((STR)bank, sizeof(struct dopusgadgetbanks), NULL)))
 				{
 					newbank->next = NULL;
 					copygadgets(bank, newbank, NULL);
@@ -1178,7 +1178,7 @@ void doundo(struct ConfigUndo *undo, int type)
 		}
 		if(type & UNDO_MENU && undo->menu)
 		{
-			IExec->CopyMem((char *)undo->menu, (char *)config->menu, sizeof(struct newdopusfunction) * MENUCOUNT);
+			IExec->CopyMem((STR)undo->menu, (STR)config->menu, sizeof(struct newdopusfunction) * MENUCOUNT);
 			for(a = 0; a < MENUCOUNT; a++)
 			{
 				config->menu[a].name = getcopy(undo->menu[a].name, -1, NULL);
@@ -1189,7 +1189,7 @@ void doundo(struct ConfigUndo *undo, int type)
 		}
 		if(type & UNDO_DRIVE && undo->drive)
 		{
-			IExec->CopyMem((char *)undo->drive, (char *)config->drive, sizeof(struct dopusfunction) * DRIVECOUNT);
+			IExec->CopyMem((STR)undo->drive, (STR)config->drive, sizeof(struct dopusfunction) * DRIVECOUNT);
 			for(a = 0; a < DRIVECOUNT; a++)
 				config->drive[a].function = getcopy(undo->drive[a].function, -1, NULL);
 		}
@@ -1214,7 +1214,7 @@ void doundo(struct ConfigUndo *undo, int type)
 			hotkey = undo->firsthotkey;
 			while(hotkey)
 			{
-				if((newhotkey = (struct dopushotkey *)getcopy((char *)hotkey, sizeof(struct dopushotkey), NULL)))
+				if((newhotkey = (struct dopushotkey *)getcopy((STR)hotkey, sizeof(struct dopushotkey), NULL)))
 				{
 					newhotkey->func.function = getcopy(hotkey->func.function, -1, NULL);
 					newhotkey->next = NULL;
@@ -1281,11 +1281,11 @@ char *getcopy(STRPTR object, int size, struct DOpusRemember **key)
 	if(size == -1)
 		size = strlen(object) + 1;
 	if(key)
-		newobject = (char *)IDOpus->LAllocRemember(key, size, MEMF_CLEAR);
+		newobject = (STR)IDOpus->LAllocRemember(key, size, MEMF_CLEAR);
 	else
 		newobject = doAllocVec(size, MEMF_CLEAR);
 	if(newobject)
-		IExec->CopyMem((char *)object, (char *)newobject, size);
+		IExec->CopyMem((STR)object, (STR)newobject, size);
 	return (newobject);
 }
 
@@ -1307,8 +1307,8 @@ void makestring(int8 *buf, ...)
 		{
 			cgad = (struct ConfigGadget *)gad->UserData;
 			cgad->buffer = buf;
-			ptr = (char *)((struct StringInfo *)gad->SpecialInfo)->Buffer;
-			strlcpy(ptr, (char *)buf, ((struct StringInfo *)gad->SpecialInfo)->MaxChars);
+			ptr = (STR)((struct StringInfo *)gad->SpecialInfo)->Buffer;
+			strlcpy(ptr, (STR)buf, ((struct StringInfo *)gad->SpecialInfo)->MaxChars);
 			IDOpus->RefreshStrGad(gad, Window);
 			if(!first)
 				first = gad;
@@ -1343,7 +1343,7 @@ int getstring(STRPTR text, STRPTR buf, int len, int num)
 	req.flags = num | SRF_BORDERS | SRF_RECESSHI | SRF_EXTEND;
 	req.value = (int)&stringex;
 	req.font = NULL;
-	req.title = (char *)"ConfigOpus";
+	req.title = (STR)"ConfigOpus";
 	busy();
 	a = IDOpus->DoSimpleRequest(Window, &req);
 	unbusy();
@@ -1419,9 +1419,9 @@ static char lasttitle[80];
 
 void doscreentitle(STRPTR str)
 {
-	if(str && str != (char *)-1)
+	if(str && str != (STR)-1)
 		strlcpy(lasttitle, str, sizeof(lasttitle));
-	IIntuition->SetWindowTitles(Window, lasttitle, (char *)-1);
+	IIntuition->SetWindowTitles(Window, lasttitle, (STR)-1);
 }
 
 struct IntuiMessage *getintuimsg()
@@ -1465,7 +1465,7 @@ struct IntuiMessage *getintuimsg()
 		}
 		else if(imsg->Class == IDCMP_MENUPICK)
 		{
-			doscreentitle((char *)-1);
+			doscreentitle((STR)-1);
 			if(Window->MenuStrip == &projectmenu && MENUNUM(imsg->Code) == 0)
 			{
 				a = 0;
@@ -1570,7 +1570,7 @@ void load_palette(struct Screen *screen, uint32 *palette, int numcols)
 
 		if((backup_palette = doAllocVec(((numcols * 3) + 2) * sizeof(ULONG), MEMF_CLEAR)))
 		{
-			IExec->CopyMem((char *)palette, (char *)&backup_palette[1], (numcols * 3) * sizeof(ULONG));
+			IExec->CopyMem((STR)palette, (STR)&backup_palette[1], (numcols * 3) * sizeof(ULONG));
 			backup_palette[0] = numcols << 16;
 			backup_palette[(numcols * 3) + 1] = 0;
 			IGraphics->LoadRGB32(&screen->ViewPort, backup_palette);
@@ -1723,7 +1723,7 @@ void open_screen()
 
 		if(!Screen)
 		{
-			IIntuition->SetWindowTitles(Window, (char *)-1, configscr.DefaultTitle);
+			IIntuition->SetWindowTitles(Window, (STR)-1, configscr.DefaultTitle);
 		}
 
 		rp = Window->RPort;

@@ -144,7 +144,7 @@ void endnotifies(void)
 	}
 }
 
-int dormbgadget(int x1, int y1, struct newdopusfunction *gad1, struct newdopusfunction *gad2)
+int dormbgadget(int x1, S32 y1, struct newdopusfunction *gad1, struct newdopusfunction *gad2)
 {
 	struct RMBGadget rmbgad;
 	int a;
@@ -187,7 +187,7 @@ int dormbgadget(int x1, int y1, struct newdopusfunction *gad1, struct newdopusfu
 	return (a);
 }
 
-int gadgetfrompos(int x, int y)
+int gadgetfrompos(int x, S32 y)
 {
 	int xg, yg, gad;
 

@@ -179,27 +179,27 @@ U16 scrdata_height;		/* Display height */
 struct PropInfo vert_propinfo[2] =
 {	
 	/* Vertical slider PropInfo */
-	{ FREEVERT | PROPBORDERLESS, 0, 0, 0, 0xffff },
-	{ FREEVERT | PROPBORDERLESS, 0, 0, 0, 0xffff }
+	{ FREEVERT | PROPBORDERLESS, 0, 0, 0, 0xffff, 0, 0, 0, 0, 0, 0 },
+	{ FREEVERT | PROPBORDERLESS, 0, 0, 0, 0xffff, 0, 0, 0, 0, 0, 0  }
 };
 
 struct PropInfo  horiz_propinfo[2] =
 {	
 	/* Horizontal slider PropInfo */
-	{ FREEHORIZ | PROPBORDERLESS, 0, 0, 0x4152, 0 },
-	{ FREEHORIZ | PROPBORDERLESS, 0, 0, 0x4152, 0 }
+	{ FREEHORIZ | PROPBORDERLESS, 0, 0, 0x4152, 0, 0, 0, 0, 0, 0, 0  },
+	{ FREEHORIZ | PROPBORDERLESS, 0, 0, 0x4152, 0, 0, 0, 0, 0, 0, 0  }
 };
 
 struct PropInfo drive_propinfo =
 {	
 	/* Drive banks slider PropInfo */
-	FREEVERT | PROPBORDERLESS, 0, 0, 0, 0xffff
+	FREEVERT | PROPBORDERLESS, 0, 0, 0, 0xffff, 0, 0, 0, 0, 0, 0 
 };
 
 struct PropInfo gadget_propinfo =
 {	
 	/* Gadget banks slider PropInfo */
-	FREEVERT | PROPBORDERLESS, 0, 0, 0, 0xffff
+	FREEVERT | PROPBORDERLESS, 0, 0, 0, 0xffff, 0, 0, 0, 0, 0, 0 
 };
 
 struct Image vert_propimage[2];		/* Vertical slider Image */
@@ -234,35 +234,51 @@ struct StringExtend requester_stringex =
 char str_pathbuffer[2][PATHBUF_SIZE];	/* Path fields buffers */
 char str_undobuffer[UNDOBUF_SIZE];	/* General undo buffer for string gads */
 
-struct StringInfo		/* Path fields StringInfos */
-	path_stringinfo[2] =
+/* Path fields StringInfos */
+struct StringInfo path_stringinfo[2] =
 {
-	{ (STR) str_pathbuffer[0], (STR) str_undobuffer, 0, PATHBUF_SIZE, 0 },
-	{ (STR) str_pathbuffer[1], (STR) str_undobuffer, 0, PATHBUF_SIZE, 0 }
+	{ (STR) str_pathbuffer[0], (STR) str_undobuffer, 0, PATHBUF_SIZE, 0, 0, 0, 0, 0, 0, NULL, 0, NULL },
+	{ (STR) str_pathbuffer[1], (STR) str_undobuffer, 0, PATHBUF_SIZE, 0, 0, 0, 0, 0, 0, NULL, 0, NULL }
 };
 
-struct Gadget *main_gadgets,	/* Custom gadgets */
-	*drive_gadgets,		/* Drive gadgets */
-	path_strgadget[2] =	/* Path field gadgets */
+struct Gadget *main_gadgets;	/* Custom gadgets */
+struct Gadget *drive_gadgets;	/* Drive gadgets */
+
+struct Gadget path_strgadget[2] =	/* Path field gadgets */
 {
 	{ &path_strgadget[1], 2, 0, 0, 0, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_IMMEDIATE | GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (PTR) & path_stringinfo[0], SCRGAD_LEFTSTRING, NULL },
 	{ NULL, 0, 0, 0, 0, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_IMMEDIATE | GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (PTR) & path_stringinfo[1], SCRGAD_RIGHTSTRING, NULL }
-}, vert_propgad[2] =
-{				/* Vertical slider gadgets */
+};
+
+struct Gadget vert_propgad[2] =
+{
+	/* Vertical slider gadgets */
 	{ &vert_propgad[1], 0, 0, 8, 0, GFLG_GADGHNONE, GACT_IMMEDIATE | GACT_RELVERIFY | GACT_FOLLOWMOUSE, GTYP_PROPGADGET, (PTR) & vert_propimage[0], NULL, NULL, 0, (PTR) & vert_propinfo[0], SCRGAD_LEFTPROP, NULL },
 	{ NULL, 0, 0, 8, 0, GFLG_GADGHNONE, GACT_IMMEDIATE | GACT_RELVERIFY | GACT_FOLLOWMOUSE, GTYP_PROPGADGET, (PTR) & vert_propimage[1], NULL, NULL, 0, (PTR) & vert_propinfo[1], SCRGAD_RIGHTPROP, NULL }
-}, horiz_propgad[2] =
-{				/* Horizontal slider gadgets */
+};
+
+struct Gadget horiz_propgad[2] =
+{
+	/* Horizontal slider gadgets */
 	{ &horiz_propgad[1], 0, 0, 0, 5, GFLG_GADGHNONE, GACT_IMMEDIATE | GACT_RELVERIFY | GACT_FOLLOWMOUSE, GTYP_PROPGADGET, (PTR) & horiz_propimage[0], NULL, NULL, 0, (PTR) & horiz_propinfo[0], SCRGAD_LEFTHPROP, NULL },
 	{ NULL, 0, 0, 0, 5, GFLG_GADGHNONE, GACT_IMMEDIATE | GACT_RELVERIFY | GACT_FOLLOWMOUSE, GTYP_PROPGADGET, (PTR) & horiz_propimage[1], NULL, NULL, 0, (PTR) & horiz_propinfo[1], SCRGAD_RIGHTHPROP, NULL }
-}, drive_propgad =
-{				/* Drive banks slider gadget */
+};
+
+struct Gadget drive_propgad =
+{
+	/* Drive banks slider gadget */
 	NULL, 0, 0, 8, 0, GFLG_GADGHNONE, GACT_IMMEDIATE | GACT_RELVERIFY | GACT_FOLLOWMOUSE, GTYP_PROPGADGET, (PTR) & drive_propimage, NULL, NULL, 0, (PTR) & drive_propinfo, SCRGAD_DRIVEPROP, NULL
-}, gadget_propgad =
-{				/* Gadget banks slider gadget */
+};
+
+struct Gadget gadget_propgad =
+{
+	/* Gadget banks slider gadget */
 	NULL, 0, 0, 8, 0, GFLG_GADGHNONE, GACT_IMMEDIATE | GACT_RELVERIFY | GACT_FOLLOWMOUSE, GTYP_PROPGADGET, (PTR) & gadget_propimage, NULL, NULL, 0, (PTR) & gadget_propinfo, SCRGAD_GADGETPROP, NULL
-}, screen_gadgets[24] =
-{				/* General screen gadgets */
+};
+
+struct Gadget screen_gadgets[24] =
+{
+	/* General screen gadgets */
 	{ &screen_gadgets[1], 0, 0, 2, 0, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, FUNC_PARENT1, NULL },
 	{ &screen_gadgets[2], 0, 0, 2, 0, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, FUNC_PARENT2, NULL },
 	{ &screen_gadgets[3], 0, 0, 0, 0, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, FUNC_BUFFERLIST, NULL },
@@ -287,7 +303,9 @@ struct Gadget *main_gadgets,	/* Custom gadgets */
 	{ &screen_gadgets[22], 0, 0, 16, 0, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, SCRGAD_BUFFERLEFT2, NULL },
 	{ &screen_gadgets[23], 0, 0, 16, 0, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, SCRGAD_BUFFERRIGHT1, NULL },
 	{ NULL, 0, 0, 16, 0, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, SCRGAD_BUFFERRIGHT2, NULL }
-}, size_gadgets[] =
+};
+
+struct Gadget size_gadgets[] =
 {
 	{ &size_gadgets[1], 0, 0, 0, 0, GFLG_GADGHNONE, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_SIZING, NULL, NULL, NULL, 0, NULL, 65000, NULL },
 	{ NULL, 0, 0, 0, 0, GFLG_GADGHNONE, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_SIZING, NULL, NULL, NULL, 0, NULL, 65000, NULL }
@@ -308,12 +326,12 @@ struct RMBGadget mainrmbgads[7] =				/* Screen right mouse button gadgets */
 
 struct VSprite drag_sprite =	/* VSprite used for dragging */
 {
-	NULL, NULL, NULL, NULL, 0, 0, SAVEBACK, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, &drag_bob, 0, 0
+	NULL, NULL, NULL, NULL, 0, 0, SAVEBACK, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL, &drag_bob, 0, 0, 0
 };
 
 struct Bob drag_bob =	/* BOB used for dragging */
 {
-	0, NULL, NULL, NULL, NULL, &drag_sprite, NULL, NULL
+	0, NULL, NULL, NULL, NULL, &drag_sprite, NULL, NULL, 0
 };
 
 struct BitMap drag_bob_bitmap;			/* Bitmap used to render BOB */

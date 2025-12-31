@@ -34,9 +34,9 @@
 
 /* Library bases */
 
+#if 0
 struct Library *DOpusBase = NULL;		/* dopus.library */
 struct DOpusIFace *IDOpus = NULL;		/* dopus interface */
-
 struct Library *AmigaGuideBase = NULL;
 struct AmigaGuideIFace *IAmigaGuide = NULL;
 struct Library *ApplicationBase = NULL;
@@ -53,7 +53,7 @@ struct Library *RexxSysBase = NULL;
 struct RexxSysIFace *IRexxSys = NULL;
 struct Library *XadMasterBase = NULL;
 struct XadMasterIFace *IXadMaster = NULL;
-
+#endif
 
 /* Intuition objects */
 

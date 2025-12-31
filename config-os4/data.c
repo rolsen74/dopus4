@@ -196,7 +196,7 @@ struct DOpusFileReq filereq =
 	NULL, dirbuf, filebuf, NULL, 162, 22, 10, 0, NULL, NULL
 };
 
-char *defdir[5] = { (char *)"", (char *)"SYS:", (char *)"SYS:", (char *)"S:", (char *)"REXX:" };
+char *defdir[5] = { (STR)"", (STR)"SYS:", (STR)"SYS:", (STR)"S:", (STR)"REXX:" };
 
 struct newdopusfunction *selgad;
 struct Gadget *seligad;
@@ -328,7 +328,7 @@ char *formatnames[FORMAT_MAXNUM + 1], *selectedformatnames[FORMAT_MAXNUM + 1];
 
 int rowtrans[5] = { 0, 1, 2, 3, 6 };
 struct TextFont *tfont;
-char *fontdatabuf = NULL, **fontlist, *(**fontsizelist), **noproplist, *(**nopropsizelist), **only8list, *only8sizelist[] = { (char *)"8", NULL };
+char *fontdatabuf = NULL, **fontlist, *(**fontsizelist), **noproplist, *(**nopropsizelist), **only8list, *only8sizelist[] = { (STR)"8", NULL };
 struct fileclass *firstclass;
 char classname[256];
 struct DOpusRemember *helpkey = NULL;

@@ -140,7 +140,7 @@ int do_parent_multi(STR path, int pathsize)
 		IDOS->UnLock(temp);
 	}
 
-	if(!(table = IDOpus->LAllocRemember(&pm_req.rb_memory, (count + 1) * sizeof(char *), MEMF_CLEAR)))
+	if(!(table = IDOpus->LAllocRemember(&pm_req.rb_memory, (count + 1) * sizeof(STR), MEMF_CLEAR)))
 	{
 		IDOpus->CloseRequester(&pm_req);
 		return (0);
@@ -251,7 +251,7 @@ int do_parent_multi(STR path, int pathsize)
 }
 
 /* This function just returns 0 since ported to OS4 - why?? */
-int get_multi_volume(BPTR lock, STR *table, struct DOpusRemember **key)
+int get_multi_volume( BPTR lock UNUSED, STR *table UNUSED, struct DOpusRemember **key UNUSED )
 {
 /*	struct DosList *doslist;
 	struct RootNode *rootnode;

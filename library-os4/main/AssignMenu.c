@@ -65,19 +65,19 @@ void _DOpus_AssignMenu(struct DOpusIFace *Self, struct ConfigStuff *cstuff, int 
 
 	if(!(config = cstuff->config))
 		return;
-	if(name != (char *)-1)
+	if(name != (STR)-1)
 	{
 		freestring(config->menu[men].name);
 		config->menu[men].name = NULL;
 		if(name && name[0])
-			config->menu[men].name = (char *)getstringcopy(name);
+			config->menu[men].name = (STR)getstringcopy(name);
 	}
-	if(func != (char *)-1)
+	if(func != (STR)-1)
 	{
 		freestring(config->menu[men].function);
 		config->menu[men].function = NULL;
 		if(func && func[0])
-			config->menu[men].function = (char *)getstringcopy(func);
+			config->menu[men].function = (STR)getstringcopy(func);
 	}
 }
 

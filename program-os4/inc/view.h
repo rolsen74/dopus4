@@ -46,8 +46,8 @@ struct ViewNode
 	struct Node vnode;
 	STR filename;
 	STR name;
-	int function;
-	int wait;
+	S32 function;
+	S32 wait;
 	STR initialsearch;
 	S32 deleteonexit;
 	STR processname;
@@ -56,43 +56,43 @@ struct ViewNode
 struct ViewData
 {
 	S64 view_file_size;
-//	int view_file_size;
-	int view_max_line_length;
-	int view_tab_size;
+//	S32 view_file_size;
+	S32 view_max_line_length;
+	S32 view_tab_size;
 
 	STR view_text_buffer;
 	S64 view_buffer_size;
-//	int view_buffer_size;
+//	S32 view_buffer_size;
 
 	STR view_file_name;
 	STR view_path_name;
 
-	int view_line_count;
+	S32 view_line_count;
 
-	int view_text_offset;
-	int view_old_offset;
-	int view_top_buffer_pos;
-	int view_bottom_buffer_pos;
+	S32 view_text_offset;
+	S32 view_old_offset;
+	S32 view_top_buffer_pos;
+	S32 view_bottom_buffer_pos;
 
-	int view_lines_per_screen;
-	int view_last_line;
-	int view_last_charpos;
+	S32 view_lines_per_screen;
+	S32 view_last_line;
+	S32 view_last_charpos;
 	STR view_last_char;
 
-	int view_scroll;
-	int view_scroll_dir;
-	int view_scroll_width;
-	int view_char_width;
-	int view_display_as_hex;
-	int view_display_as_ansi;
-	int view_status_bar_ypos;
+	S32 view_scroll;
+	S32 view_scroll_dir;
+	S32 view_scroll_width;
+	S32 view_char_width;
+	S32 view_display_as_hex;
+	S32 view_display_as_ansi;
+	S32 view_status_bar_ypos;
 
 	char view_search_string[80];
-	int view_search_flags;
-	int view_search_offset;
-	int view_search_charoffset;
-	int view_pick_offset;
-	int view_pick_charoffset;
+	S32 view_search_flags;
+	S32 view_search_offset;
+	S32 view_search_charoffset;
+	S32 view_pick_offset;
+	S32 view_pick_charoffset;
 
 	struct Screen *view_screen;
 	struct Window *view_window;
@@ -101,11 +101,11 @@ struct ViewData
 	struct Gadget *view_gadgets;
 	struct TextFont *view_font;
 
-	int view_display_left;
-	int view_display_top;
-	int view_display_right;
-	int view_display_bottom;
-	int view_display_height;
+	S32 view_display_left;
+	S32 view_display_top;
+	S32 view_display_right;
+	S32 view_display_bottom;
+	S32 view_display_height;
 
 	PTR view_GTvi;
 

@@ -404,7 +404,7 @@ int rexxdisp(struct RexxMsg *msg, struct CommandList *cmd, char *command)
 			--a;
 			entry = entry->next;
 		}
-		rexx_set_return(msg, 0, ptr ? ptr : (char *)"");
+		rexx_set_return(msg, 0, ptr ? ptr : (STR)"");
 		return (1);
 		break;
 

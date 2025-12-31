@@ -54,7 +54,7 @@ int copymakedir(struct DOpusRemember **, struct makedirlist **, char *, struct F
 
 struct recurse *current_recurse;
 
-int recursedir(STR fdir, STR fdest, int dowhat, int fdata)
+int recursedir(STR fdir, STR fdest, S32 dowhat, int fdata)
 {
 	struct FileInfoBlock *const myfinfo = IDOS->AllocDosObject(DOS_FIB, NULL);
 	struct FileInfoBlock *const enfinfo = IDOS->AllocDosObject(DOS_FIB, NULL);
@@ -289,7 +289,7 @@ int recursedir(STR fdir, STR fdest, int dowhat, int fdata)
 					{
 						dname[a - 1] = 0;
 					}
-					if((a = delfile(dname, (char *)IDOS->FilePart(dname), globstring[STR_DELETING], glob_unprotect_all, 1)) == -1)
+					if((a = delfile(dname, (STR)IDOS->FilePart(dname), globstring[STR_DELETING], glob_unprotect_all, 1)) == -1)
 					{
 						myabort();
 						ret = -10;
@@ -308,7 +308,7 @@ int recursedir(STR fdir, STR fdest, int dowhat, int fdata)
 				break;
 			}
 		}
-		IExec->CopyMemQuick((char *)myfinfo, (char *)enfinfo, sizeof(struct FileInfoBlock));
+		IExec->CopyMemQuick((STR)myfinfo, (STR)enfinfo, sizeof(struct FileInfoBlock));
 
 		strlcpy(name, dir, PATHBUF_SIZE);
 		IDOS->AddPart(name, enfinfo->fib_FileName, PATHBUF_SIZE);
@@ -325,7 +325,7 @@ int recursedir(STR fdir, STR fdest, int dowhat, int fdata)
 					if((new_rec = IDOpus->LAllocRemember(&recurse_dir_key, sizeof(struct RecursiveDirectory), MEMF_CLEAR)))
 					{
 						strlcpy(new_rec->name, enfinfo->fib_FileName, sizeof(new_rec->name));
-						IExec->CopyMem((char *)&enfinfo->fib_Date, (char *)&new_rec->date, sizeof(struct DateStamp));
+						IExec->CopyMem((STR)&enfinfo->fib_Date, (STR)&new_rec->date, sizeof(struct DateStamp));
 						if(addparent_recurse)
 						{
 							addparent_recurse->child = new_rec;
@@ -743,7 +743,7 @@ int recursedir(STR fdir, STR fdest, int dowhat, int fdata)
 	return (ret);
 }
 
-int addrecurse(struct DOpusRemember **key, char *dir, char *dest, int data, PTR data2, PTR data3, BPTR lock, struct FileInfoBlock *info, struct Directory *entry, struct DirectoryWindow *lister)
+int addrecurse(struct DOpusRemember **key, char *dir, char *dest, S32 data, PTR data2, PTR data3, BPTR lock, struct FileInfoBlock *info, struct Directory *entry, struct DirectoryWindow *lister)
 {
 	struct recurse *rec;
 

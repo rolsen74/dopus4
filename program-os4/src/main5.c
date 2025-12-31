@@ -30,7 +30,7 @@
 
 #include "DOpus4.h"
 
-int copyfile(STR src, STR dst, int *err, STR password, int encryptstate)
+int copyfile(STR src, STR dst, int *err, STR password, S32 encryptstate)
 {
 	struct ExamineData *data = NULL;
 	char *buffer = NULL;
@@ -315,7 +315,7 @@ struct Directory *findfile(struct DirectoryWindow *dir, STR name, int *count)
 	return (NULL);
 }
 
-int delfile(STR name, STR nam, STR errs, int unprotect, int errcheck)
+int delfile(STR name, STR nam, STR errs, int unprotect, S32 errcheck)
 {
 	int suc, a, err, try = 0, recplus = 0;
 

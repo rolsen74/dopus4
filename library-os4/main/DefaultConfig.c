@@ -207,7 +207,7 @@ int _DOpus_DefaultConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 
 	config->generalscreenflags = SCR_GENERAL_TITLESTATUS | SCR_GENERAL_TINYGADS | SCR_GENERAL_INDICATERMB | SCR_GENERAL_REQDRAG | SCR_GENERAL_WINBORDERS | SCR_GENERAL_NEWLOOKPROP | SCR_GENERAL_GADSLIDERS;
 
-	IExec->CopyMem((char *)defaultpalette, (char *)config->new_palette, sizeof(defaultpalette));
+	IExec->CopyMem((STR)defaultpalette, (STR)config->new_palette, sizeof(defaultpalette));
 
 	config->screenmode = MODE_WORKBENCHUSE;
 	config->scrdepth = 3;
@@ -246,11 +246,11 @@ int _DOpus_DefaultConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 	/* Buttons */
 	for(i = 0; i < 42; i++)
 	{
-		Self->AssignGadget(cstuff, 0, i, (char *)defgads[i], (char *)deffuncs[i]);
+		Self->AssignGadget(cstuff, 0, i, (STR)defgads[i], (STR)deffuncs[i]);
 	}
 	for(i = 0; i < 42; i++)
 	{
-		Self->AssignGadget(cstuff, 0, i + 42, (char *)revgads[i], (char *)revfuncs[i]);
+		Self->AssignGadget(cstuff, 0, i + 42, (STR)revgads[i], (STR)revfuncs[i]);
 	}
 	for(i = 78; i < GADCOUNT; i++)
 	{
@@ -309,14 +309,14 @@ int _DOpus_DefaultConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 
 	for(i = 0; i < 7; i++)
 	{
-		Self->AssignMenu(cstuff, i, (char *)defmenus1[i], (char *)deffuncs1[i]);
+		Self->AssignMenu(cstuff, i, (STR)defmenus1[i], (STR)deffuncs1[i]);
 		config->menu[i].key = defmenkeys1[i];
 		config->menu[i].qual = defmenqual1[i];
 	}
 	for(i = 20; i < 24; i++)
 	{
 		h = i - 20;
-		Self->AssignMenu(cstuff, i, (char *)defmenus2[h], (char *)deffuncs2[h]);
+		Self->AssignMenu(cstuff, i, (STR)defmenus2[h], (STR)deffuncs2[h]);
 		config->menu[i].key = defmenkeys2[h];
 		config->menu[i].qual = defmenqual2[h];
 	}

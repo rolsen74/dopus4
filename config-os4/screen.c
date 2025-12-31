@@ -341,7 +341,7 @@ int doscreenconfig()
 						{
 							removescreenedit(mode);
 							mode = realpen = cursel = -1;
-							makehelpname((char *)-1);
+							makehelpname((STR)-1);
 							doscreentitle(cfg_string[STR_SCREEN_SCREEN]);
 							break;
 						}
@@ -354,7 +354,7 @@ int doscreenconfig()
 							if(mode == SCREEN_SCREENMODE || mode == SCREEN_FONTS)
 								select_gadget(&maingad[gadgetid], 1);
 							mode = realpen = cursel = -1;
-							makehelpname((char *)-1);
+							makehelpname((STR)-1);
 						}
 						makehelpname(screengadgets[gadgetid]);
 						doscreentitle(currenthelpname);
@@ -860,7 +860,7 @@ void makescreenedit(int mode)
 			{
 				for(a = 0; a < num; a++)
 				{
-					if(!strcasecmp((char *)avail[a].af_Attr.ta_Name, (char *)avail[fnum].af_Attr.ta_Name))
+					if(!strcasecmp((STR)avail[a].af_Attr.ta_Name, (STR)avail[fnum].af_Attr.ta_Name))
 						++avail[fnum].af_Attr.ta_Style;
 				}
 			}
@@ -869,12 +869,12 @@ void makescreenedit(int mode)
 			{
 				for(a = 0; a < fontnum; a++)
 				{
-					if(strcmp(fontlist[a], (char *)avail[fnum].af_Attr.ta_Name) == 0)
+					if(strcmp(fontlist[a], (STR)avail[fnum].af_Attr.ta_Name) == 0)
 						break;
 				}
 				if(a == fontnum)
 				{
-					fontlist[fontnum] = (char *)avail[fnum].af_Attr.ta_Name;
+					fontlist[fontnum] = (STR)avail[fnum].af_Attr.ta_Name;
 					fontsizelist[fontnum] = IDOpus->LAllocRemember(&fontkey, (avail[fnum].af_Attr.ta_Style + 1) * 4, MEMF_CLEAR);
 					if(!(avail[fnum].af_Attr.ta_Flags & FPF_PROPORTIONAL))
 					{

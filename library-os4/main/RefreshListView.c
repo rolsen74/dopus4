@@ -68,7 +68,7 @@ int _DOpus_RefreshListView(struct DOpusIFace *Self, struct DOpusListView *view, 
 			view->count = 0;
 		if(view->selectarray)
 		{
-			if((view->selected = (char *)Self->LAllocRemember(&view->key, view->count, MEMF_CLEAR)))
+			if((view->selected = (STR)Self->LAllocRemember(&view->key, view->count, MEMF_CLEAR)))
 			{
 				IExec->CopyMem(view->selectarray, view->selected, view->count);
 			}

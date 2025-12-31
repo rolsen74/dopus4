@@ -62,7 +62,7 @@ int main(int argc, char **argv)
 	}
 	/* OpenLibrary() GetInterface() above  */
 
-	if((dummy_args = IDOpus->LAllocRemember(&memkey, 16 * sizeof(char *), MEMF_CLEAR)) &&
+	if((dummy_args = IDOpus->LAllocRemember(&memkey, 16 * sizeof(STR), MEMF_CLEAR)) &&
 	   (dirlocks = IDOpus->LAllocRemember(&memkey, 16 * sizeof(BPTR), MEMF_CLEAR)) &&
 	   (stringdata = IDOpus->LAllocRemember(&memkey, sizeof(struct StringData), MEMF_CLEAR)))
 	{
@@ -270,7 +270,7 @@ void set_print_env(PrintData *printdata)
 
 	if(!(file = IDOS->Open("env:DOpus_print.prefs", MODE_NEWFILE)))
 		return;
-	IDOS->Write(file, (char *)printdata, sizeof(PrintData));
+	IDOS->Write(file, (STR)printdata, sizeof(PrintData));
 	IDOS->Close(file);
 }
 
@@ -280,7 +280,7 @@ void get_print_env(PrintData *printdata)
 
 	if(!(file = IDOS->Open("env:DOpus_print.prefs", MODE_OLDFILE)))
 		return;
-	IDOS->Read(file, (char *)printdata, sizeof(PrintData));
+	IDOS->Read(file, (STR)printdata, sizeof(PrintData));
 	IDOS->Close(file);
 }
 
@@ -324,7 +324,7 @@ int get_file_byrequest(struct Gadget *gadget, struct Window *window, int save)
 	filereq.filearray = NULL;
 
 	strlcpy(dirbuf, path, PATHBUF_SIZE);
-	if((ptr = (char *)IDOS->FilePart(dirbuf)) > dirbuf)
+	if((ptr = (STR)IDOS->FilePart(dirbuf)) > dirbuf)
 	{
 		strlcpy(filebuf, ptr, FILEBUF_SIZE);
 		*ptr = 0;

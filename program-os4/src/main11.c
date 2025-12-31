@@ -38,9 +38,10 @@ extern U16 uniconifydata[2][20];
 static struct AppIcon *appicon;
 static struct AppMenuItem *appmenu;
 static struct Image iconbutpropimage;
+
 static struct PropInfo iconbutpropinfo =
 {
-	AUTOKNOB | FREEVERT | PROPNEWLOOK | PROPBORDERLESS, 0, 0, 0, 0x3000
+	AUTOKNOB | FREEVERT | PROPNEWLOOK | PROPBORDERLESS, 0, 0, 0, 0x3000, 0, 0, 0, 0, 0, 0
 };
 
 struct Image uniconifyimage[2] =
@@ -52,12 +53,14 @@ struct Image uniconifyimage[2] =
 struct Gadget dummybordergad =
 {
 	NULL, -18, 0, 17, 10, GFLG_GADGHNONE | GFLG_RELRIGHT, GACT_RIGHTBORDER, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, 0, NULL
-}
-, iconbutpropgad =
+};
+
+struct Gadget  iconbutpropgad =
 {
 	&dummybordergad, -14, 0, 11, 0, GFLG_GADGHNONE | GFLG_RELRIGHT, GACT_IMMEDIATE | GACT_RELVERIFY | GACT_FOLLOWMOUSE | GACT_RIGHTBORDER, GTYP_PROPGADGET, (PTR) & iconbutpropimage, NULL, NULL, 0, (PTR) & iconbutpropinfo, BUTPROP, NULL
-}
-, iconbutexitgad =
+};
+
+struct Gadget iconbutexitgad =
 {
 	&iconbutpropgad, 0, 0, 11, 10, GFLG_GADGIMAGE | GFLG_GADGHIMAGE | GFLG_RELRIGHT, GACT_RELVERIFY | GACT_RIGHTBORDER, GTYP_BOOLGADGET, (PTR) & uniconifyimage[0], (PTR) & uniconifyimage[1], NULL, 0, NULL, BUTEXIT, NULL
 };
@@ -85,7 +88,7 @@ static struct DiskObject iconify_appicon =
 	0, 0, { NULL, 0, 0, 80, 41, GADGBACKFILL, 0, 0, (PTR)&appicon_image, NULL, NULL, 0, NULL, 0, NULL }, 0, NULL, NULL, NO_ICON_POSITION, NO_ICON_POSITION, NULL, NULL, 0
 };
 
-void iconify(int louise, int buttons, int banknum)
+void iconify(int louise, S32 buttons, S32 banknum)
 {
 	U32 class;
 	U16 code, gadgetid = 0;
@@ -96,7 +99,7 @@ void iconify(int louise, int buttons, int banknum)
 	int buttonrows = 0, oldrows, olddata_gadgetrow_offset, x, y, x1, y1;
 	int c, d, w, fastnum = 0, chipnum = 0, bankcount = 0, bankstep = 0;
 	int menunum, itemnum, num, cdelay, usage, oldusage = 100;
-	char date[16], time[16], buf[50], buf1[50], buf2[50], formstring[100];
+	char date[16], time[32], buf[50], buf1[50], buf2[50], formstring[100];
 	char *old;
 	struct dopusgadgetbanks *bank, *oldbank, **bankarray = { NULL, };
 	struct dopushotkey *hotkey;
@@ -374,9 +377,9 @@ void iconify(int louise, int buttons, int banknum)
 		else
 		{
 			if(buttons)
-				IIntuition->SetWindowTitles(Window, globstring[STR_BUTTON_STRIP], (char *)-1);
+				IIntuition->SetWindowTitles(Window, globstring[STR_BUTTON_STRIP], (STR)-1);
 			else
-				IIntuition->SetWindowTitles(Window, "DirOpus", (char *)-1);
+				IIntuition->SetWindowTitles(Window, "DirOpus", (STR)-1);
 		}
 	}
 //	else if(icon_type & ICON_APPICON)
@@ -469,7 +472,7 @@ void iconify(int louise, int buttons, int banknum)
 					h = dt.dat_Stamp.ds_Minute / 60;
 					m = dt.dat_Stamp.ds_Minute % 60;
 					s = dt.dat_Stamp.ds_Tick / TICKS_PER_SECOND;
-					snprintf(time, sizeof(time), "%02d:%02d:%02d", h, m, s);
+					snprintf( time, sizeof(time), "%02" PRId32 ":%02" PRId32 ":%02" PRId32 "", h, m, s );
 				}
 				strlcat(formstring, time, sizeof(formatstring));
 				strlcat(formstring, " ", sizeof(formatstring));
@@ -501,7 +504,7 @@ void iconify(int louise, int buttons, int banknum)
 			{
 				hotkey = dopus_globalhotkey;
 				dopus_globalhotkey = NULL;
-				IExec->CopyMem((char *)&hotkey->func.which, (char *)&par, sizeof(struct dopusfuncpar));
+				IExec->CopyMem((STR)&hotkey->func.which, (STR)&par, sizeof(struct dopusfuncpar));
 				par.which &= FLAG_OUTWIND | FLAG_NOQUOTE | FLAG_SHELLUP | FLAG_DOPUSUP;
 				par.which |= FLAG_ASYNC;
 				if(par.which & FLAG_OUTWIND)
@@ -814,8 +817,8 @@ void iconify(int louise, int buttons, int banknum)
 				if(!(--cdelay))
 				{
 					old = Window->Title;
-					IIntuition->SetWindowTitles(Window, str_space_string, (char *)-1);
-					IIntuition->SetWindowTitles(Window, old, (char *)-1);
+					IIntuition->SetWindowTitles(Window, str_space_string, (STR)-1);
+					IIntuition->SetWindowTitles(Window, old, (STR)-1);
 				}
 			}
 		}
@@ -845,10 +848,10 @@ int getmaxmem(U32 type)
 	return (a);
 }
 
-void iconstatustext(STR buf, int buttons)
+void iconstatustext( STR buf, S32 buttons UNUSED )
 {
 	strlcpy(icontitletext, buf, sizeof(icontitletext));
-	IIntuition->SetWindowTitles(Window, icontitletext, (char *)-1);
+	IIntuition->SetWindowTitles(Window, icontitletext, (STR)-1);
 }
 
 void cleanupiconify(void)

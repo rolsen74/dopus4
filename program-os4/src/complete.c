@@ -43,7 +43,7 @@ void do_path_completion(int win, U16 qual)
 	{
 		match[0] = 0;
 	}
-	else if((ptr = (char *)IDOS->FilePart(path)))
+	else if((ptr = (STR)IDOS->FilePart(path)))
 	{
 		strlcpy(match, ptr, FILEBUF_SIZE - 1);
 		match[FILEBUF_SIZE - 1] = 0;

@@ -77,7 +77,7 @@ int _DOpus_AddListView(struct DOpusIFace *Self, struct DOpusListView *view, int 
 		else
 			view->count = 0;
 
-		if(!(view->listgads = (struct Gadget *)Self->LAllocRemember(&view->key, sizeof(struct Gadget) * 3, MEMF_CLEAR)) || !(view->listimage = (struct Image *)Self->LAllocRemember(&view->key, sizeof(struct Image), MEMF_CLEAR)) || !(view->listprop = (struct PropInfo *)Self->LAllocRemember(&view->key, sizeof(struct PropInfo), MEMF_CLEAR)) || !(view->selected = (char *)Self->LAllocRemember(&view->key, view->count, MEMF_CLEAR)))
+		if(!(view->listgads = (struct Gadget *)Self->LAllocRemember(&view->key, sizeof(struct Gadget) * 3, MEMF_CLEAR)) || !(view->listimage = (struct Image *)Self->LAllocRemember(&view->key, sizeof(struct Image), MEMF_CLEAR)) || !(view->listprop = (struct PropInfo *)Self->LAllocRemember(&view->key, sizeof(struct PropInfo), MEMF_CLEAR)) || !(view->selected = (STR)Self->LAllocRemember(&view->key, view->count, MEMF_CLEAR)))
 		{
 			Self->LFreeRemember(&view->key);
 			break;
@@ -172,7 +172,7 @@ int _DOpus_AddListView(struct DOpusIFace *Self, struct DOpusListView *view, int 
 		view->listgads[1].Activation = GACT_IMMEDIATE|GACT_RELVERIFY;
 		view->listgads[1].GadgetType = GTYP_BOOLGADGET;
 		view->listgads[1].GadgetID = LIST_IDBASE + (view->listid * 3) + 1;
-		IExec->CopyMem((char *)&view->listgads[1], (char *)&view->listgads[2], sizeof(struct Gadget));
+		IExec->CopyMem((STR)&view->listgads[1], (STR)&view->listgads[2], sizeof(struct Gadget));
 		view->listgads[1].NextGadget = &view->listgads[2];
 		view->listgads[2].TopEdge += 8;
 		view->listgads[2].GadgetID++;

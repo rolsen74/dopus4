@@ -283,45 +283,6 @@ struct CommandList
 	U32 flags;
 };
 
-/* List of Internal commands */
-
-// extern struct CommandList commandlist[];
-
-/* ARexx and Function data */
-
-// extern U32 rexx_signalbit;	/* Signal bit for ARexx port */
-// extern S16 rexx_argcount;	/* ARexx argument count */
-// extern char *rexx_args[16];	/* ARexx arguments */
-// extern S32 rexx_arg_value[16];	/* Argument values */
-// extern U8 rexx_global_flag;	/* Signifies an ARexx command */
-// extern char *rexx_pathbuffer[2];	/* Path buffer of an ARexx argument */
-// extern S32 rexx_result_code;	/* Return code for ARexx functions */
-// extern S32 rexx_return_value;	/* RC for ARexx functions */
-
-// extern U32 func_global_function;	/* Global function number */
-// extern char func_single_file[FILEBUF_SIZE];	/* Single file to operate on */
-// extern char func_external_file[1024];	/* External file to operate on */
-// extern struct Directory *func_single_entry;	/* Single entry to operate on */
-// extern U8 func_entry_deleted;	/* Indicates entry was deleted */
-
-// extern struct DirWindowPars func_reselection;	/* Reselection data */
-
-/* Parameters recognised by the Modify command */
-
-// extern STR modifynames[];
-
-/* Data for Remember/Restore function */
-
-// extern struct RememberData *remember_data;	/* Storage for remembered data */
-
-/* Date for Search function */
-
-// extern int search_flags;	/* Search flags */
-// extern char *search_found_position;	/* Position of match */
-// extern int search_found_size;	/* Bytes searched */
-// extern int search_found_lines;	/* Lines searched */
-// extern int search_last_line_pos;	/* Last line position searched */
-
 /* Directory tree graphics items */
 
 #define DIRTREEGFX_VERT						0	/* |  */

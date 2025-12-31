@@ -2,6 +2,7 @@ Compiling for AmigaOS4
 flexcat		../locale/DOpus4.cd sd/DOpus_Strings.h=sd/DOpus_Strings_h.sd
 flexcat		../locale/DOpus4.cd sd/DOpus_Strings.c=sd/DOpus_Strings_c.sd
 Compiling 'obj/aos4/sd/DOpus_Strings.o'
+Compiling 'obj/aos4/src/Resources.o'
 Compiling 'obj/aos4/src/about.o'
 Compiling 'obj/aos4/src/arbiter.o'
 Compiling 'obj/aos4/src/archive.o'

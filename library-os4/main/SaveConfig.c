@@ -106,7 +106,7 @@ int OldSaveConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *cstu
 
 	if(!(out = IDOS->Open(name, MODE_NEWFILE)))
 		return 0;
-	if((IDOS->Write(out, (char *)config, sizeof(struct Config))) < sizeof(struct Config))
+	if((IDOS->Write(out, (STR)config, sizeof(struct Config))) < sizeof(struct Config))
 	{
 		IDOS->Close(out);
 		return 0;
@@ -126,7 +126,7 @@ int OldSaveConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *cstu
 	{
 		if((IDOS->Write(out, "\006F", 2)) < 2)
 			goto error;
-		if((IDOS->Write(out, (char *)type, sizeof(struct wr_dopusfiletype))) < sizeof(struct wr_dopusfiletype))
+		if((IDOS->Write(out, (STR)type, sizeof(struct wr_dopusfiletype))) < sizeof(struct wr_dopusfiletype))
 			goto error;
 		if(!writestring(out, type->recognition))
 			goto error;
@@ -142,7 +142,7 @@ int OldSaveConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *cstu
 	{
 		if((IDOS->Write(out, "\003G", 2)) < 2)
 			goto error;
-		if((IDOS->Write(out, (char *)bank->gadgets, sizeof(struct dopusfunction) * GADCOUNT)) < sizeof(struct dopusfunction) * GADCOUNT)
+		if((IDOS->Write(out, (STR)bank->gadgets, sizeof(struct dopusfunction) * GADCOUNT)) < sizeof(struct dopusfunction) * GADCOUNT)
 			goto error;
 		for(a = 0; a < GADCOUNT; a++)
 			if(!writestring(out, bank->gadgets[a].function))
@@ -157,7 +157,7 @@ int OldSaveConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *cstu
 	{
 		if((IDOS->Write(out, "\005H", 2)) < 2)
 			goto error;
-		if((IDOS->Write(out, (char *)hotkey, sizeof(struct dopushotkey))) < sizeof(struct dopushotkey))
+		if((IDOS->Write(out, (STR)hotkey, sizeof(struct dopushotkey))) < sizeof(struct dopushotkey))
 			goto error;
 		if(!writestring(out, hotkey->func.function))
 			goto error;

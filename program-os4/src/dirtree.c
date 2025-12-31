@@ -140,7 +140,7 @@ int build_tree(struct RecursiveDirectory *rec)
 	return (1);
 }
 
-void draw_dirtree_gfx(struct RastPort *rp, int x, int y, int type)
+void draw_dirtree_gfx(struct RastPort *rp, S32 x, S32 y, int type)
 {
 	int half_xsize, half_ysize, x_plus_half;
 

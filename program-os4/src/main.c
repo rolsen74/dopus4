@@ -49,10 +49,7 @@ int main(int argc, char **argv)
 
 	/* Attempt to open the DOPUS.LIBRARY. Look first in default search path, and then look for it on the distribution disk. If we can't find it exit */
 
-	// rwo
-	#undef LIB_VER
-	#define LIB_VER 22
-
+	#if 0
 	if(!(DOpusBase = IExec->OpenLibrary("dopus.library", LIB_VER)))
 	{
 		if(!(DOpusBase = IExec->OpenLibrary("PROGDIR:libs/dopus.library", LIB_VER)))
@@ -71,7 +68,16 @@ int main(int argc, char **argv)
 		IExec->CloseLibrary(DOpusBase);
 		return 5;
 	}
+	#endif
 
+	// --
+	if ( ! myOpenResources() )
+	{
+		quit();
+		return( 5 );
+	}
+
+	#if 0
 	AmigaGuideBase = IExec->OpenLibrary("amigaguide.library", 0L);
 	IAmigaGuide = (struct AmigaGuideIFace *)IExec->GetInterface(AmigaGuideBase, "main", 1, NULL);
 	ApplicationBase = IExec->OpenLibrary("application.library", 0L);
@@ -95,6 +101,7 @@ int main(int argc, char **argv)
 		quit();
 		return 5;
 	}
+	#endif
 
 	/* status_flags contains various flags; initialise it to 0 to start with */
 
@@ -235,7 +242,7 @@ int main(int argc, char **argv)
 
 	if(startdir)
 	{
-		strlcpy((char *)config->autodirs[0], startdir, sizeof(config->autodirs[0]));
+		strlcpy((STR)config->autodirs[0], startdir, sizeof(config->autodirs[0]));
 	}
 
 	initlistermenu();
@@ -375,7 +382,7 @@ int main(int argc, char **argv)
 		{
 			if(config->autodirs[a][0])
 			{
-				strlcpy(str_pathbuffer[a], (char *)config->autodirs[a], 108);
+				strlcpy(str_pathbuffer[a], (STR)config->autodirs[a], 108);
 				checkdir(str_pathbuffer[a], (sup) ? &path_strgadget[a] : NULL);
 				strlcpy(dopus_curwin[a]->directory, str_pathbuffer[a], 108);
 				getdir(dopus_curwin[a], a, 0);
@@ -441,7 +448,7 @@ int SetUp(int tit)
 
 	if(config->screenmode == MODE_PUBLICSCREEN && (pubscr = IIntuition->LockPubScreen(config->pubscreen_name)))
 	{
-		IExec->CopyMem((char *)pubscr, (char *)&scrbuf, sizeof(struct Screen));
+		IExec->CopyMem((STR)pubscr, (STR)&scrbuf, sizeof(struct Screen));
 	}
 	else
 	{
@@ -611,7 +618,7 @@ int SetUp(int tit)
 				main_win.Screen = MainScreen;
 
 				IIntuition->PubScreenStatus(MainScreen, 0);
-				IExec->CopyMem((char *)MainScreen, (char *)&scrbuf, sizeof(struct Screen));
+				IExec->CopyMem((STR)MainScreen, (STR)&scrbuf, sizeof(struct Screen));
 			}
 		}
 	}
@@ -1068,7 +1075,7 @@ int SetUp(int tit)
 //			if(WorkbenchBase && IWorkbench && !dopus_appwindow)
 //				dopus_appwindow = IWorkbench->AddAppWindowA(APPWINID, 0, Window, appmsg_port, NULL);
 
-			IIntuition->SetWindowTitles(Window, (char *)-1, str_arexx_portname);
+			IIntuition->SetWindowTitles(Window, (STR)-1, str_arexx_portname);
 			screen_gadgets[SCRGAD_LEFTPARENT].Width = Window->BorderLeft + 2;
 			screen_gadgets[SCRGAD_RIGHTPARENT].Width = Window->BorderRight + 2;
 
@@ -1110,7 +1117,7 @@ int SetUp(int tit)
 		for(a = 0; a < 2; a++)
 		{
 			scrdata_dirwin_ypos[a] = scrdata_dispwin_ypos + b;
-			IExec->CopyMem((char *)main_rp, (char *)&dir_rp[a], sizeof(struct RastPort));
+			IExec->CopyMem((STR)main_rp, (STR)&dir_rp[a], sizeof(struct RastPort));
 			IGraphics->SetFont(&dir_rp[a], scr_font[FONT_DIRS]);
 			IGraphics->SetDrMd(&dir_rp[a], JAM2);
 
@@ -1431,7 +1438,7 @@ void load_palette(struct Screen *screen, U32 *palette)
 		numcols = 32;
 	}
 
-	IExec->CopyMem((char *)palette, (char *)&backup_palette[1], numcols * 3 * sizeof(U32));
+	IExec->CopyMem((STR)palette, (STR)&backup_palette[1], numcols * 3 * sizeof(U32));
 	backup_palette[0] = numcols << 16;
 	backup_palette[(numcols * 3) + 1] = 0;
 
@@ -1506,7 +1513,7 @@ int get_data_file(STR buf, STR suff, int fb)
 	return (1);
 }
 
-void get_config_file(STR buf, STR suff, int bufsize)
+void get_config_file(STR buf, STR suff, S32 bufsize)
 {
 	char temp[256];
 

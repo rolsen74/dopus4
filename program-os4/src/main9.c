@@ -127,7 +127,7 @@ void SetDrawModes(struct RastPort *r, U8 fg, U8 bg, U8 mode)
 	IGraphics->SetABPenDrMd(r, screen_pens[fg].pen, screen_pens[bg].pen, mode);
 }
 
-void do3dbox(struct RastPort *r, int x, int y, int w, int h)
+void do3dbox(struct RastPort *r, S32 x, S32 y, int w, int h)
 {
 	IDOpus->Do3DBox(r, x, y, w, h, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen);
 }

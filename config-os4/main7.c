@@ -179,21 +179,21 @@ int doload(int type, int def)
 		{
 		case CFG_MAINMENU:
 			IDOpus->FreeConfig(&cstuff);
-			IExec->CopyMem((char *)newcstuff, (char *)&cstuff, sizeof(struct ConfigStuff));
+			IExec->CopyMem((STR)newcstuff, (STR)&cstuff, sizeof(struct ConfigStuff));
 			cstuff.config = config;
-			IExec->CopyMem((char *)newcstuff->config, (char *)config, sizeof(struct Config));
+			IExec->CopyMem((STR)newcstuff->config, (STR)config, sizeof(struct Config));
 			strlcpy(configname, loadnamebuf, sizeof(configname));
 			freecon = 1;
 			break;
 		case CFG_OPERATION:
-			IExec->CopyMem((char *)&newcstuff->config->copyflags, (char *)&config->copyflags, (offsetof(struct Config, dynamicflags) - offsetof(struct Config, copyflags)) + 1);
+			IExec->CopyMem((STR)&newcstuff->config->copyflags, (STR)&config->copyflags, (offsetof(struct Config, dynamicflags) - offsetof(struct Config, copyflags)) + 1);
 			config->dateformat = newcstuff->config->dateformat;
 			config->formatflags = newcstuff->config->formatflags;
 			for(a = 0; a < 2; a++)
 			{
 				config->sortmethod[a] = newcstuff->config->sortmethod[a];
 				config->separatemethod[a] = newcstuff->config->separatemethod[a];
-				IExec->CopyMem((char *)newcstuff->config->displaypos[a], (char *)config->displaypos[a], 16);
+				IExec->CopyMem((STR)newcstuff->config->displaypos[a], (STR)config->displaypos[a], 16);
 				IExec->CopyMem((UWORD *) newcstuff->config->displaylength[a], (UWORD *) config->displaylength[a], 32);
 			}
 			freecon = 3;
@@ -207,7 +207,7 @@ int doload(int type, int def)
 			bank2 = newcstuff->firstbank;
 			while(bank2)
 			{
-				if((nbank = (struct dopusgadgetbanks *)getcopy((char *)bank2, sizeof(struct dopusgadgetbanks), NULL)))
+				if((nbank = (struct dopusgadgetbanks *)getcopy((STR)bank2, sizeof(struct dopusgadgetbanks), NULL)))
 				{
 					nbank->next = NULL;
 					if(bank)
@@ -255,7 +255,7 @@ int doload(int type, int def)
 						break;
 					for(c = m1; c < m2; c++)
 						freenewfunction(&config->menu[c]);
-					IExec->CopyMem((char *)&newcstuff->config->menu[b * 20], (char *)&config->menu[m1], sizeof(struct dopusfunction) * 20);
+					IExec->CopyMem((STR)&newcstuff->config->menu[b * 20], (STR)&config->menu[m1], sizeof(struct dopusfunction) * 20);
 					for(c = m1; c < m2; c++)
 					{
 						config->menu[c].name = getcopy(config->menu[c].name, -1, NULL);
@@ -271,7 +271,7 @@ int doload(int type, int def)
 		case CFG_DRIVE:
 			for(a = 0; a < DRIVECOUNT; a++)
 				freestring(config->drive[a].function);
-			IExec->CopyMem((char *)newcstuff->config->drive, (char *)config->drive, sizeof(struct dopusfunction) * DRIVECOUNT);
+			IExec->CopyMem((STR)newcstuff->config->drive, (STR)config->drive, sizeof(struct dopusfunction) * DRIVECOUNT);
 			for(a = 0; a < DRIVECOUNT; a++)
 				config->drive[a].function = getcopy(newcstuff->config->drive[a].function, -1, NULL);
 			freecon = 3;
@@ -304,7 +304,7 @@ int doload(int type, int def)
 			{
 				if(typearray[b])
 				{
-					if((ntype = (struct dopusfiletype *)getcopy((char *)ftype, sizeof(struct dopusfiletype), &typekey)))
+					if((ntype = (struct dopusfiletype *)getcopy((STR)ftype, sizeof(struct dopusfiletype), &typekey)))
 					{
 						ntype->next = NULL;
 						ntype->recognition = getcopy(ftype->recognition, -1, &typekey);
@@ -350,7 +350,7 @@ int doload(int type, int def)
 			{
 				if(typearray[b])
 				{
-					if((nhotkey = (struct dopushotkey *)getcopy((char *)fhotkey, sizeof(struct dopushotkey), NULL)))
+					if((nhotkey = (struct dopushotkey *)getcopy((STR)fhotkey, sizeof(struct dopushotkey), NULL)))
 					{
 						nhotkey->next = NULL;
 						nhotkey->func.function = getcopy(fhotkey->func.function, -1, NULL);
@@ -378,15 +378,15 @@ int doload(int type, int def)
 			config->stringselfgcol = newcstuff->config->stringselfgcol;
 			config->stringselbgcol = newcstuff->config->stringselbgcol;
 			config->generalscreenflags = newcstuff->config->generalscreenflags;
-			IExec->CopyMem((char *)newcstuff->config->scrollborders, (char *)config->scrollborders, sizeof(struct Rectangle) * 2);
-			IExec->CopyMem((char *)newcstuff->config->new_palette, (char *)config->new_palette, sizeof(ULONG) * 48);
+			IExec->CopyMem((STR)newcstuff->config->scrollborders, (STR)config->scrollborders, sizeof(struct Rectangle) * 2);
+			IExec->CopyMem((STR)newcstuff->config->new_palette, (STR)config->new_palette, sizeof(ULONG) * 48);
 			strlcpy(config->pubscreen_name, newcstuff->config->pubscreen_name, sizeof(config->pubscreen_name));
 			config->slider_pos = newcstuff->config->slider_pos;
 			freecon = 3;
 			break;
 		case CFG_SYSTEM:
-			IExec->CopyMem((char *)newcstuff->config->outputcmd, (char *)config->outputcmd, offsetof(struct Config, gadgetrows) - offsetof(struct Config, outputcmd));
-			IExec->CopyMem((char *)newcstuff->config->startupscript, (char *)config->startupscript, offsetof(struct Config, pad8) - offsetof(struct Config, startupscript));
+			IExec->CopyMem((STR)newcstuff->config->outputcmd, (STR)config->outputcmd, offsetof(struct Config, gadgetrows) - offsetof(struct Config, outputcmd));
+			IExec->CopyMem((STR)newcstuff->config->startupscript, (STR)config->startupscript, offsetof(struct Config, pad8) - offsetof(struct Config, startupscript));
 			strlcpy(config->uniconscript, newcstuff->config->uniconscript, sizeof(config->uniconscript));
 			config->addiconflags = newcstuff->config->addiconflags;
 			strlcpy(config->shellstartup, newcstuff->config->shellstartup, sizeof(config->shellstartup));
@@ -420,13 +420,13 @@ void copyconfigonly(struct Config *config1, struct Config *config2)
 	struct DOpusRemember *key;
 
 	key = NULL;
-	menubackup = (struct newdopusfunction *)getcopy((char *)config2->menu, sizeof(struct dopusfunction) * MENUCOUNT, &key);
-	drivebackup = (struct dopusfunction *)getcopy((char *)config2->drive, sizeof(struct dopusfunction) * DRIVECOUNT, &key);
-	IExec->CopyMem((char *)config1, (char *)config2, sizeof(struct Config));
+	menubackup = (struct newdopusfunction *)getcopy((STR)config2->menu, sizeof(struct dopusfunction) * MENUCOUNT, &key);
+	drivebackup = (struct dopusfunction *)getcopy((STR)config2->drive, sizeof(struct dopusfunction) * DRIVECOUNT, &key);
+	IExec->CopyMem((STR)config1, (STR)config2, sizeof(struct Config));
 	if(menubackup)
-		IExec->CopyMem((char *)menubackup, (char *)config2->menu, sizeof(struct newdopusfunction) * MENUCOUNT);
+		IExec->CopyMem((STR)menubackup, (STR)config2->menu, sizeof(struct newdopusfunction) * MENUCOUNT);
 	if(drivebackup)
-		IExec->CopyMem((char *)drivebackup, (char *)config2->drive, sizeof(struct dopusfunction) * DRIVECOUNT);
+		IExec->CopyMem((STR)drivebackup, (STR)config2->drive, sizeof(struct dopusfunction) * DRIVECOUNT);
 	IDOpus->LFreeRemember(&key);
 }
 

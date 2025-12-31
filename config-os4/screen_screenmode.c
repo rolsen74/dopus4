@@ -272,7 +272,7 @@ void sortscreenmodes(int count, int off)
 				mode2 = getscreenmode(j + gap + off);
 				if(!mode1 || !mode2 || strncasecmp(mode1->name, mode2->name, sizeof(mode1->name)) <= 0)
 					break;
-				SwapMem((char *)mode1->name, (char *)mode2->name, sizeof(struct ScreenMode) - 4);
+				SwapMem((STR)mode1->name, (STR)mode2->name, sizeof(struct ScreenMode) - 4);
 			}
 }
 

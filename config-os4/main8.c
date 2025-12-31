@@ -127,7 +127,7 @@ int dohotkeysconfig()
 					      editnewhotkey:
 						if(doedithotkey(&hotkey))
 						{
-							if((newhot = (struct dopushotkey *)getcopy((char *)&hotkey, sizeof(struct dopushotkey), NULL)))
+							if((newhot = (struct dopushotkey *)getcopy((STR)&hotkey, sizeof(struct dopushotkey), NULL)))
 							{
 								newhot->func.function = getcopy(hotkey.func.function, -1, NULL);
 								hot = firsthotkey;
@@ -199,7 +199,7 @@ int dohotkeysconfig()
 							makehotkeylist();
 							break;
 						case HOTKEYS_DUPLICATE:
-							IExec->CopyMem((char *)hot, (char *)&hotkey, sizeof(struct dopushotkey));
+							IExec->CopyMem((STR)hot, (STR)&hotkey, sizeof(struct dopushotkey));
 							hotkey.func.function = getcopy(hot->func.function, -1, NULL);
 							mode = -1;
 							goto editnewhotkey;
@@ -207,7 +207,7 @@ int dohotkeysconfig()
 							if(swapfirst)
 							{
 								if(swapfirst != hot)
-									SwapMem((char *)&swapfirst->code, (char *)&hot->code, sizeof(struct dopushotkey) - sizeof(struct dopushotkey *));
+									SwapMem((STR)&swapfirst->code, (STR)&hot->code, sizeof(struct dopushotkey) - sizeof(struct dopushotkey *));
 								view->itemselected = -1;
 								makehotkeylist();
 								dogadgetinfo(cfg_string[STR_SELECT_HOTKEY_TO_SWAP]);
@@ -354,12 +354,12 @@ void doradiobuttons()
 	buttononimage = IDOpus->GetButtonImage(15, 9, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen, screen_pens[3].pen, screen_pens[0].pen, &buttonkey);
 
 	if((checkoffimage = IDOpus->GetCheckImage(screen_pens[1].pen, screen_pens[0].pen, 0, &buttonkey)))
-		IExec->CopyMem((char *)checkoffimage, (char *)&copy_checkoffimage, sizeof(struct Image));
+		IExec->CopyMem((STR)checkoffimage, (STR)&copy_checkoffimage, sizeof(struct Image));
 	else
 		copy_checkoffimage.ImageData = NULL;
 
 	if((checkonimage = IDOpus->GetCheckImage(screen_pens[1].pen, screen_pens[0].pen, 1, &buttonkey)))
-		IExec->CopyMem((char *)checkonimage, (char *)&copy_checkonimage, sizeof(struct Image));
+		IExec->CopyMem((STR)checkonimage, (STR)&copy_checkonimage, sizeof(struct Image));
 	else
 		copy_checkonimage.ImageData = NULL;
 

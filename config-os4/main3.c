@@ -371,7 +371,7 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 						IDOpus->RemoveListView(editlists, 3);
 						IIntuition->ClearMenuStrip(Window);
 						IDOpus->FSSetMenuStrip(Window, &projectmenu);
-						makehelpname((char *)-1);
+						makehelpname((STR)-1);
 						rem_appobject(1);
 						help_ok = 1;
 						return ((gadgetid == EDIT_OKAY));
@@ -390,11 +390,11 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 						{
 							if(editclass(&fclass, -1))
 							{
-								ftype->recognition = getcopy((char *)fclass.recognition, -1, &typekey);
+								ftype->recognition = getcopy((STR)fclass.recognition, -1, &typekey);
 								strlcpy(ftype->type, fclass.type, sizeof(ftype->type));
 								strlcpy(ftype->typeid, fclass.typeid, sizeof(ftype->typeid));
 							}
-							freestring((char *)fclass.recognition);
+							freestring((STR)fclass.recognition);
 						}
 						cleanconfigscreen();
 						filetypetitle(ftype);
@@ -482,7 +482,7 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 									makedispfunc(funclist[a], functype[a], displist[a]);
 								}
 								++editlists[0].count;
-								funclist[selitem] = getcopy((char *)" ", 2, NULL);
+								funclist[selitem] = getcopy((STR)" ", 2, NULL);
 								makedispfunc(funclist[selitem], (type == CFG_HOTKEYS) ? 1 : 0, displist[selitem]);
 							}
 							else
@@ -546,7 +546,7 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 					if(editfuncgadgets[4].Flags & GFLG_SELECTED)
 					{
 						a = view->itemselected;
-						SwapMem((char *)displist[selitem], (char *)displist[a], 60);
+						SwapMem((STR)displist[selitem], (STR)displist[a], 60);
 						ptr = funclist[selitem];
 						funclist[selitem] = funclist[a];
 						funclist[a] = ptr;

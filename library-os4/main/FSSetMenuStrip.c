@@ -126,7 +126,7 @@ int _DOpus_FSSetMenuStrip(struct DOpusIFace *Self, struct Window *window, struct
 
 					if(first == 0)
 					{
-						if (strncmp((char *)text->IText, "   ", 3) == 0)
+						if (strncmp((STR)text->IText, "   ", 3) == 0)
 							text->IText = &text->IText[3];
 						if(item->Flags & CHECKIT)
 							text->LeftEdge = checkwidth;
@@ -152,7 +152,7 @@ int _DOpus_FSSetMenuStrip(struct DOpusIFace *Self, struct Window *window, struct
 					++first;
 				}
 				if(item->Flags & COMMSEQ)
-					mwidth += comwidth + IGraphics->TextLength(&window->WScreen->RastPort, (char *)&item->Command, 1);
+					mwidth += comwidth + IGraphics->TextLength(&window->WScreen->RastPort, (STR)&item->Command, 1);
 				if(mwidth > iwidth)
 					iwidth = mwidth;
 

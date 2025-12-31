@@ -55,7 +55,7 @@ int start_external(struct dopus_func_start *func)
 		func->startup.wbstartup.sm_ArgList[arg].wa_Name = func->args[arg];
 
 	strlcpy(path, func->segname, sizeof(path));
-	if((ptr = (char *)IDOS->FilePart(path)))
+	if((ptr = (STR)IDOS->FilePart(path)))
 		*ptr = 0;
 
 	if(!(func->startup.wbstartup.sm_ArgList[0].wa_Lock = IDOS->Lock(path, ACCESS_READ)))
@@ -383,7 +383,7 @@ void dopus_print(int rexx, struct DOpusArgsList *arglist, int printdir, char *po
 
 	for(a = argcount; a < 16; a++)
 	{
-		args[a] = (char *)"";
+		args[a] = (STR)"";
 	}
 
 	print_func.argcount = argcount;
@@ -428,7 +428,7 @@ void dopus_print(int rexx, struct DOpusArgsList *arglist, int printdir, char *po
 				switch (dmsg->command)
 				{
 				case DOPUSMSG_GETVIS:
-					IExec->CopyMem((char *)&vdata->view_vis_info, (char *)dmsg->data, sizeof(struct VisInfo));
+					IExec->CopyMem((STR)&vdata->view_vis_info, (STR)dmsg->data, sizeof(struct VisInfo));
 					break;
 				case DOPUSMSG_GETNEXTFILE:
 					arg = (struct DOpusArgsList *)dmsg->data;

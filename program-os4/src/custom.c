@@ -75,10 +75,10 @@ void dofunctionstring(char *func, char *name, char *title, struct dopusfuncpar *
 	if(func_external_file[0])
 	{
 		noloop = 1;
-		if((ptr = (char *)IDOS->FilePart(func_external_file)))
+		if((ptr = (STR)IDOS->FilePart(func_external_file)))
 			strlcpy(func_single_file, ptr, sizeof(func_single_file));
 		strlcpy(funcdata->source_path, func_external_file, sizeof(funcdata->source_path));
-		if((ptr = (char *)IDOS->FilePart(funcdata->source_path)))
+		if((ptr = (STR)IDOS->FilePart(funcdata->source_path)))
 			*ptr = 0;
 		norm = 0;
 		if(!status_iconified)
@@ -278,7 +278,7 @@ int handlefunctionss(char *funcbuf, char *name, char *title, struct dopusfuncpar
 		else
 		{
 			if(pars)
-				IExec->CopyMem((char *)pars, (char *)&par, sizeof(struct dopusfuncpar));
+				IExec->CopyMem((STR)pars, (STR)&par, sizeof(struct dopusfuncpar));
 			else
 				defaultpar(&par);
 			switch (funcbuf[0])
@@ -1036,7 +1036,7 @@ int buildcustfunc(STR function, int line_len, char *buffer, int *moretodo, int s
 			if(!function[(pos + 1)])
 				funcdata->file_request.title = globstring[STR_FILE_REQUEST];
 			else
-				funcdata->file_request.title = (char *)function + pos + 1;
+				funcdata->file_request.title = (STR)function + pos + 1;
 			buf3[0] = 0;
 			if(buftitpos > -1)
 				build_default_string(&function[buftitpos], buf3, funcdata->last_file, funcdata->source_path, funcdata->dest_path, sizeof(buf3));
@@ -1047,7 +1047,7 @@ int buildcustfunc(STR function, int line_len, char *buffer, int *moretodo, int s
 			filebuf[0] = 0;
 			if(!(h & DFRF_DIRREQ))
 			{
-				ptr = (char *)IDOS->FilePart(buf3);
+				ptr = (STR)IDOS->FilePart(buf3);
 				if(ptr > buf3)
 				{
 					if(ptr[(strlen(ptr) - 1)] != '/')
@@ -1129,7 +1129,7 @@ int addfilename(char *buf, char *part1, char *part2, int quote)
 	return (c);
 }
 
-void parserunline(STR buf, STR buf1, int buf1size)
+void parserunline(STR buf, STR buf1, S32 buf1size)
 {
 	int a, b, c, d;
 
@@ -1330,7 +1330,7 @@ struct Directory *reload_file(int win, char *name)
 	}
 	else
 	{
-		if((cust = findfile(dopus_curwin[win], (char *)IDOS->FilePart(name), NULL)))
+		if((cust = findfile(dopus_curwin[win], (STR)IDOS->FilePart(name), NULL)))
 			removefile(cust, dopus_curwin[win], win, FALSE);
 	}
 
@@ -1672,7 +1672,7 @@ int closescriptfile(struct dopusfuncpar *par, int run, struct function_data *fun
 	return (run);
 }
 
-int getdummyfile(struct Directory *fbuf,  STR dirbuf, int dirbufsize)
+int getdummyfile(struct Directory *fbuf,  STR dirbuf, S32 dirbufsize)
 {
 	struct FileRequester *aslfreq;
 	char file[FILEBUF_SIZE], buf[2048];
@@ -1750,7 +1750,7 @@ int filloutdummy(char *name, struct Directory *fbuf)
 	return 0;
 }
 
-void do_title_string(char *string, char *buf, int ml, char *name, int bufsize)
+void do_title_string(char *string, char *buf, int ml, char *name, S32 bufsize)
 {
 	int a, b, c;
 
@@ -1781,7 +1781,7 @@ void do_title_string(char *string, char *buf, int ml, char *name, int bufsize)
 	buf[c] = 0;
 }
 
-void addreqfilename(char *buf, int win, int bufsize)
+void addreqfilename(char *buf, int win, S32 bufsize)
 {
 	struct Directory *dir;
 
@@ -1846,7 +1846,7 @@ int check_dest_path(struct function_data *funcdata)
 	return (1);
 }
 
-S32 getdummypath(STR dir, int title, int dirsize)
+S32 getdummypath(STR dir, int title, S32 dirsize)
 {
 	struct FileRequester *asldreq;
 	S32 ret = FALSE;
@@ -1875,7 +1875,7 @@ S32 getdummypath(STR dir, int title, int dirsize)
 	return ret;
 }
 
-void build_default_string(char *string, char *buffer, char *filename, char *sourcepath, char *destpath, int bufsize)
+void build_default_string(char *string, char *buffer, char *filename, char *sourcepath, char *destpath, S32 bufsize)
 {
 	int len, a, pos, flag;
 	int buflen = bufsize - 1;
@@ -1894,7 +1894,7 @@ void build_default_string(char *string, char *buffer, char *filename, char *sour
 				strlcpy(&buffer[pos], filename, buflen - pos);
 				break;
 			case 'o':
-				if((ptr = (char *)IDOS->FilePart(filename)))
+				if((ptr = (STR)IDOS->FilePart(filename)))
 					strlcpy(&buffer[pos], ptr, buflen - pos);
 				break;
 			case 's':

@@ -30,7 +30,7 @@
 
 #include "DOpus4.h"
 
-void seedate(struct DateStamp *ds, char *date, int pad, int datesize)
+void seedate(struct DateStamp *ds, char *date, int pad UNUSED, S32 datesize)
 {
 	char timebuf[16], datebuf[16];
 	struct DateTime dt;
@@ -113,7 +113,7 @@ void seename(int win)
 	displayname(win, 0);
 }
 
-void displayname(int win, int clear)
+void displayname(int win, S32 clear)
 {
 	S64 free, tot;
 	int b, x = 0, nn = 0, len, len2, len3, x1, cx1, cx2;
@@ -156,7 +156,7 @@ void displayname(int win, int clear)
 				getsizestring(buf, free, sizeof(buf));
 				if(dopus_curwin[win]->flags & DWF_READONLY)
 				{
-					char buf1[30];
+					char buf1[32];
 
 					snprintf(buf1, sizeof(buf1), "(%s)", buf);
 					strlcpy(buf, buf1, sizeof(buf));
@@ -317,7 +317,7 @@ int getroot(char *name, struct DateStamp *ds)
 	if (dl->dl_Name)
 		a = IDOS->CopyStringBSTRToC(dl->dl_Name, name, FILEBUF_SIZE);
 	if(ds)
-		IExec->CopyMem((char *)&dl->dl_VolumeDate, (char *)ds, sizeof(struct DateStamp));
+		IExec->CopyMem((STR)&dl->dl_VolumeDate, (STR)ds, sizeof(struct DateStamp));
 	IDOS->Info(lock1, info);
 	a = info->id_DiskState;
 	IDOS->UnLock(lock1);

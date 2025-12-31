@@ -35,9 +35,6 @@
 #ifndef INC_EXTERN_H
 #define INC_EXTERN_H
 
-extern STR modifynames[];
-extern STR config_replyport_basename;
-extern STR str_protbits;
 extern PLANEPTR drag_bob_buffer;				/* BOB buffer */
 extern PLANEPTR drag_bob_savebuffer;			/* BOB background save buffer */
 extern struct RecursiveDirectory *first_recurse;	/* First recursive directory pointer */
@@ -83,6 +80,7 @@ extern struct IOStdReq *input_req;				/* Input IO Request block */
 extern struct TextFont *scr_font[NUMFONTS];		/* Fonts used in screen display */
 extern struct RastPort *main_rp;				/* Main window RastPort */
 extern struct MenuItem *menu_menuitem;			/* Custom menu items */
+extern struct DrawInfo *DRI;
 extern struct RastPort drag_bob_rastport;		/* Rastport used to render BOB */
 extern struct GelsInfo drag_gelsinfo;			/* GelsInfo structure for BOB */
 extern struct PropInfo vert_propinfo[2];		/* Vertical slider PropInfo */
@@ -93,7 +91,6 @@ extern struct TextAttr main_screen_attr;		/* Main screen font */
 extern struct TextAttr screen_attr;				/* General screen font */
 extern struct TextAttr menu_attr;				/* Menu font */
 extern struct RastPort dir_rp[2];				/* Directory window RastPorts */
-extern struct DrawInfo *DRI;
 extern struct recpath *rec_firstpath;			/* Directory path list pointer */
 extern struct MsgPort *hotkeymsg_port;			/* Messages to the hotkey task */
 extern struct MsgPort *clockmsg_port;			/* Messages to the clock task */
@@ -108,7 +105,6 @@ extern struct VSprite drag_dummy_sprite2;		/* Dummy sprite 2 for GELs list */
 extern struct VSprite drag_sprite;				/* VSprite used for dragging */
 extern struct TagItem mainscreen_tags[];		/* Tags for the main screen */
 extern struct TagItem mainwindow_tags[];		/* Tags for the main window */
-extern struct BitMap drag_bob_bitmap;			/* Bitmap used to render BOB */
 extern struct Border *gadget_sel_border;		/* Borders for main gadgets */
 extern struct Border *gadget_unsel_border;
 extern struct Border *gadget_dog_sel_border;	/* Main gadgets with dog-ears */
@@ -136,6 +132,7 @@ extern struct Gadget vert_propgad[2];			/* Vertical slider gadgets */
 extern struct Gadget drive_propgad;				/* Drive banks slider gadget */
 extern struct Gadget gadget_propgad;			/* Gadget banks slider gadget */
 extern struct Gadget size_gadgets[];
+extern struct BitMap drag_bob_bitmap;			/* Bitmap used to render BOB */
 extern struct Image *iconifyimage;				/* Iconify Image for main window */
 extern struct Image appicon_image;
 extern struct Image horiz_propimage[2];			/* Horizontal slider Image */
@@ -183,6 +180,9 @@ extern BPTR configopus_segment;					/* Segment pointer for ConfigOpus */
 extern BPTR ramdisk_lock;						/* Lock on RAM: */
 extern BPTR old_pr_cis;							/* Old pr_CIS pointer */
 extern BPTR old_pr_cos;							/* Old pr_COS pointer */
+extern STR config_replyport_basename;
+extern STR str_protbits;
+extern STR modifynames[];
 extern S32 scrdata_old_offset_store;			/* Stored offset in directory window */
 extern S32 nil_file_handle;						/* Handle on the NIL: device */
 extern S32 rexx_result_code;					/* Return code for ARexx functions */

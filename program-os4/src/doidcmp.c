@@ -170,7 +170,7 @@ void doidcmp(void)
 									makeactive(b, 0);
 									IDOS->NameFromLock(apmsg->am_ArgList[a].wa_Lock, func_external_file, 256);
 									IDOS->AddPart(func_external_file, apmsg->am_ArgList[a].wa_Name, 256);
-									dofunctionstring((char *)"*copy", NULL, NULL, NULL);
+									dofunctionstring((STR)"*copy", NULL, NULL, NULL);
 									makeactive(c, 0);
 								}
 							}
@@ -562,7 +562,7 @@ void doidcmp(void)
 				case SCRGAD_TINYFILTER:
 					if(status_flags & STATUS_HELP)
 					{
-						dohelp(NULL, (char *)"*Filter", 0, 0, NULL);
+						dohelp(NULL, (STR)"*Filter", 0, 0, NULL);
 						screen_gadgets[SCRGAD_TINYFILTER].Flags ^= GFLG_SELECTED;
 						dolittlegads(&screen_gadgets[SCRGAD_TINYFILTER], &globstring[STR_TINY_BUTTONS][6], 1);
 					}
@@ -843,7 +843,7 @@ void doidcmp(void)
 				default:
 					if(code < 0x40 && !(qual & IEQUALIFIER_CONTROL) && !(qual & (IEQUALIFIER_RCOMMAND | IEQUALIFIER_LCOMMAND))) // a digit or char
 					{
-						IDOpus->RawkeyToStr(code, qual, NULL, (char *)buf, 0);
+						IDOpus->RawkeyToStr(code, qual, NULL, (STR)buf, 0);
 						ch = buf[0];
 						if(isprint(ch))
 						{
@@ -1272,7 +1272,7 @@ void flushidcmp(void)
 		IExec->ReplyMsg((struct Message *)IMsg);
 }
 
-int isinwindow(int x, int y)
+int isinwindow(int x, S32 y)
 {
 	int win;
 

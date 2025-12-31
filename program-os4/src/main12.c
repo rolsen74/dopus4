@@ -68,7 +68,7 @@ void dodiskinfo(STR path)
 }
 
 
-void getsizestring(char *buf, U64 a, int bufsize)
+void getsizestring(char *buf, U64 a, S32 bufsize)
 {
 	a /= 1024;
 	if(a > 1073741824)
@@ -82,14 +82,15 @@ void getsizestring(char *buf, U64 a, int bufsize)
 }
 
 
-PTR  doAllocVec(U32 byteSize, U32 attributes)
+PTR doAllocVec( U32 byteSize, U32 attributes UNUSED )
 {
 	PTR memory;
 
 	memory = IExec->AllocVecTags(byteSize,
-	                             AVT_Type, MEMF_SHARED,
-	                             AVT_ClearWithValue, 0,
-	                             TAG_END);
+		AVT_Type, MEMF_SHARED,
+		AVT_ClearWithValue, 0,
+		TAG_END
+	);
 
 	return(memory);
 }

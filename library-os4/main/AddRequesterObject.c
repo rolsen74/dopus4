@@ -394,8 +394,8 @@ APTR _DOpus_AddRequesterObject(struct DOpusIFace *Self, struct RequesterBase *re
 				string = &((Object_ListView *) object->ro_data)->ol_listview.title;
 				break;
 			}
-			if(string && (*string = Self->LAllocRemember(&reqbase->rb_memory, strlen((char *)data) + 1, 0)))
-				strlcpy(*string, (char *)data, strlen((char *)data) + 1);
+			if(string && (*string = Self->LAllocRemember(&reqbase->rb_memory, strlen((STR)data) + 1, 0)))
+				strlcpy(*string, (STR)data, strlen((STR)data) + 1);
 			break;
 
 			/* Text positioning */

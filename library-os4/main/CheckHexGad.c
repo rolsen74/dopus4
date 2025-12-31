@@ -66,7 +66,7 @@ int _DOpus_CheckHexGad(struct DOpusIFace *Self, struct Gadget *gad, struct Windo
 	uint32 b;
 
 	sinfo = (struct StringInfo *)gad->SpecialInfo;
-	IDOS->HexToLong((char *)sinfo->Buffer, &b);
+	IDOS->HexToLong((STR)sinfo->Buffer, &b);
 	if(sinfo->Buffer[0] == 0)
 	{
 		a = 0;
@@ -79,8 +79,8 @@ int _DOpus_CheckHexGad(struct DOpusIFace *Self, struct Gadget *gad, struct Windo
 		else if(a > max)
 			a = max;
 	}
-//	LSprintf((char *)sinfo->Buffer, "%lx", a);
-	snprintf((char *)sinfo->Buffer, sinfo->MaxChars, "%x", a);
+//	LSprintf((STR)sinfo->Buffer, "%lx", a);
+	snprintf((STR)sinfo->Buffer, sinfo->MaxChars, "%x", a);
 	if(a != b)
 	{
 		if(win)

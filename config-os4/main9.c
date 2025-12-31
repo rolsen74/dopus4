@@ -60,7 +60,7 @@ void makehelpname(STRPTR path)
 {
 	int a, b;
 
-	if(path == (char *)-1)
+	if(path == (STR)-1)
 	{
 		b = strlen(currenthelpname) - 2;
 		for(a = b; a >= 0; a--)
@@ -201,7 +201,7 @@ void load_clips()
 
 	for(;;)
 	{
-		if((IDOS->Read(file, (char *)&clip, sizeof(struct Clip))) < sizeof(struct Clip))
+		if((IDOS->Read(file, (STR)&clip, sizeof(struct Clip))) < sizeof(struct Clip))
 			break;
 		if(clip.func.function && (funcbuf = IDOpus->LAllocRemember(&clipkey, (int)clip.func.function, 0)))
 		{
@@ -213,7 +213,7 @@ void load_clips()
 		clip.func.function = funcbuf;
 		if((newclip = IDOpus->LAllocRemember(&clipkey, sizeof(struct Clip), 0)))
 		{
-			IExec->CopyMem((char *)&clip, (char *)newclip, sizeof(struct Clip));
+			IExec->CopyMem((STR)&clip, (STR)newclip, sizeof(struct Clip));
 			if(curclip)
 				curclip->next = newclip;
 			else
@@ -239,10 +239,10 @@ void save_clips()
 	while(clip)
 	{
 		if((function = clip->func.function))
-			clip->func.function = (char *)strlen(function) + 1;
-		if((IDOS->Write(file, (char *)clip, sizeof(struct Clip))) < sizeof(struct Clip))
+			clip->func.function = (STR)strlen(function) + 1;
+		if((IDOS->Write(file, (STR)clip, sizeof(struct Clip))) < sizeof(struct Clip))
 			break;
-		if(function && ((IDOS->Write(file, (char *)function, (int)clip->func.function)) < (int)clip->func.function))
+		if(function && ((IDOS->Write(file, (STR)function, (int)clip->func.function)) < (int)clip->func.function))
 			break;
 		clip = clip->next;
 	}
@@ -344,8 +344,8 @@ void init_strings()
 
 	for(a = 0; a < 8; a++)
 		mainmenugads[a] = cfg_string[STR_MAINMENU_GADGETS + a];
-	mainmenugads[8] = (char *)"";
-	mainmenugads[9] = (char *)"";
+	mainmenugads[8] = (STR)"";
+	mainmenugads[9] = (STR)"";
 	mainmenugads[10] = cfg_string[STR_MENU_SAVE];
 	mainmenugads[11] = cfg_string[STR_USE];
 	mainmenugads[12] = cfg_string[STR_CANCEL];
@@ -364,7 +364,7 @@ void init_strings()
 	for(a = 0; a < 7; a++)
 		operationgads[a + 1] = cfg_string[STR_OPERATION_DATEFORMAT + a];
 	for(a = 8; a < 11; a++)
-		operationgads[a] = (char *)"";
+		operationgads[a] = (STR)"";
 	operationgads[11] = cfg_string[STR_OKAY];
 	operationgads[12] = cfg_string[STR_CANCEL];
 	operationgads[13] = NULL;
@@ -374,8 +374,8 @@ void init_strings()
 	systemgads[3] = cfg_string[STR_HOTKEY];
 	for(a = 3; a < 8; a++)
 		systemgads[a + 1] = cfg_string[STR_SYSTEM_AMIGADOS + a];
-	systemgads[9] = (char *)"";
-	systemgads[10] = (char *)"";
+	systemgads[9] = (STR)"";
+	systemgads[10] = (STR)"";
 	systemgads[11] = cfg_string[STR_OKAY];
 	systemgads[12] = cfg_string[STR_CANCEL];
 	systemgads[13] = NULL;
@@ -394,7 +394,7 @@ void init_strings()
 
 	editfuncgads[0] = cfg_string[STR_OKAY];
 	for(a = 1; a < 4; a++)
-		editfuncgads[a] = (char *)"";
+		editfuncgads[a] = (STR)"";
 	editfuncgads[4] = cfg_string[STR_CANCEL];
 	editfuncgads[5] = NULL;
 
@@ -404,8 +404,8 @@ void init_strings()
 	for(a = 5; a < 8; a++)
 		editfuncgads2[a + 1] = cfg_string[STR_EDIT_NAME + a];
 	for(a = 9; a < 12; a++)
-		editfuncgads2[a] = (char *)-1;
-	editfuncgads2[12] = (char *)"{}";
+		editfuncgads2[a] = (STR)-1;
+	editfuncgads2[12] = (STR)"{}";
 	editfuncgads2[13] = cfg_string[STR_EDIT_ACTION];
 	editfuncgads2[14] = cfg_string[STR_EDIT_CLASS];
 	editfuncgads2[15] = NULL;
@@ -416,8 +416,8 @@ void init_strings()
 	editclassgads[3] = cfg_string[STR_EDIT_DUPLICATE];
 	editclassgads[4] = cfg_string[STR_EDIT_SWAP];
 	editclassgads[5] = cfg_string[STR_OPERATION_DELETE];
-	editclassgads[6] = (char *)-1;
-	editclassgads[7] = (char *)-1;
+	editclassgads[6] = (STR)-1;
+	editclassgads[7] = (STR)-1;
 	editclassgads[8] = cfg_string[STR_EDITCLASS_FILEVIEWER];
 	editclassgads[9] = NULL;
 
@@ -438,19 +438,19 @@ void init_strings()
 
 	drivegadgets2[0] = cfg_string[STR_EDIT_NAME];
 	drivegadgets2[1] = cfg_string[STR_EDIT_SAMPLE];
-	drivegadgets2[2] = (char *)"";
-	drivegadgets2[3] = (char *)"";
+	drivegadgets2[2] = (STR)"";
+	drivegadgets2[3] = (STR)"";
 	drivegadgets2[4] = NULL;
 
 	hotkeysgadgets[0] = cfg_string[STR_HOTKEYS_NEWHOTKEY];
-	hotkeysgadgets[1] = (char *)"";
+	hotkeysgadgets[1] = (STR)"";
 	hotkeysgadgets[2] = cfg_string[STR_OPERATION_DELETE];
-	hotkeysgadgets[3] = (char *)"";
+	hotkeysgadgets[3] = (STR)"";
 	hotkeysgadgets[4] = cfg_string[STR_EDIT_DUPLICATE];
 	hotkeysgadgets[5] = cfg_string[STR_OKAY];
-	hotkeysgadgets[6] = (char *)"";
+	hotkeysgadgets[6] = (STR)"";
 	hotkeysgadgets[7] = cfg_string[STR_EDIT_SWAP];
-	hotkeysgadgets[8] = (char *)"";
+	hotkeysgadgets[8] = (STR)"";
 	hotkeysgadgets[9] = cfg_string[STR_CANCEL];
 	hotkeysgadgets[10] = NULL;
 
@@ -462,13 +462,13 @@ void init_strings()
 	screengadgets[5] = cfg_string[STR_SCREEN_SCREENMODE];
 	screengadgets[6] = cfg_string[STR_SCREEN_SLIDERS];
 	for(a = 7; a < 11; a++)
-		screengadgets[a] = (char *)"";
+		screengadgets[a] = (STR)"";
 	screengadgets[11] = cfg_string[STR_OKAY];
 	screengadgets[12] = cfg_string[STR_CANCEL];
 	screengadgets[13] = NULL;
 
 	for(a = 0; a < 3; a++)
-		palettegadgets[a] = (char *)-1;
+		palettegadgets[a] = (STR)-1;
 	for(a = 0; a < 3; a++)
 		palettegadgets[a + 3] = cfg_string[STR_PALETTE_RED + a];
 	palettegadgets[6] = NULL;
@@ -487,7 +487,7 @@ void init_strings()
 	formatgadgets[1] = cfg_string[STR_SIZE_KMGMODE];
 	formatgadgets[2] = cfg_string[STR_LISTFORMAT_RESET];	//HUX was 1
 	formatgadgets[3] = cfg_string[STR_CLEAR];	//HUX was 2
-	formatgadgets[4] = (char *)-1;	//HUX was 3
+	formatgadgets[4] = (STR)-1;	//HUX was 3
 	formatgadgets[5] = cfg_string[STR_LISTFORMAT_REVERSE];	//HUX was 4
 	formatgadgets[6] = cfg_string[STR_FORMAT_NAME];	//HUX was 5
 	formatgadgets[7] = cfg_string[STR_FORMAT_COMMENT];	//HUX was 6
@@ -507,13 +507,13 @@ void init_strings()
 		arrowtypetxt[a] = cfg_string[STR_ARROWTYPE_UPDOWN + a];
 
 	filetypeactiongadgets[0] = cfg_string[STR_NEW];
-	filetypeactiongadgets[1] = (char *)"";
+	filetypeactiongadgets[1] = (STR)"";
 	filetypeactiongadgets[2] = cfg_string[STR_EDIT_SWAP];
-	filetypeactiongadgets[3] = (char *)"";
+	filetypeactiongadgets[3] = (STR)"";
 	filetypeactiongadgets[4] = cfg_string[STR_OPERATION_DELETE];
 	filetypeactiongadgets[5] = cfg_string[STR_OKAY];
 	for(a = 6; a < 9; a++)
-		filetypeactiongadgets[a] = (char *)"";
+		filetypeactiongadgets[a] = (STR)"";
 	filetypeactiongadgets[9] = cfg_string[STR_CANCEL];
 	filetypeactiongadgets[10] = NULL;
 
@@ -561,7 +561,7 @@ void init_strings()
 
 	for(a = 0; a < 5; a++)
 		functypestr[a] = cfg_string[STR_FUNCTION_COMMAND + a];
-	functypestr[5] = (char *)"----";
+	functypestr[5] = (STR)"----";
 
 	left_right_cycle[0] = cfg_string[STR_SYS_STARTUP_LEFT];
 	left_right_cycle[1] = cfg_string[STR_SYS_STARTUP_RIGHT];

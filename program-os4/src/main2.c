@@ -378,7 +378,7 @@ void checkdir(char *str, struct Gadget *gad)
 	}
 }
 
-void verticalscroll(int win, int dir)
+void verticalscroll(int win, S32 dir)
 {
 	if(win < 0 || dopus_curwin[win]->total <= scrdata_dispwin_lines)
 		return;
@@ -405,7 +405,7 @@ void verticalscroll(int win, int dir)
 	displaydir(win);
 }
 
-void horizontalscroll(int win, int dir)
+void horizontalscroll(int win, S32 dir)
 {
 	if(win < 0 || dopus_curwin[win]->total == 0 || dopus_curwin[win]->firstentry->type == ENTRY_DEVICE)
 		return;
@@ -503,7 +503,7 @@ void findfirstchar(int win, char c)
 
 void doinfodisplay(struct Directory *entry, int state)
 {
-	char buf[MAXDISPLAYLENGTH], pbuf[10], dbuf[30];
+	char buf[MAXDISPLAYLENGTH], pbuf[10], dbuf[32];
 
 	buf[0] = 0;
 	if(entry->selected == state)
@@ -517,7 +517,7 @@ void doinfodisplay(struct Directory *entry, int state)
 	dostatustext(buf);
 }
 
-void nodayseedate(struct DateStamp *ds, char *date, int datesize)
+void nodayseedate(struct DateStamp *ds, char *date, S32 datesize)
 {
 	char datebuf[16], timebuf[16];
 	struct DateTime dt;
@@ -718,7 +718,7 @@ void displaydir(int win)
 	dopus_curwin[win]->oldhoff = dopus_curwin[win]->hoffset;
 }
 
-void display_entry(struct Directory *entry, int win, int x, int y)
+void display_entry(struct Directory *entry, int win, S32 x, S32 y)
 {
 	char dispbuf[MAXDISPLAYLENGTH];
 	struct Region *oldreg = NULL, *newreg;
@@ -842,7 +842,7 @@ void drawentry(char *text, int win)
 	}
 }
 
-void entry_text(int win, struct Directory *entry, char *buf, int len, int x, int y)
+void entry_text(int win, struct Directory *entry, char *buf, int len UNUSED, S32 x, S32 y)
 {
 	struct RastPort *rp = &dir_rp[win];
 	int a, final = 0;
@@ -896,7 +896,7 @@ void entry_text(int win, struct Directory *entry, char *buf, int len, int x, int
 //#define DISPLAYSIZEFORMAT     "%qd"
 #define DISPLAYSIZEFORMAT     "%lld"
 
-void buildkmgstring(char *buf, U64 size, int kmgmode, int bufsize)
+void buildkmgstring(char *buf, U64 size, int kmgmode, S32 bufsize)
 {
 	if(kmgmode)
 	{
