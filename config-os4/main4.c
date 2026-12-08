@@ -31,22 +31,82 @@ the existing commercial status of Directory Opus 5.
 
 static struct dopusfunction *seldrive;
 
+static void copy_drive_entries(struct dopusfunction *destination, struct dopusfunction *source, int count)
+{
+	char *paths[6];
+	int entry;
+
+	for ( entry = 0; entry < count; entry++ )
+	{
+		paths[entry] = getcopy(source[entry].function, -1, NULL);
+
+		if ( ( source[entry].function ) && ( ! paths[entry] ) )
+		{
+			while ( entry > 0 )
+			{
+				freestring(paths[--entry]);
+			}
+
+			IIntuition->DisplayBeep(NULL);
+
+			return;
+		}
+	}
+
+	for ( entry = 0; entry < count; entry++ )
+	{
+		freestring(destination[entry].function);
+		destination[entry] = source[entry];
+		destination[entry].function = paths[entry];
+	}
+}
+
 int dodriveconfig()
 {
-	ULONG class;
-	USHORT code, gadgetid = DRIVE_CANCEL, qual;
-	struct ConfigUndo *undo;
-	struct DOpusRemember *gadkey;
 	struct dopusfunction *seconddrive;
-	struct Gadget *gad = NULL;
-	struct Border *unselborder, *selborder;
-	int a, b, x, y, mode = -1, editon = 0, dnum = -1, odnum;
-	char buf[256];
+	struct DOpusRemember *gadkey;
+	struct Border *unselborder;
+	struct Border *selborder;
+	struct ConfigUndo *undo;
+	struct Gadget *gad;
+
+	USHORT gadgetid;
 	unsigned char c;
+	char buf[256];
+	ULONG class;
+	USHORT code;
+	USHORT qual;
+	int editon;
+	char *path;
+	int odnum;
+	int mode;
+	int dnum;
+	int a;
+	int b;
+	int x;
+	int y;
+
+	gadgetid = DRIVE_CANCEL;
+	gad = NULL;
+	mode = -1;
+	editon = 0;
+	dnum = -1;
 
 	gadkey = NULL;
+
 	if(!(drivegads = (struct Gadget *)IDOpus->LAllocRemember(&gadkey, sizeof(struct Gadget) * USEDRIVECOUNT, MEMF_CLEAR)))
+	{
 		return (0);
+	}
+
+	undo = makeundo(UNDO_DRIVE);
+
+	if ( ! undo )
+	{
+		IDOpus->LFreeRemember(&gadkey);
+		drivegads = NULL;
+		return( 0 );
+	}
 
 	IDOpus->CreateGadgetBorders(&gadkey, 80, 10, &selborder, &unselborder, 0, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen);
 
@@ -84,7 +144,6 @@ int dodriveconfig()
 	neatstuffitem.Flags &= ~CHECKED;
 	neatstuffmenu.LeftEdge = 140;
 	IDOpus->FSSetMenuStrip(Window, &projectmenu);
-	undo = makeundo(UNDO_DRIVE);
 
 	showdrives();
 
@@ -108,7 +167,10 @@ int dodriveconfig()
 			{
 			case IDCMP_MENUPICK:
 				if(code == MENUNULL)
+				{
 					break;
+				}
+
 				if(seldrive)
 				{
 					select_gadget(seligad, 0);
@@ -136,10 +198,15 @@ int dodriveconfig()
 						if(doload(CFG_DRIVE, a))
 						{
 							showdrives();
+
 							if(a)
+							{
 								dogadgetinfo(cfg_string[STR_NEW_DRIVE_BANKS_LOADED]);
+							}
 							else
+							{
 								dogadgetinfo(cfg_string[STR_DEFAULT_DRIVE_BANKS_RESET]);
+							}
 						}
 						break;
 					}
@@ -157,7 +224,10 @@ int dodriveconfig()
 							}
 						}
 						else
+						{
 							paint_state = 0;
+						}
+
 						do_menuscreen_title(STR_DRIVE_SCREEN);
 					}
 					break;
@@ -166,7 +236,10 @@ int dodriveconfig()
 
 			case IDCMP_RAWKEY:
 				if(!seldrive || !editon || (code >= 0x60 && code <= 0x67) || code & 0x80)
+				{
 					break;
+				}
+
 				if(editdrivegadgets[1].Flags & GFLG_SELECTED)
 				{
 					qual &= IEQUALIFIER_LCOMMAND | IEQUALIFIER_RCOMMAND | IEQUALIFIER_CONTROL | IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT | IEQUALIFIER_LALT | IEQUALIFIER_RALT;
@@ -176,17 +249,24 @@ int dodriveconfig()
 				buf[0] = 0;
 				IDOpus->RawkeyToStr(code, qual, NULL, buf, 10);
 				c = IUtility->ToLower(buf[0]);
+
 				if(c == getkeyshortcut(cfg_string[STR_EDIT_NAME]))
+				{
 					IDOpus->ActivateStrGad(&editdrivegadgets[0], Window);
+				}
 				else if(c == getkeyshortcut(cfg_string[STR_SHORTCUT_KEY]))
 				{
 					fixrmbimage(&sampleclearrmb, NULL, 0, -1, -1);
 					editdrivegadgets[1].Flags |= GFLG_SELECTED;
+					help_ok = 0;
 					select_gadget(&editdrivegadgets[1], 1);
 					fixrmbimage(&sampleclearrmb, NULL, 1, -1, -1);
 				}
 				else if(c == getkeyshortcut(cfg_string[STR_PATH]))
+				{
 					IDOpus->ActivateStrGad(&editdrivegadgets[3], Window);
+				}
+
 				break;
 
 			case IDCMP_MOUSEBUTTONS:
@@ -207,13 +287,20 @@ int dodriveconfig()
 				else if(code == MENUDOWN)
 				{
 					if(!seldrive || !editon)
+					{
 						break;
+					}
+
 					if(fixrmbimage(&sampleclearrmb, NULL, 0, x, y))
 					{
 						a = IDOpus->DoRMBGadget(&sampleclearrmb, Window);
 						fixrmbimage(&sampleclearrmb, NULL, 1, -1, -1);
+
 						if(a == 0)
+						{
 							showkey(seldrive->key = 0xFF, seldrive->qual = 0, x_off + 150, y_off + 129, 331, 10);
+						}
+
 						editdrivegadgets[1].Flags &= ~GFLG_SELECTED;
 						help_ok = 1;
 					}
@@ -284,8 +371,11 @@ int dodriveconfig()
 								{
 									x = dnum * 6;
 									b = x + 6;
+
 									for(a = x; a < b; a++)
+									{
 										deletedrive(&config->drive[a]);
+									}
 								}
 								seldrive = NULL;
 								showdrives();
@@ -302,32 +392,36 @@ int dodriveconfig()
 						else
 						{
 							seconddrive = &config->drive[a];
+
 							if(seldrive == seconddrive)
+							{
 								select_gadget(gad, 0);
+							}
 							else
 							{
 								switch (mode)
 								{
 								case DRIVE_COPYDRIVE:
-									IExec->CopyMem((STR)seldrive, (STR)seconddrive, sizeof(struct dopusfunction));
-									seconddrive->function = getcopy(seldrive->function, -1, NULL);
+									copy_drive_entries(seconddrive, seldrive, 1);
 									break;
 								case DRIVE_SWAPDRIVE:
 									SwapMem((STR)seldrive, (STR)seconddrive, sizeof(struct dopusfunction));
 									break;
 								case DRIVE_COPYBANK:
-									if(dnum != odnum)
+								{
+									if ( dnum != odnum )
 									{
-										for(a = 0; a < 6; a++)
-										{
-											IExec->CopyMem((STR)&config->drive[(odnum * 6) + a], (STR)&config->drive[(dnum * 6) + a], sizeof(struct dopusfunction));
-											config->drive[(dnum * 6) + a].function = getcopy(config->drive[(odnum * 6) + a].function, -1, NULL);
-										}
+										copy_drive_entries(&config->drive[dnum * 6], &config->drive[odnum * 6], 6);
 									}
+
 									break;
+								}
 								case DRIVE_SWAPBANK:
 									if(dnum != odnum)
+									{
 										SwapMem((STR)&config->drive[odnum * 6], (STR)&config->drive[dnum * 6], sizeof(struct dopusfunction) * 6);
+									}
+
 									break;
 								}
 								seldrive = NULL;
@@ -349,7 +443,10 @@ int dodriveconfig()
 						else
 						{
 							if(seldrive && editon)
+							{
 								select_gadget(seligad, 0);
+							}
+
 							if(seldrive == &config->drive[a])
 							{
 								driveeditoff();
@@ -361,10 +458,16 @@ int dodriveconfig()
 							showdrivename(seldrive, gad);
 							setupcolourbox(rp, x_off + 150, y_off + 76, seldrive->fpen, seldrive->bpen);
 							strlcpy(edit_namebuf, seldrive->name, sizeof(edit_namebuf));
+
 							if(seldrive->function)
+							{
 								strlcpy(edit_pathbuf, seldrive->function, sizeof(edit_pathbuf));
+							}
 							else
+							{
 								edit_pathbuf[0] = 0;
+							}
+
 							IGraphics->SetAPen(rp, screen_pens[1].pen);
 							if(!editon)
 							{
@@ -398,7 +501,8 @@ int dodriveconfig()
 				{
 				case DRIVE_GETDRIVES:
 					{
-						char fpen_back[USEDRIVECOUNT], bpen_back[USEDRIVECOUNT];
+						char fpen_back[USEDRIVECOUNT];
+						char bpen_back[USEDRIVECOUNT];
 						int a;
 
 						for(a = 0; a < USEDRIVECOUNT; a++)
@@ -423,37 +527,58 @@ int dodriveconfig()
 					strlcpy(seldrive->name, edit_namebuf, sizeof(seldrive->name));
 					showfuncob(rp, seldrive->name, seldrive->fpen, seldrive->bpen, CFG_DRIVE, x_off + 244, y_off + 66);
 					showdrivename(seldrive, seligad);
+
 					if(code != 0x9)
+					{
 						getnextgadget(gad);
+					}
+
 					break;
 
 				case DRIVE_EDITPATH:
+				{
+					path = getcopy(edit_pathbuf, -1, NULL);
+
+					if ( ! path )
+					{
+						IIntuition->DisplayBeep(NULL);
+						break;
+					}
+
 					freestring(seldrive->function);
-					seldrive->function = getcopy(edit_pathbuf, -1, NULL);
-					if(code != 0x9)
+					seldrive->function = path;
+
+					if ( code != 0x9 )
+					{
 						getnextgadget(gad);
+					}
+
 					break;
+				}
 
 				case DRIVE_EDITREQ:
+				{
 					strlcpy(dirbuf, edit_pathbuf, sizeof(dirbuf));
-					if(funcrequester(FREQ_PATHREQ, buf, NULL, sizeof(buf)))
+					filebuf[0] = 0;
+
+					if ( funcrequester(FREQ_PATHREQ, buf, NULL, sizeof(buf)) )
 					{
-						strlcpy(edit_pathbuf, buf, sizeof(edit_pathbuf));
-//						edit_pathbuf[FILEBUF_SIZE] = 0;
-						b = strlen(edit_pathbuf);
-						for(a = b; a >= 0; a--)
+						path = getcopy(buf, -1, NULL);
+
+						if ( ! path )
 						{
-							if(edit_pathbuf[a] == '/' || edit_pathbuf[a] == ':')
-							{
-								edit_pathbuf[a + 1] = 0;
-								break;
-							}
+							IIntuition->DisplayBeep(NULL);
+							break;
 						}
+
+						strlcpy(edit_pathbuf, buf, sizeof(edit_pathbuf));
 						freestring(seldrive->function);
-						seldrive->function = getcopy(edit_pathbuf, -1, NULL);
+						seldrive->function = path;
 						IDOpus->RefreshStrGad(&editdrivegadgets[3], Window);
 					}
+
 					break;
+				}
 
 				case DRIVE_EDITSAMPLE:
 					help_ok = (editdrivegadgets[1].Flags & GFLG_SELECTED) ? 0 : 1;
@@ -485,20 +610,31 @@ void showdrives()
 	int a;
 
 	for(a = 0; a < USEDRIVECOUNT; a++)
+	{
 		showdrivename(&config->drive[a], &drivegads[a]);
+	}
 }
 
 void showdrivename(struct dopusfunction *drive, struct Gadget *gadget)
 {
-	int a, x, y, l;
 	char showname[16];
+	int a;
+	int x;
+	int y;
+	int l;
 
 	x = gadget->LeftEdge;
 	y = gadget->TopEdge;
+
 	if(drive)
+	{
 		IGraphics->SetAPen(rp, screen_pens[drive->bpen].pen);
+	}
 	else
+	{
 		IGraphics->SetAPen(rp, screen_pens[0].pen);
+	}
+
 	IGraphics->RectFill(rp, x + 2, y + 1, x + 77, y + 8);
 	do3dbox(x + 2, y + 1, 76, 8);
 	if(drive)
@@ -510,14 +646,19 @@ void showdrivename(struct dopusfunction *drive, struct Gadget *gadget)
 		showname[l] = 0;
 		IDOpus->UScoreText(rp, showname, x + ((80 - ((a = strlen(showname)) * rp->Font->tf_XSize)) / 2), y + 7, -1);
 		IGraphics->SetBPen(rp, screen_pens[0].pen);
+
 		if(seldrive == drive)
+		{
 			select_gadget(seligad, 1);
+		}
 	}
 }
 
 int doinitdrivetext(int id)
 {
-	int mode = -1;
+	int mode;
+
+	mode = -1;
 
 	switch (id)
 	{
@@ -555,7 +696,8 @@ int doinitdrivetext(int id)
 
 int docolourgad(struct RastPort *r, int x, int y, int mx, int my, STRPTR name, int *fp, int *bp, int type)
 {
-	int num, box;
+	int num;
+	int box;
 
 	if(my > y && my < y + 21)
 	{
@@ -569,12 +711,21 @@ int docolourgad(struct RastPort *r, int x, int y, int mx, int my, STRPTR name, i
 					{
 						docoloursel(r, x + (box * 248), y, (box == 0) ? *fp : *bp);
 						docoloursel(r, x + (box * 248), y, num);
+
 						if(box == 0)
+						{
 							*fp = num;
+						}
 						else
+						{
 							*bp = num;
+						}
+
 						if(name)
+						{
 							showfuncob(r, name, *fp, *bp, type, x + 94, y - 10);
+						}
+
 						return (1);
 					}
 					return (0);
@@ -587,6 +738,7 @@ int docolourgad(struct RastPort *r, int x, int y, int mx, int my, STRPTR name, i
 
 void driveeditoff()
 {
+	help_ok = 1;
 	seldrive = NULL;
 	seligad = NULL;
 	IGraphics->SetAPen(rp, screen_pens[0].pen);
@@ -615,19 +767,35 @@ void deletedrive(struct dopusfunction *drive)
 
 void sortdrivebank(int m)
 {
-	int gap, i, j, k;
-	char *ptr1, *ptr2, *zstr = (STR)"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f";
+	char *ptr1;
+	char *ptr2;
+	char *zstr;
+	int gap;
+	int i;
+	int j;
+	int k;
+
+	zstr = (STR)"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f";
 
 	m *= 6;
+
 	for(gap = 3; gap > 0; gap /= 2)
+	{
 		for(i = gap; i < 6; i++)
+		{
 			for(j = i - gap; j >= 0; j -= gap)
 			{
 				k = j + gap;
 				ptr1 = (config->drive[j + m].name[0]) ? config->drive[j + m].name : zstr;
 				ptr2 = (config->drive[k + m].name[0]) ? config->drive[k + m].name : zstr;
+
 				if(strncasecmp(ptr1, ptr2, sizeof(config->drive[0].name)) <= 0)
+				{
 					break;
+				}
+
 				SwapMem((STR)&config->drive[j + m], (STR)&config->drive[k + m], sizeof(struct dopusfunction));
 			}
+		}
+	}
 }

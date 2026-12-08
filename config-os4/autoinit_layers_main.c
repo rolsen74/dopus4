@@ -17,12 +17,10 @@
 
 #include <interfaces/layers.h>
 #include <proto/exec.h>
-#include <assert.h>
 
 __attribute__((weak)) struct LayersIFace * ILayers = NULL;
-/****************************************************************************/
-
-extern struct Library * LayersBase;
+static struct LayersIFace *owned_layers_interface;
+static struct Library *interface_layers_base;
 
 void __init_layers_main(void) __attribute__((constructor));
 void __exit_layers_main(void) __attribute__((destructor));
@@ -31,26 +29,33 @@ void __exit_layers_main(void) __attribute__((destructor));
 
 void __init_layers_main(void)
 {
-    struct Library * LibBase;
-    if (LayersBase == NULL) /* Library base is NULL, we need to open it */
+    if ( ILayers )
     {
-        LibBase = IExec->OpenLibrary("layers.library", 0L);
-        assert(LibBase != NULL);
-    }
-    else
-    {
-        LibBase = LayersBase;
+        return;
     }
 
-    ILayers = (struct LayersIFace *)IExec->GetInterface((struct Library *)LibBase, "main", 1, NULL);
-    assert(ILayers != NULL);
+    interface_layers_base = IExec->OpenLibrary("layers.library", 0L);
+
+    if ( interface_layers_base )
+    {
+        owned_layers_interface = (struct LayersIFace *)IExec->GetInterface(interface_layers_base, "main", 1, NULL);
+        ILayers = owned_layers_interface;
+    }
 }
 
 /****************************************************************************/
 
 void __exit_layers_main(void)
 {
-    if (ILayers) IExec->DropInterface ((struct Interface *)ILayers);
+    if ( owned_layers_interface )
+    {
+        IExec->DropInterface((struct Interface *)owned_layers_interface);
+    }
+
+    if ( interface_layers_base )
+    {
+        IExec->CloseLibrary(interface_layers_base);
+    }
 }
 
 /****************************************************************************/

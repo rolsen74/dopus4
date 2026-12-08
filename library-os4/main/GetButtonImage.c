@@ -25,6 +25,7 @@
 #include <dopus/stringdata.h>
 #include <proto/dopus.h>
 #include <stdarg.h>
+#include <limits.h>
 
 #include "extras.h"
 
@@ -66,25 +67,47 @@
 struct Image * _DOpus_GetButtonImage(struct DOpusIFace *Self, int w, int h, int fg, int bg, int fpen, int bpen, struct DOpusRemember **key)
 {
 	struct Image *image;
-	short a, b, depth;
-	struct BitMap tbm;
 	struct RastPort trp;
+	struct BitMap tbm;
+
+	short depth;
+	short a;
+	short b;
+
+	if ( ( w < 3 ) || ( w > SHRT_MAX - 4 ) || ( h < 5 ) || ( h > SHRT_MAX ) ||
+	     ( (unsigned int)fg > UCHAR_MAX ) || ( (unsigned int)bg > UCHAR_MAX ) ||
+	     ( (unsigned int)fpen > UCHAR_MAX ) || ( (unsigned int)bpen > UCHAR_MAX ) )
+	{
+		return( NULL );
+	}
 
 	b = (fg > bg) ? fg : bg;
+
 	if(fpen > b)
+	{
 		b = fpen;
+	}
+
 	if(bpen > b)
+	{
 		b = bpen;
+	}
 
 	depth = 2;
 	w += 4;
+
 	for(a = 0; a < 8; a++)
+	{
 		if(b & (1 << a))
+		{
 			depth = a + 1;
+		}
+	}
 
 	if(!(image = get_image_data(Self, key, w, h, depth, &tbm, &trp)))
-//	if(!(image = get_image_data(key, w, h, depth, &tbm, &trp)))
+	{
 		return(NULL);
+	}
 
 	IGraphics->SetAPen(&trp, bpen);
 	IGraphics->RectFill(&trp, 0, 0, w - 1, h - 1);

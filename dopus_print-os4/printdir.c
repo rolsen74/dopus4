@@ -72,7 +72,8 @@ struct TagItem printdir_size_gadget[] = {
 	{RO_BoolOn, TRUE},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, printdir_date_gadget[] =
+};
+struct TagItem printdir_date_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -85,7 +86,8 @@ struct TagItem printdir_size_gadget[] = {
 	{RO_BoolOn, TRUE},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, printdir_protection_gadget[] =
+};
+struct TagItem printdir_protection_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -99,7 +101,8 @@ struct TagItem printdir_size_gadget[] = {
 	{RO_BoolOn, TRUE},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, printdir_comment_gadget[] =
+};
+struct TagItem printdir_comment_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -112,7 +115,8 @@ struct TagItem printdir_size_gadget[] = {
 	{RO_TextPos, TEXTPOS_RIGHT},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, printdir_filetype_gadget[] =
+};
+struct TagItem printdir_filetype_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -124,7 +128,8 @@ struct TagItem printdir_size_gadget[] = {
 	{RO_TextPos, TEXTPOS_RIGHT},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, printdir_printer_gadget[] =
+};
+struct TagItem printdir_printer_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_RADIO},
@@ -137,7 +142,8 @@ struct TagItem printdir_size_gadget[] = {
 	{RO_BoolOn, TRUE},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, printdir_file_gadget[] =
+};
+struct TagItem printdir_file_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_RADIO},
@@ -149,7 +155,8 @@ struct TagItem printdir_size_gadget[] = {
 	{RO_TextPos, TEXTPOS_RIGHT},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, printdir_filerequester_gadget[] =
+};
+struct TagItem printdir_filerequester_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_TINYGLASS},
@@ -163,7 +170,8 @@ struct TagItem printdir_size_gadget[] = {
 	{RO_WidthFine, 24},
 	{RO_HighRecess, TRUE},
 	{TAG_END, 0}
-}, printdir_filestring_gadget[] =
+};
+struct TagItem printdir_filestring_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_STRING},
@@ -177,7 +185,8 @@ struct TagItem printdir_size_gadget[] = {
 	{RO_Height, 1},
 	{RO_StringLen, PATHBUF_SIZE},
 	{TAG_END, 0}
-}, printdir_print_gadget[] =
+};
+struct TagItem printdir_print_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_BOOLEAN},
@@ -191,7 +200,8 @@ struct TagItem printdir_size_gadget[] = {
 	{RO_TextPos, TEXTPOS_CENTER},
 	{RO_HighRecess, TRUE},
 	{TAG_END, 0}
-}, printdir_exit_gadget[] =
+};
+struct TagItem printdir_exit_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_BOOLEAN},
@@ -207,20 +217,23 @@ struct TagItem printdir_size_gadget[] = {
 	{RO_TextPos, TEXTPOS_CENTER},
 	{RO_HighRecess, TRUE},
 	{TAG_END, 0}
-}, printdir_print_text[] =
+};
+struct TagItem printdir_print_text[] =
 {
 	{RO_Type, OBJECT_TEXT},
 	{RO_TopFine, 2},
 	{RO_TextNum, STR_PRINT_DOT},
 	{TAG_END, 0}
-}, printdir_output_text[] =
+};
+struct TagItem printdir_output_text[] =
 {
 	{RO_Type, OBJECT_TEXT},
 	{RO_Top, 4},
 	{RO_TopFine, 21},
 	{RO_TextNum, STR_OUTPUT_TO},
 	{TAG_END, 0}
-}, *printdir_gadgets[] =
+};
+struct TagItem *printdir_gadgets[] =
 {
 	printdir_size_gadget, printdir_date_gadget, printdir_protection_gadget, printdir_comment_gadget, printdir_filetype_gadget, printdir_printer_gadget, printdir_file_gadget, printdir_filerequester_gadget, printdir_filestring_gadget, printdir_print_gadget, printdir_exit_gadget, NULL
 };
@@ -232,17 +245,20 @@ void read_printdir_env(int *flags, int *printer, char *filename);
 
 void do_printdir(struct VisInfo *vis, char *portname, int wind)
 {
-	struct RequesterBase printdirreq;
-	struct IntuiMessage *msg;
-	struct Window *window;
 	struct Gadget *gadgets[PRINTDIR_NUM_GADGETS];
-	ULONG class;
-	USHORT code, gadgetid;
-	APTR iaddress;
+	struct RequesterBase printdirreq;
 	struct StringExtend stringex;
+	struct IntuiMessage *msg;
 	struct Requester busyreq;
+	struct Window *window;
+
 	char *printdir_filestring_buffer;
-	int a, printflags;
+	USHORT gadgetid;
+	int printflags;
+	APTR iaddress;
+	ULONG class;
+	USHORT code;
+	int a;
 
 	printdirreq.rb_width = 40;
 	printdirreq.rb_height = 8;
@@ -281,8 +297,11 @@ void do_printdir(struct VisInfo *vis, char *portname, int wind)
 	stringex.InitialModes = 0;
 	stringex.EditHook = NULL;
 	stringex.WorkBuffer = NULL;
+
 	for(a = 0; a < 4; a++)
+	{
 		stringex.Reserved[a] = 0;
+	}
 
 	if(!(window = IDOpus->OpenDORequester(&printdirreq)) ||
 	   !(addreqgadgets(&printdirreq, printdir_gadgets, gadgets)) ||
@@ -306,15 +325,24 @@ void do_printdir(struct VisInfo *vis, char *portname, int wind)
 	for(a = 0; a < 5; a++)
 	{
 		if(printflags & (1 << a))
+		{
 			gadgets[a]->Flags |= GFLG_SELECTED;
+		}
 		else
+		{
 			gadgets[a]->Flags &= ~GFLG_SELECTED;
+		}
 	}
 
 	IIntuition->RefreshGList(gadgets[0], window, NULL, -1);
 
 	for(;;)
 	{
+		if ( IExec->SetSignal(0, 0) & SIGBREAKF_CTRL_C )
+		{
+			goto close_requester;
+		}
+
 		while((msg = (struct IntuiMessage *)IExec->GetMsg(window->UserPort)))
 		{
 			class = msg->Class;
@@ -352,7 +380,10 @@ void do_printdir(struct VisInfo *vis, char *portname, int wind)
 
 				case PRINTDIR_FILEREQUESTER:
 					if(!(get_file_byrequest(gadgets[PRINTDIR_FILESTRING], window, 1)))
+					{
 						break;
+					}
+
 				case PRINTDIR_FILESTRING:
 					IDOpus->RefreshStrGad(gadgets[PRINTDIR_FILESTRING], window);
 					if(gadgets[PRINTDIR_PRINTER]->Flags & GFLG_SELECTED)
@@ -370,7 +401,9 @@ void do_printdir(struct VisInfo *vis, char *portname, int wind)
 					for(a = 0; a < 5; a++)
 					{
 						if(gadgets[a]->Flags & GFLG_SELECTED)
+						{
 							printflags |= 1 << a;
+						}
 					}
 
 					IIntuition->InitRequester(&busyreq);
@@ -389,52 +422,83 @@ void do_printdir(struct VisInfo *vis, char *portname, int wind)
 					break;
 				}
 				if(gadgetid != PRINTDIR_EXIT)
+				{
 					break;
+				}
 
 			case IDCMP_VANILLAKEY:
 				if(code != 0x1b)
 				{
 					if(code == '\r')
+					{
 						goto startprint;
+					}
 					else
+					{
 						break;
+					}
 				}
 			case IDCMP_CLOSEWINDOW:
-
-				IDOpus->SetBusyPointer(window);
-				printflags = 0;
-				for(a = 0; a < 5; a++)
-				{
-					if(gadgets[a]->Flags & GFLG_SELECTED)
-						printflags |= 1 << a;
-				}
-				save_printdir_env(printflags, (gadgets[PRINTDIR_PRINTER]->Flags & GFLG_SELECTED) ? 1 : 0, printdir_filestring_buffer);
-
-				IDOpus->CloseRequester(&printdirreq);
-				return;
+				goto close_requester;
 			}
 		}
-		IExec->Wait(1 << window->UserPort->mp_SigBit);
+		if ( IExec->Wait((1UL << window->UserPort->mp_SigBit) | SIGBREAKF_CTRL_C) & SIGBREAKF_CTRL_C )
+		{
+			goto close_requester;
+		}
 	}
+
+close_requester:
+	IDOpus->SetBusyPointer(window);
+	printflags = 0;
+
+	for ( a = 0; a < 5; a++ )
+	{
+		if ( gadgets[a]->Flags & GFLG_SELECTED )
+		{
+			printflags |= 1 << a;
+		}
+	}
+
+	save_printdir_env(printflags, (gadgets[PRINTDIR_PRINTER]->Flags & GFLG_SELECTED) ? 1 : 0, printdir_filestring_buffer);
+	IDOpus->CloseRequester(&printdirreq);
 }
 
 void printdirectory(struct RequesterBase *reqbase, char *portname, int flags, char *output, int wind)
 {
 	struct PrintDirData pddata;
-	int bufsize = 256, pbufsize = 128;
-	char buf[bufsize], pbuf[pbufsize], *s, *d;
-	int out = 0, abort = 0, a;
+
+	int pbufsize = 128;
+	int bufsize = 256;
+	char buf[bufsize];
+	char pbuf[pbufsize];
+	int abort;
+	char *s;
+	char *d;
+	int out;
+	int a;
+
+	out = 0;
+	abort = 0;
 
 	pddata.win = wind;
+
 	if(!(a = dopus_message(DOPUSMSG_GETPRINTDIR, (APTR)&pddata, portname)))
+	{
 		return;
+	}
 
 	while(!out)
 	{
 		if((out = IDOS->Open(output, MODE_NEWFILE)))
+		{
 			break;
+		}
+
 		if(!(check_error(reqbase, string_table[STR_UNABLE_TO_OPEN_OUTPUT], 0)))
+		{
 			return;
+		}
 	}
 
 	if(pddata.entry)
@@ -458,14 +522,24 @@ void printdirectory(struct RequesterBase *reqbase, char *portname, int flags, ch
 				{
 				case ENTRY_CUSTOM:
 					if(pddata.entry->comment && !(printdir_string(reqbase, out, pddata.entry->comment)))
+					{
 						abort = 1;
+					}
+
 					break;
 				case ENTRY_DEVICE:
 					snprintf(buf, bufsize, "%-32s", pddata.entry->name);
+
 					if(pddata.entry->comment)
+					{
 						strlcat(buf, pddata.entry->comment, bufsize);
+					}
+
 					if(!(printdir_string(reqbase, out, buf)))
+					{
 						abort = 1;
+					}
+
 					break;
 				default:
 					a = pddata.namelen;
@@ -477,7 +551,10 @@ void printdirectory(struct RequesterBase *reqbase, char *portname, int flags, ch
 						a--;
 					}
 					while(a--)
+					{
 						*d++ = ' ';
+					}
+
 					*d = 0;
 
 					if(flags & PD_SIZE)
@@ -493,7 +570,9 @@ void printdirectory(struct RequesterBase *reqbase, char *portname, int flags, ch
 							strlcat(buf, pbuf, bufsize);
 						}
 						else
+						{
 							strlcat(buf, "[     Dir]", bufsize);
+						}
 					}
 					if(flags & PD_PROT)
 					{
@@ -521,18 +600,26 @@ void printdirectory(struct RequesterBase *reqbase, char *portname, int flags, ch
 //						IDOpus->Str Combine(buf, ": ", pddata.entry->comment, bufsize);
 						strlcpy(buf, ": ", bufsize);
 						strlcat(buf, pddata.entry->comment, bufsize);
+
 						if(!(printdir_string(reqbase, out, buf)))
+						{
 							abort = 1;
+						}
 					}
 					break;
 				}
 			}
 			if(abort)
+			{
 				break;
+			}
+
 			pddata.entry = pddata.entry->next;
 		}
 		if(!abort)
+		{
 			IDOS->Write(out, "\n", 1);
+		}
 	}
 	IDOS->Close(out);
 }
@@ -543,13 +630,16 @@ int printdir_string(struct RequesterBase *reqbase, int file, char *string)
 
 	for(;;)
 	{
-		if((IDOS->Write(file, string, (len = strlen(string)))) == len)
+		len = strlen(string);
+		if ( IDOS->Write(file, string, len) == len )
 		{
 			IDOS->Write(file, "\n", 1);
 			return (1);
 		}
 		if(!(check_error(reqbase, string_table[STR_ERROR_PRINTING_DIR], 0)))
+		{
 			return (0);
+		}
 	}
 }
 

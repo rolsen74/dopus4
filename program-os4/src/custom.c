@@ -1,104 +1,306 @@
 
 /*
-** 
+**
 ** Directory Opus 4
 ** Original GPL release version 4.12
 ** Copyright 1993-2000 Jonathan Potter
-** 
+**
 ** This program is free software; you can redistribute it and/or
 ** modify it under the terms of the GNU General Public License
 ** as published by the Free Software Foundation; either version 2
 ** of the License, or (at your option) any later version.
-** 
+**
 ** This program is distributed in the hope that it will be useful,
 ** but WITHOUT ANY WARRANTY; without even the implied warranty of
 ** MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 ** GNU General Public License for more details.
-** 
+**
 ** You should have received a copy of the GNU General Public License
 ** along with this program; if not, write to the Free Software
 ** Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-** 
+**
 ** All users of Directory Opus 4 distributed under the GPL may be entitled
 ** to upgrade to the latest versions of Directory Opus at a reduced price.
 ** Please see http://www.gpsoft.com.au for more information.
-** 
+**
 ** The release of Directory Opus 4 under the GPL in NO WAY affects
 ** the existing commercial status of Directory Opus 5.
-** 
+**
 */
 
-#include "DOpus4.h"
+// --
+
+#include "GlobalData.h"
+
+// --
 
 #define MAXCOMMANDLEN 510
 
-int returntype(struct ExamineData *data)
+static BOOL
+parserunline ( const char * input, char * output, size_t capacity )
 {
-	if(EXD_IS_FILE(data))
+	static const unsigned char codes[]
+		= { FUNC_ONEFILE,	  FUNC_ALLFILES,   FUNC_ONEPATH,	 FUNC_ALLPATHS,	   FUNC_ONEFILE_NO,
+			FUNC_ALLFILES_NO, FUNC_ONEPATH_NO, FUNC_ALLPATHS_NO, FUNC_SOURCE,	   FUNC_DEST,
+			FUNC_SCREENNAME,  FUNC_SOURCE_RR,  FUNC_DEST_RR,	 FUNC_NOSOURCE_RR, FUNC_NODEST_RR };
+	static const char * const  markers[] = { "o", "O", "f", "F", "ou", "Ou", "fu", "Fu", "s", "d", "p", "sr", "dr", "Sr", "Dr" };
+	const char *argument;
+	unsigned char token;
+	BOOL		  argumentToken;
+	const char *  end;
+	size_t		  length;
+	size_t		  used;
+	size_t		  i;
+
+	used = 0;
+
+	while ( *input )
+	{
+		if ( used + 1 >= capacity )
+		{
+			return ( FALSE );
+		}
+
+		if ( *input != '{' )
+		{
+			output[used++] = *input++;
+			continue;
+		}
+
+		if ( input[1] == '{' )
+		{
+			output[used++] = '{';
+			input += 2;
+			continue;
+		}
+
+		end = strchr ( input + 1, '}' );
+
+		if ( ( ! end ) || ( end == input + 1 ) )
+		{
+			output[used++] = *input++;
+			continue;
+		}
+
+		argument	  = input + 2;
+		argumentToken = TRUE;
+		token		  = 0;
+
+		switch ( input[1] )
+		{
+			case 'a':
+			{
+				token = FUNC_GETARG;
+				break;
+			}
+
+			case 'A':
+			{
+				token = FUNC_STDARG;
+				break;
+			}
+
+			case 'v':
+			{
+				token = FUNC_VARIABLE;
+				break;
+			}
+
+			case 'R':
+			{
+				if ( ( argument < end ) && ( ( *argument == 's' ) || ( *argument == 'S' ) ) )
+				{
+					token = *argument++ == 's' ? FUNC_GETARG : FUNC_STDARG;
+				}
+				else
+				{
+					token = FUNC_REQUESTER;
+				}
+
+				break;
+			}
+
+			case 'Q':
+			{
+				if ( end == argument + 1 )
+				{
+					token		  = FUNC_QUERYINFO;
+					argumentToken = FALSE;
+				}
+
+				break;
+			}
+
+			default:
+			{
+				argumentToken = FALSE;
+				length		  = end - input - 1;
+
+				for ( i = 0; i < sizeof ( markers ) / sizeof ( markers[0] ); ++i )
+				{
+					if ( ( length == strlen ( markers[i] ) ) && ( memcmp ( input + 1, markers[i], length ) == 0 ) )
+					{
+						token = codes[i];
+						break;
+					}
+				}
+
+				break;
+			}
+		}
+
+		if ( ! token )
+		{
+			output[used++] = *input++;
+			continue;
+		}
+
+		output[used++] = token;
+
+		if ( ( argumentToken ) || ( token == FUNC_QUERYINFO ) )
+		{
+			length = end - argument;
+
+			if ( length + argumentToken >= capacity - used )
+			{
+				return ( FALSE );
+			}
+
+			memcpy ( output + used, argument, length );
+			used += length;
+
+			if ( argumentToken )
+			{
+				output[used++] = FUNC_ENDARG;
+			}
+		}
+
+		input = end + 1;
+	}
+
+	output[used] = 0;
+
+	return ( TRUE );
+}
+
+int
+returntype ( struct ExamineData * data )
+{
+	if ( EXD_IS_FILE ( data ) )
+	{
 		return ENTRY_FILE;
-	if(EXD_IS_DIRECTORY(data))
+	}
+
+	if ( EXD_IS_DIRECTORY ( data ) )
+	{
 		return ENTRY_DIRECTORY;
+	}
 
 	return CUSTOMENTRY_USER;
 }
 
-void defaultpar(struct dopusfuncpar *par)
+void
+defaultpar ( struct dopusfuncpar * par )
 {
 	par->which = FLAG_DOPUSF | FLAG_CDSOURCE;
 	par->delay = 2;
 	par->key = par->qual = par->type = 0;
-	par->pri = config->priority;
-	par->stack = 65536; //8192;
+	par->pri						 = config->priority;
+	par->stack						 = 65536; // 8192;
 }
 
-void dofunctionstring(char *func, char *name, char *title, struct dopusfuncpar *pars)
+void
+dofunctionstring ( char * func, char * name, char * title, struct dopusfuncpar * pars )
 {
-	char fbuf[256], *ptr;
-	int a, b, c, lb, ls, run = 1, noloop = 0, norm = 1;
-	struct Directory *curcf;
-	struct function_data *funcdata;
+	struct function_data * funcdata;
+	struct dopusfuncpar	   defaults;
+	struct Directory *	   curcf;
 
-	if(!func || !func[0] || !(funcdata = IExec->AllocPooled(general_memory_pool, sizeof(struct function_data))))
+	char fbuf[MAXCOMMANDLEN];
+	int	 noloop;
+	char *ptr;
+	int	 norm;
+	int	 run;
+	int	 lb;
+	int	 ls;
+	int	 a;
+	int	 b;
+	int	 c;
+
+	if ( ! func || ! func[0] || ! ( funcdata = IExec->AllocPooled ( general_memory_pool, sizeof ( struct function_data ) ) ) )
+	{
 		return;
+	}
 
-	a = strlen(func);
+	memset ( funcdata, 0, sizeof ( *funcdata ) );
+	run	   = 1;
+	noloop = 0;
+	norm   = 1;
+
+	if ( ! pars )
+	{
+		defaultpar ( &defaults );
+		pars = &defaults;
+	}
+
+	a = strlen ( func );
 	status_flags &= ~STATUS_VERIFYFAIL;
-	if(Window && !(status_flags & STATUS_FROMHOTKEY))
-		busy();
 
-	funcdata->activewin = data_active_window;
+	if ( Window && ! ( status_flags & STATUS_FROMHOTKEY ) )
+	{
+		busy ();
+	}
+
+	funcdata->activewin	  = data_active_window;
 	funcdata->inactivewin = 1 - data_active_window;
 
 	funcdata->file_request.window = Window;
-	funcdata->file_request.lines = 15;
+	funcdata->file_request.lines  = 15;
 
-	if(func_external_file[0])
+	if ( func_external_file[0] )
 	{
 		noloop = 1;
-		if((ptr = (STR)IDOS->FilePart(func_external_file)))
-			strlcpy(func_single_file, ptr, sizeof(func_single_file));
-		strlcpy(funcdata->source_path, func_external_file, sizeof(funcdata->source_path));
-		if((ptr = (STR)IDOS->FilePart(funcdata->source_path)))
+
+		if ( ( ptr = (STR)IDOS->FilePart ( func_external_file ) ) )
+		{
+			strlcpy ( func_single_file, ptr, sizeof ( func_single_file ) );
+		}
+
+		strlcpy ( funcdata->source_path, func_external_file, sizeof ( funcdata->source_path ) );
+
+		if ( ( ptr = (STR)IDOS->FilePart ( funcdata->source_path ) ) )
+		{
 			*ptr = 0;
+		}
+
 		norm = 0;
-		if(!status_iconified)
-			strlcpy(funcdata->dest_path, str_pathbuffer[data_active_window], sizeof(funcdata->dest_path));
-		funcdata->activewin = 1 - data_active_window;
+
+		if ( ! status_iconified )
+		{
+			strlcpy ( funcdata->dest_path, str_pathbuffer[data_active_window], sizeof ( funcdata->dest_path ) );
+		}
+
+		funcdata->activewin	  = 1 - data_active_window;
 		funcdata->inactivewin = data_active_window;
 	}
-	else if(func_single_file[0])
-		noloop = 1;
-	else if(status_iconified)
-		norm = 0;
-	else
-		funcdata->entry_first = checkalltot(dopus_curwin[funcdata->activewin]);
-
-	if(norm)
+	else if ( func_single_file[0] )
 	{
-		strlcpy(funcdata->source_path,
-		       str_arcorgname[0] ? "T:" : str_pathbuffer[funcdata->activewin], sizeof(funcdata->source_path));
-		strlcpy(funcdata->dest_path,
-		       str_pathbuffer[funcdata->inactivewin], sizeof(funcdata->dest_path));
+		noloop = 1;
+	}
+	else if ( status_iconified )
+	{
+		norm = 0;
+	}
+	else
+	{
+		funcdata->entry_first = checkalltot ( dopus_curwin[funcdata->activewin] );
+	}
+
+	if ( norm )
+	{
+		strlcpy ( funcdata->source_path, str_arcorgname[0] ? "T:" : str_pathbuffer[funcdata->activewin],
+				  sizeof ( funcdata->source_path ) );
+		strlcpy ( funcdata->dest_path, str_pathbuffer[funcdata->inactivewin], sizeof ( funcdata->dest_path ) );
 	}
 
 	status_justabort = status_haveaborted = 0;
@@ -106,19 +308,23 @@ void dofunctionstring(char *func, char *name, char *title, struct dopusfuncpar *
 	FOREVER
 	{
 		c = lb = 0;
-		ls = -1;
+		ls	   = -1;
 
 		curcf = funcdata->entry_first;
 
-		for(b = 0; b < a; b++)
+		for ( b = 0; b < a; b++ )
 		{
-			if(c > 0 && func[b] == '|' && lb)
+			if ( c > 0 && func[b] == '|' && lb )
 			{
 				fbuf[c - 1] = 0;
-				if(ls > -1)
+
+				if ( ls > -1 )
+				{
 					fbuf[ls] = 0;
+				}
+
 				c = lb = 0;
-				if(handlefunctionss(fbuf, name, title, pars, funcdata) || status_flags & STATUS_VERIFYFAIL)
+				if ( handlefunctionss ( fbuf, name, title, pars, funcdata ) || status_flags & STATUS_VERIFYFAIL )
 				{
 					run = 0;
 					break;
@@ -126,143 +332,202 @@ void dofunctionstring(char *func, char *name, char *title, struct dopusfuncpar *
 			}
 			else
 			{
-				if(c > 0 || !(isspace(func[b])))
+				if ( c > 0 || ! ( isspace ( func[b] ) ) )
 				{
-					if(func[b] == '|' && func[b + 1] == '|')
-						lb = 1;
-					else if(isspace(func[b]))
+					if ( func[b] == '|' && func[b + 1] == '|' )
 					{
-						if(ls == -1)
+						lb = 1;
+					}
+					else if ( isspace ( func[b] ) )
+					{
+						if ( ls == -1 )
+						{
 							ls = c;
+						}
 					}
 					else
+					{
 						ls = -1;
+					}
+
+					if ( c >= (int)sizeof ( fbuf ) - 1 )
+					{
+						doerror ( ERROR_LINE_TOO_LONG );
+						run = 0;
+						break;
+					}
+
 					fbuf[c++] = func[b];
 				}
 			}
 		}
-		if(c > 0)
+		if ( ( run ) && ( c > 0 ) )
 		{
 			fbuf[c] = 0;
-			if(ls > -1)
+
+			if ( ls > -1 )
+			{
 				fbuf[ls] = 0;
-			if(handlefunctionss(fbuf, name, title, pars, funcdata) || status_flags & STATUS_VERIFYFAIL)
+			}
+
+			if ( handlefunctionss ( fbuf, name, title, pars, funcdata ) || status_flags & STATUS_VERIFYFAIL )
+			{
 				run = 0;
+			}
 		}
-		if(!pars || !(pars->which & FLAG_DOALL) || status_justabort || status_haveaborted || status_flags & STATUS_VERIFYFAIL || !run || func_single_file[0] || noloop || !funcdata->external_flag)
-			break;
-
-		if(curcf && curcf == funcdata->entry_first)
-			funcdata->entry_first = funcdata->entry_first->next;
-
-		while (funcdata->entry_first)
+		if ( ! pars || ! ( pars->which & FLAG_DOALL ) || status_justabort || status_haveaborted
+			 || status_flags & STATUS_VERIFYFAIL || ! run || func_single_file[0] || noloop || ! funcdata->external_flag )
 		{
-			if(funcdata->entry_first->selected)
-				break;
+			break;
+		}
+
+		if ( curcf && curcf == funcdata->entry_first )
+		{
 			funcdata->entry_first = funcdata->entry_first->next;
 		}
 
-		if(!funcdata->entry_first)
+		while ( funcdata->entry_first )
+		{
+			if ( funcdata->entry_first->selected )
+			{
+				break;
+			}
+
+			funcdata->entry_first = funcdata->entry_first->next;
+		}
+
+		if ( ! funcdata->entry_first )
+		{
 			break;
+		}
+
 		funcdata->arg_use = funcdata->arg_first;
 		++funcdata->function_count;
 	}
-	closescriptfile(pars, run, funcdata);
-	func_single_file[0] = 0;
+	closescriptfile ( pars, run, funcdata );
+	func_single_file[0]	  = 0;
 	func_external_file[0] = 0;
-	IExec->FreePooled(general_memory_pool, funcdata, sizeof(struct function_data));
+	IExec->FreePooled ( general_memory_pool, funcdata, sizeof ( struct function_data ) );
 
-	if(norm && Window)
+	if ( norm && Window )
 	{
-		for(a = 0; a < 2; a++)
-			check_old_buffer(a);
+		for ( a = 0; a < 2; a++ )
+		{
+			check_old_buffer ( a );
+		}
 	}
 }
 
-int handlefunctionss(char *funcbuf, char *name, char *title, struct dopusfuncpar *pars, struct function_data *funcdata)
+int
+handlefunctionss ( char * funcbuf, char * name, char * title, struct dopusfuncpar * pars, struct function_data * funcdata )
 {
-	int function, abort = 0, a, b;
-	char *funcptr;
+	struct Directory *	didselect;
 	struct dopusfuncpar par;
-	struct Directory *didselect = NULL;
+
+	char				newfunc[MAXCOMMANDLEN];
+	char				buf2[MAXCOMMANDLEN];
+	char *				funcptr;
+	int					function;
+	int					abort;
+	int					a;
+	int					b;
+
+	abort = 0;
+	didselect = NULL;
 
 	func_single_entry = NULL;
 
-	if(funcbuf[0] == FC_INTERNAL)
+	if ( funcbuf[0] == FC_INTERNAL )
 	{
-		b = strlen(funcbuf);
-		for(a = 0; a < b; a++)
-			if(funcbuf[a] == '{')
-				break;
-		if(a < b)
-		{
-			char buf2[256], newfunc[MAXCOMMANDLEN];
+		b = strlen ( funcbuf );
 
-			parserunline(funcbuf, buf2, sizeof(buf2));
-			if(!(buildcustfunc(buf2, strlen(funcbuf), newfunc, NULL, 0, 0, 0, funcdata)))
-				return (1);
+		for ( a = 0; a < b; a++ )
+		{
+			if ( funcbuf[a] == '{' )
+			{
+				break;
+			}
+		}
+
+		if ( a < b )
+		{
+			if ( ( ! parserunline ( funcbuf, buf2, sizeof ( buf2 ) ) )
+				 || ( ! buildcustfunc ( buf2, strlen ( buf2 ), newfunc, NULL, 0, 0, 0, funcdata ) ) )
+			{
+				return ( 1 );
+			}
+
 			funcbuf = newfunc;
 		}
-		if((function = getfunction(funcbuf, &funcptr)) != -1)
+		if ( ( function = getfunction ( funcbuf, &funcptr ) ) != -1 )
 		{
-			if(function != FUNC_HELP && status_flags & STATUS_HELP)
+			if ( function != FUNC_HELP && status_flags & STATUS_HELP )
 			{
-				dohelp(name, funcbuf, pars ? pars->key : 0, pars ? pars->qual : 0, NULL);
+				dohelp ( name, funcbuf, pars ? pars->key : 0, pars ? pars->qual : 0, NULL );
 				abort = 1;
 			}
-			else if(function == FUNC_ENDFUNCTION)
-				closescriptfile(pars, 1, funcdata);
+			else if ( function == FUNC_ENDFUNCTION )
+			{
+				abort = ! closescriptfile ( pars, 1, funcdata );
+			}
 			else
 			{
 				func_entry_deleted = 0;
-				if(func_single_file[0])
+				if ( func_single_file[0] )
 				{
-					if(func_external_file[0])
+					if ( func_external_file[0] )
 					{
-						if(filloutdummy(func_external_file, &funcdata->entry_external))
+						if ( filloutdummy ( func_external_file, &funcdata->entry_external ) )
 						{
 							funcdata->entry_external.selected = 0;
-							func_single_entry = &funcdata->entry_external;
+							func_single_entry				  = &funcdata->entry_external;
 						}
 					}
-					else if((func_single_entry = findfile(dopus_curwin[funcdata->activewin], func_single_file, NULL)))
+					else if ( ( func_single_entry = findfile ( dopus_curwin[funcdata->activewin], func_single_file, NULL ) ) )
 					{
 						func_single_entry->selected = 1;
-						updateselectinfo(func_single_entry, funcdata->activewin, 0);
+						updateselectinfo ( func_single_entry, funcdata->activewin, 0 );
 						didselect = func_single_entry;
 					}
 				}
 
 				global_swap_window = FALSE;
 
-				if(funcptr)
+				if ( funcptr )
 				{
 					func_global_function = function;
-					rexxdisp(NULL, NULL, funcptr);
-					if(func_global_function)
-						abort = internal_function(func_global_function, rexx_global_flag, funcdata->source_path, funcdata->dest_path);
+					rexxdisp ( NULL, NULL, funcptr );
+
+					if ( func_global_function )
+					{
+						abort = internal_function ( func_global_function, rexx_global_flag, funcdata->source_path,
+													funcdata->dest_path );
+					}
+
 					func_global_function = 0;
 				}
 				else
-					abort = internal_function(function, 0, funcdata-> source_path, funcdata->dest_path);
-
-				if(global_swap_window)
 				{
-					funcdata->activewin = data_active_window;
+					abort = internal_function ( function, 0, funcdata->source_path, funcdata->dest_path );
+				}
+
+				if ( global_swap_window )
+				{
+					funcdata->activewin	  = data_active_window;
 					funcdata->inactivewin = 1 - data_active_window;
 
-					strlcpy(funcdata->source_path, str_pathbuffer[funcdata->activewin], sizeof(funcdata->source_path));
-					strlcpy(funcdata->dest_path, str_pathbuffer[funcdata->inactivewin], sizeof(funcdata->dest_path));
+					strlcpy ( funcdata->source_path, str_pathbuffer[funcdata->activewin], sizeof ( funcdata->source_path ) );
+					strlcpy ( funcdata->dest_path, str_pathbuffer[funcdata->inactivewin], sizeof ( funcdata->dest_path ) );
 
-					funcdata->entry_first = checkalltot(dopus_curwin[funcdata->activewin]);
+					funcdata->entry_first = checkalltot ( dopus_curwin[funcdata->activewin] );
 				}
 
-				if(didselect && !func_entry_deleted && didselect->selected)
+				if ( didselect && ! func_entry_deleted && didselect->selected )
 				{
 					didselect->selected = 0;
-					updateselectinfo(didselect, funcdata->activewin, 0);
+					updateselectinfo ( didselect, funcdata->activewin, 0 );
 				}
-				func_single_entry = NULL;
+				func_single_entry  = NULL;
 				func_entry_deleted = 0;
 			}
 		}
@@ -270,1464 +535,1949 @@ int handlefunctionss(char *funcbuf, char *name, char *title, struct dopusfuncpar
 	else
 	{
 		funcdata->external_flag = 1;
-		if(status_flags & STATUS_HELP)
+		if ( status_flags & STATUS_HELP )
 		{
-			dohelp(name, funcbuf, pars ? pars->key : 0, pars ? pars->qual : 0, NULL);
+			dohelp ( name, funcbuf, pars ? pars->key : 0, pars ? pars->qual : 0, NULL );
 			abort = 1;
 		}
 		else
 		{
-			if(pars)
-				IExec->CopyMem((STR)pars, (STR)&par, sizeof(struct dopusfuncpar));
-			else
-				defaultpar(&par);
-			switch (funcbuf[0])
+			if ( pars )
 			{
-			case FC_WORKBENCH:
-				par.type = FT_WORKBENCH;
-				++funcbuf;
-				break;
-			case FC_BATCH:
-				par.type = FT_BATCH;
-				++funcbuf;
-				break;
-			case FC_AREXX:
-				par.type = FT_AREXX;
-				++funcbuf;
-				break;
-			case FC_CHDIR:
-				par.type = FT_CHDIR;
-				++funcbuf;
-				break;
-			default:
-				par.type = FT_EXECUTABLE;
-				break;
+				IExec->CopyMem ( (STR)pars, (STR)&par, sizeof ( struct dopusfuncpar ) );
 			}
-			if(!(customthing(name, title, funcbuf, &par, funcdata)))
+			else
+			{
+				defaultpar ( &par );
+			}
+
+			switch ( funcbuf[0] )
+			{
+				case FC_WORKBENCH:
+					par.type = FT_WORKBENCH;
+					++funcbuf;
+					break;
+				case FC_BATCH:
+					par.type = FT_BATCH;
+					++funcbuf;
+					break;
+				case FC_AREXX:
+					par.type = FT_AREXX;
+					++funcbuf;
+					break;
+				case FC_CHDIR:
+					par.type = FT_CHDIR;
+					++funcbuf;
+					break;
+				default:
+					par.type = FT_EXECUTABLE;
+					break;
+			}
+			if ( ! ( customthing ( name, title, funcbuf, &par, funcdata ) ) )
+			{
 				abort = 1;
+			}
 		}
 	}
-	return (abort);
+	return ( abort );
 }
 
-int getfunction(char *func, char **funcptr)
+int
+getfunction ( char * func, char ** funcptr )
 {
-	int a, b;
+	int a;
+	int b;
 
-	if(funcptr)
+	if ( funcptr )
+	{
 		*funcptr = NULL;
-	if(!func)
-		return (-1);
-	if(func[0] == FC_INTERNAL)
+	}
+
+	if ( ! func )
+	{
+		return ( -1 );
+	}
+
+	if ( func[0] == FC_INTERNAL )
 	{
 		b = 0;
 		FOREVER
 		{
-			if(commandlist[b].name == NULL)
-				break;
-			a = strlen(commandlist[b].name);
-			if(IUtility->Strnicmp(commandlist[b].name, &func[1], a) == 0 && (isspace(func[a + 1]) || func[a + 1] == 0))
+			if ( commandlist[b].name == NULL )
 			{
-				if(funcptr && func[a + 1])
+				break;
+			}
+
+			a = strlen ( commandlist[b].name );
+			if ( IUtility->Strnicmp ( commandlist[b].name, &func[1], a ) == 0
+				 && ( isspace ( func[a + 1] ) || func[a + 1] == 0 ) )
+			{
+				if ( funcptr && func[a + 1] )
+				{
 					*funcptr = &func[a + 1];
-				return ((int)commandlist[b].function);
+				}
+
+				return ( (int)commandlist[b].function );
 			}
 			++b;
 		}
 	}
-	return (-1);
+	return ( -1 );
 }
 
-int customthing(char *name, char *title, char *function, struct dopusfuncpar *par, struct function_data *funcdata)
+static BOOL
+write_script ( BPTR file, const char * text )
 {
-	int moretodo, a, b, len, retval, type, count;
-	char buf[256], *ptr;
-	char buf2[MAXCOMMANDLEN], tbuf[512];
-	struct args *usearg, *endarg;
+	LONG length;
 
-	if((!name || !name[0]) && (!function || !function[0]))
-		return (1);
-	if(Window && !status_iconified && !(status_flags & STATUS_FROMHOTKEY))
+	length = strlen ( text );
+
+	if ( IDOS->Write ( file, text, length ) != length )
 	{
-		if(title)
-			dostatustext(title);
-		else if(name)
-			dostatustext(name);
+		doerror ( -1 );
+
+		return ( FALSE );
+	}
+
+	return ( TRUE );
+}
+
+int
+customthing ( char * name, char * title, char * function, struct dopusfuncpar * par, struct function_data * funcdata )
+{
+	struct args *usearg;
+	struct args *endarg;
+
+	char   tbuf[MAXCOMMANDLEN + 32];
+	char   buf2[MAXCOMMANDLEN];
+	char   buf[MAXCOMMANDLEN];
+	int	   moretodo;
+	int	   retval;
+	char * ptr;
+	int	   count;
+	int	   type;
+	int	   len;
+
+	if ( ( ! name || ! name[0] ) && ( ! function || ! function[0] ) )
+	{
+		return ( 1 );
+	}
+
+	if ( Window && ! status_iconified && ! ( status_flags & STATUS_FROMHOTKEY ) )
+	{
+		if ( title )
+		{
+			dostatustext ( title );
+		}
+		else if ( name )
+		{
+			dostatustext ( name );
+		}
 	}
 
 	type = par->type;
 
-	if(type != FT_AREXX)
+	if ( type != FT_AREXX )
 	{
-		if(!(openscriptfile(par, funcdata)))
-			return (0);
-		if(type == FT_CHDIR)
+		if ( ! ( openscriptfile ( par, funcdata ) ) )
 		{
-			b = strlen(function);
-			for(a = 1; a < b; a++)
-				if(function[a] == '!')
-					break;
-			strlcpy(buf2, &function[1], a - 1);
-			snprintf(tbuf, sizeof(tbuf), "CD %s\n", buf2);
-			IDOS->Write(funcdata->output_file, tbuf, strlen(tbuf));
-			return (1);
+			return ( 0 );
+		}
+
+		if ( type == FT_CHDIR )
+		{
+			len = strcspn ( function, "!" );
+
+			if ( ( len == 0 ) || ( len >= MAXCOMMANDLEN ) )
+			{
+				doerror ( ERROR_LINE_TOO_LONG );
+
+				return ( 0 );
+			}
+
+			snprintf ( tbuf, sizeof ( tbuf ), "CD %.*s\n", len, function );
+
+			return ( write_script ( funcdata->output_file, tbuf ) );
 		}
 	}
 	retval = 1;
 
-	if(!function[0])
+	if ( ! function[0] )
 	{
-		if(type != FT_AREXX)
+		if ( type != FT_AREXX )
 		{
-			ptr = name;
-			while (*ptr)
+			if ( ( ! name ) || ( strlcpy ( buf, name, sizeof ( buf ) ) >= sizeof ( buf ) ) )
 			{
-				if(*ptr == ';')
+				doerror ( ERROR_LINE_TOO_LONG );
+
+				return ( 0 );
+			}
+
+			ptr = buf;
+
+			while ( *ptr )
+			{
+				if ( *ptr == ';' )
+				{
 					*ptr = '\n';
+				}
+
 				++ptr;
 			}
-			snprintf(tbuf, sizeof(tbuf), "%s\n", name);
-			IDOS->Write(funcdata->output_file, tbuf, strlen(tbuf));
+			snprintf ( tbuf, sizeof ( tbuf ), "%s\n", buf );
+			retval = write_script ( funcdata->output_file, tbuf );
 		}
 	}
 	else
 	{
-		parserunline(function, (STR)buf, sizeof(buf));
-		ptr = buf;
-		while (*ptr)
+		if ( ! parserunline ( function, buf, sizeof ( buf ) ) )
 		{
-			if(*ptr == ';')
+			doerror ( ERROR_LINE_TOO_LONG );
+
+			return ( 0 );
+		}
+
+		ptr = buf;
+		while ( *ptr )
+		{
+			if ( *ptr == ';' )
+			{
 				*ptr = '\n';
+			}
+
 			++ptr;
 		}
-		len = strlen((STR)buf);
-		count = funcdata->function_count;
+		len	   = strlen ( (STR)buf );
+		count  = funcdata->function_count;
 		endarg = usearg = funcdata->arg_use;
 
 		FOREVER
 		{
-			if(status_haveaborted)
+			if ( status_haveaborted )
 			{
-				if(type != FT_AREXX)
-					closescriptfile(NULL, 0, funcdata);
-				myabort();
+				if ( type != FT_AREXX )
+				{
+					closescriptfile ( NULL, 0, funcdata );
+				}
+
+				myabort ();
 				retval = 0;
 				break;
 			}
 			moretodo = 0;
-			if(!(buildcustfunc((STR)buf, len, buf2, &moretodo, par->which & FLAG_RECURSE, par->which & FLAG_RELOAD, ((par->which & FLAG_NOQUOTE) ? 0 : 1), funcdata)))
+			if ( ! ( buildcustfunc ( (STR)buf, len, buf2, &moretodo, par->which & FLAG_RECURSE, par->which & FLAG_RELOAD,
+									 ( ( par->which & FLAG_NOQUOTE ) ? 0 : 1 ), funcdata ) ) )
 			{
-				if(type != FT_AREXX)
-					closescriptfile(NULL, 0, funcdata);
+				if ( type != FT_AREXX )
+				{
+					closescriptfile ( NULL, 0, funcdata );
+				}
+
 				retval = 0;
 				break;
 			}
-			if(type == FT_AREXX)
-				rexx_command(buf2, NULL);
+			if ( type == FT_AREXX )
+			{
+				rexx_command ( buf2, NULL );
+			}
 			else
 			{
-				if(type == FT_BATCH)
-					strlcpy(tbuf, "Execute ", sizeof(tbuf));
-				else if(type == FT_WORKBENCH)
-					snprintf(tbuf, sizeof(tbuf), "\"%s\" -r ", str_dopusrt_path);
+				if ( type == FT_BATCH )
+				{
+					strlcpy ( tbuf, "Execute ", sizeof ( tbuf ) );
+				}
+				else if ( type == FT_WORKBENCH )
+				{
+					snprintf ( tbuf, sizeof ( tbuf ), "\"%s\" -r ", str_dopusrt_path );
+				}
 				else
+				{
 					tbuf[0] = 0;
-				IDOS->Write(funcdata->output_file, tbuf, strlen(tbuf));
+				}
 
-				snprintf(tbuf, sizeof(tbuf), "%s\n", buf2);
-				IDOS->Write(funcdata->output_file, tbuf, strlen(tbuf));
+				if ( ! write_script ( funcdata->output_file, tbuf ) )
+				{
+					retval = 0;
+					break;
+				}
+
+				snprintf ( tbuf, sizeof ( tbuf ), "%s\n", buf2 );
+
+				if ( ! write_script ( funcdata->output_file, tbuf ) )
+				{
+					retval = 0;
+					break;
+				}
 			}
-			if(moretodo && (funcdata->entry_first || funcdata->file_request.filearray))
+			if ( moretodo && ( funcdata->entry_first || funcdata->file_request.filearray ) )
+			{
 				goto domorestuff;
-			if(!funcdata->recursive_path)
+			}
+
+			if ( ! funcdata->recursive_path )
+			{
 				break;
-		      domorestuff:
+			}
+
+		domorestuff:
 			funcdata->function_count = -1;
-			endarg = funcdata->arg_use;
-			if(usearg)
+			endarg					 = funcdata->arg_use;
+
+			if ( usearg )
+			{
 				funcdata->arg_use = usearg->next;
-			if(!funcdata->arg_use)
+			}
+
+			if ( ! funcdata->arg_use )
+			{
 				funcdata->arg_use = usearg ? usearg : funcdata->arg_first;
+			}
 		}
 		funcdata->function_count = count;
-		funcdata->arg_use = endarg;
-		if(funcdata->activewin > -1)
-			funcdata->entry_first = checkalltot(dopus_curwin[funcdata->activewin]);
+		funcdata->arg_use		 = endarg;
+
+		if ( funcdata->activewin > -1 )
+		{
+			funcdata->entry_first = checkalltot ( dopus_curwin[funcdata->activewin] );
+		}
 	}
-	if(funcdata->file_request.filearray)
+	if ( funcdata->file_request.filearray )
 	{
-		IDOpus->LFreeRemember(&funcdata->file_request.filearraykey);
+		IDOpus->LFreeRemember ( &funcdata->file_request.filearraykey );
 		funcdata->file_request.filearray = NULL;
 	}
-	return (retval);
+	return ( retval );
 }
 
-int buildcustfunc(STR function, int line_len, char *buffer, int *moretodo, int star, int reload, int quote, struct function_data *funcdata)
+int
+buildcustfunc ( STR function, int line_len, char * buffer, int * moretodo, int star, int reload, int quote,
+				struct function_data * funcdata )
 {
-	char buf3[256], filebuf[FILEBUF_SIZE], dirbuf[2048] = { 0, };
-	char defbuf[256], titlebuf[80],  *ptr, *spath;
-	int a, pos, bufpos = 0, d, f, sblen, buftitpos, h;
-	int qad = quote * 2, def, tit;
-	struct Directory *cust = NULL, dummy;
-	struct args *arg;
+	struct Directory *cust;
+	struct Directory dummy;
+	struct args *	  arg;
 
-	memset(buffer, 0, MAXCOMMANDLEN);
-	memset(buf3, 0, 256);
+	char			  requestTitle[MAXCOMMANDLEN];
+	char filebuf[FILEBUF_SIZE];
+	char dirbuf[2048] = {
+			0,
+		};
+	char			  titlebuf[80];
+	char			  defbuf[256];
+	char buf3[256];
+	int				  buftitpos;
+	char			  *spath;
+	int				  bufpos;
+	char			  *ptr;
+	int				  pos;
+	int				  qad;
+	int				  def;
+	int				  tit;
+	int				  a;
+	int				  d;
+	int				  f;
+	int				  h;
 
-	sblen = strlen(funcdata->source_path);
+	bufpos = 0;
+	qad = quote * 2;
+	cust = NULL;
 
-	for(pos = 0; pos < line_len; pos++)
+	memset ( buffer, 0, MAXCOMMANDLEN );
+	memset ( buf3, 0, 256 );
+
+	for ( pos = 0; pos < line_len; pos++ )
 	{
-		switch (function[pos])
+		switch ( function[pos] )
 		{
-		case FUNC_ONEFILE:
-		case FUNC_ONEFILE_NO:
-			if(!func_single_file[0])
-			{
-				if(status_iconified || status_flags & STATUS_FROMHOTKEY)
+			case FUNC_ONEFILE:
+			case FUNC_ONEFILE_NO:
+				if ( ! func_single_file[0] )
 				{
-					if(getdummyfile(&dummy, dirbuf, sizeof(dirbuf)))
-						cust = &dummy;
-					else
-						return (0);
-				}
-				else
-					cust = custgetfirst(funcdata);
-				if(cust)
-				{
-					strlcpy(funcdata->last_file, funcdata->source_path, sizeof(funcdata->last_file));
-					IDOS->AddPart(funcdata->last_file, cust->name, 256);
-					if(!funcdata->recursive_path && cust->type > 0)
+					if ( status_iconified || status_flags & STATUS_FROMHOTKEY )
 					{
-						if(star)
+						if ( getdummyfile ( &dummy, dirbuf, sizeof ( dirbuf ) ) )
 						{
-							IDOpus->LFreeRemember(&rec_pathkey);
-							funcdata->entry_current = cust;
-							strlcpy(buf3, funcdata->source_path, 256);
-							strlcat(buf3, cust->name, 256);
-							if(recursedir(buf3, NULL, R_STARDIR, strlen(funcdata->source_path)))
-								return (0);
-							setdirsize(cust, dos_global_bytecount, funcdata->activewin);
-							funcdata->recursive_path = rec_firstpath;
-							goto addfile1;
+							cust = &dummy;
 						}
 						else
 						{
-							bufpos += addfilename(buffer, cust->name, NULL, quote);
-							if(function[pos] != FUNC_ONEFILE_NO)
-							{
-								custunselect(cust, reload, funcdata);
-								custnextsel(&funcdata->entry_first);
-							}
+							return ( 0 );
 						}
 					}
 					else
 					{
-					      addfile1:
-						if(funcdata->recursive_path)
-						{
-							bufpos += addfilename(buffer, funcdata->recursive_path->path, NULL, quote);
-							if(!(funcdata->recursive_path = funcdata->recursive_path->next) && function[pos] != FUNC_ONEFILE_NO)
-								custunselect(funcdata->entry_current, reload, funcdata);
-						}
-						else
-						{
-							bufpos += addfilename(buffer, cust->name, NULL, quote);
-							if(function[pos] != FUNC_ONEFILE_NO)
-							{
-								custunselect(cust, reload, funcdata);
-								custnextsel(&funcdata->entry_first);
-							}
-						}
+						cust = custgetfirst ( funcdata );
 					}
-				}
-			}
-			else
-			{
-				strlcpy(funcdata->last_file, func_single_file, sizeof(funcdata->last_file));
-				bufpos += addfilename(buffer, func_single_file, NULL, quote);
-			}
-			break;
 
-		case FUNC_ALLFILES:
-		case FUNC_ALLFILES_NO:
-			if(!func_single_file[0])
-			{
-				a = d = strlen(buffer);
-				if(status_iconified || status_flags & STATUS_FROMHOTKEY)
-				{
-					if(getdummyfile(&dummy, dirbuf, sizeof(dirbuf)))
-						cust = &dummy;
-					else
-						return (0);
-				}
-				else
-					cust = custgetfirst(funcdata);
-				while (a < (MAXCOMMANDLEN - 1) && (cust || funcdata->recursive_path))
-				{
-					if(funcdata->recursive_path || (cust->selected && cust->type != 0))
+					if ( cust )
 					{
-						if(!funcdata->recursive_path && cust->type > 0)
+						strlcpy ( funcdata->last_file, funcdata->source_path, sizeof ( funcdata->last_file ) );
+						IDOS->AddPart ( funcdata->last_file, cust->name, 256 );
+						if ( ! funcdata->recursive_path && cust->type > 0 )
 						{
-							if(star)
+							if ( star )
 							{
-								IDOpus->LFreeRemember(&rec_pathkey);
+								IDOpus->LFreeRemember ( &rec_pathkey );
 								funcdata->entry_current = cust;
-								strlcpy(buf3, funcdata->source_path, 256);
-								strlcat(buf3, cust->name, 256);
-								if(recursedir(buf3, NULL, R_STARDIR, strlen(funcdata->source_path)))
-									return (0);
-								setdirsize(cust, dos_global_bytecount, funcdata->activewin);
+								strlcpy ( buf3, funcdata->source_path, 256 );
+								strlcat ( buf3, cust->name, 256 );
+
+								if ( recursedir ( buf3, NULL, R_STARDIR, strlen ( funcdata->source_path ) ) )
+								{
+									return ( 0 );
+								}
+
+								setdirsize ( cust, dos_global_bytecount, funcdata->activewin );
 								funcdata->recursive_path = rec_firstpath;
-								goto addfile2;
+								goto addfile1;
 							}
 							else
 							{
-								if((a + strlen(cust->name) + qad) > (MAXCOMMANDLEN - 1))
-									break;
-								addfilename(buffer, cust->name, NULL, quote);
-								if(function[pos] != FUNC_ALLFILES_NO)
-									custunselect(cust, reload, funcdata);
+								if ( addfilename ( buffer, cust->name, NULL, quote ) < 0 )
+								{
+									return ( 0 );
+								}
+								if ( function[pos] != FUNC_ONEFILE_NO )
+								{
+									custunselect ( cust, reload, funcdata );
+									custnextsel ( &funcdata->entry_first );
+								}
 							}
 						}
 						else
 						{
-						      addfile2:
-							if(funcdata->recursive_path)
+						addfile1:
+							if ( funcdata->recursive_path )
 							{
-								if((a + strlen(funcdata->recursive_path->path) + qad) > (MAXCOMMANDLEN - 1))
-									break;
-								addfilename(buffer, funcdata->recursive_path->path, NULL, quote);
-								if(!(funcdata->recursive_path = funcdata->recursive_path->next))
+								if ( addfilename ( buffer, funcdata->recursive_path->path, NULL, quote ) < 0 )
 								{
-									if(function[pos] != FUNC_ALLFILES_NO)
-										custunselect(funcdata->entry_current, reload, funcdata);
+									return ( 0 );
+								}
+								if ( ! ( funcdata->recursive_path = funcdata->recursive_path->next )
+									 && function[pos] != FUNC_ONEFILE_NO )
+								{
+									custunselect ( funcdata->entry_current, reload, funcdata );
 								}
 							}
 							else
 							{
-								if((a + strlen(cust->name) + qad) > (MAXCOMMANDLEN - 1))
-									break;
-								addfilename(buffer, cust->name, NULL, quote);
-								if(function[pos] != FUNC_ALLFILES_NO)
-									custunselect(cust, reload, funcdata);
-							}
-						}
-						strlcat(buffer, " ", MAXCOMMANDLEN);
-						a = strlen(buffer);
-					}
-					if(!funcdata->recursive_path)
-					{
-						if(cust)
-							cust = cust->next;
-					}
-				}
-				if(!funcdata->recursive_path)
-				{
-					custnextsel(&funcdata->entry_first);
-				}
-				bufpos += a - d;
-				if(moretodo)
-					*moretodo = 1;
-			}
-			else
-			{
-				bufpos += addfilename(buffer, func_single_file, NULL, quote);
-				strlcat(buffer, " ", MAXCOMMANDLEN);
-				++bufpos;
-			}
-			break;
-
-		case FUNC_ONEPATH:
-		case FUNC_ONEPATH_NO:
-			if(!func_single_file[0])
-			{
-				if(status_iconified || status_flags & STATUS_FROMHOTKEY)
-				{
-					if(getdummyfile(&dummy, dirbuf, sizeof(dirbuf)))
-						cust = &dummy;
-					else
-						return (0);
-					IDOpus->TackOn(dirbuf, NULL, 256);
-					spath = dirbuf;
-				}
-				else
-				{
-					cust = custgetfirst(funcdata);
-					spath = funcdata->source_path;
-				}
-				if(cust)
-				{
-					strlcpy(funcdata->last_file, spath, sizeof(funcdata->last_file));
-					IDOS->AddPart(funcdata->last_file, cust->name, 256);
-					if(!funcdata->recursive_path && cust->type > 0)
-					{
-						if(star)
-						{
-							IDOpus->LFreeRemember(&rec_pathkey);
-							funcdata->entry_current = cust;
-							strlcpy(buf3, spath, 256);
-							strlcat(buf3, cust->name, 256);
-							if(recursedir(buf3, NULL, R_STARDIR, 0))
-								return (0);
-							setdirsize(cust, dos_global_bytecount, funcdata->activewin);
-							funcdata->recursive_path = rec_firstpath;
-							goto addfile3;
-						}
-						else
-						{
-							bufpos += addfilename(buffer, spath, cust->name, quote);
-							if(function[pos] != FUNC_ONEPATH_NO)
-							{
-								custunselect(cust, reload, funcdata);
-								custnextsel(&funcdata->entry_first);
-							}
-						}
-					}
-					else
-					{
-					      addfile3:
-						if(funcdata->recursive_path)
-						{
-							bufpos += addfilename(buffer, funcdata->recursive_path->path, NULL, quote);
-							funcdata->recursive_path = funcdata->recursive_path->next;
-							if((funcdata->recursive_path == NULL) && (function[pos] != FUNC_ONEPATH_NO))
-								custunselect(funcdata->entry_current, reload, funcdata);
-						}
-						else
-						{
-							bufpos += addfilename(buffer, spath, cust->name, quote);
-							if(function[pos] != FUNC_ONEPATH_NO)
-							{
-								custunselect(cust, reload, funcdata);
-								custnextsel(&funcdata->entry_first);
-							}
-						}
-					}
-				}
-			}
-			else
-			{
-				bufpos += addfilename(buffer, funcdata->source_path, func_single_file, quote);
-				strlcpy(funcdata->last_file, funcdata->source_path, sizeof(funcdata->last_file));
-				IDOS->AddPart(funcdata->last_file, func_single_file, 256);
-			}
-			break;
-
-		case FUNC_ALLPATHS:
-		case FUNC_ALLPATHS_NO:
-			if(!func_single_file[0])
-			{
-				a = d = strlen(buffer);
-				if(status_iconified || status_flags & STATUS_FROMHOTKEY)
-				{
-					if(getdummyfile(&dummy, dirbuf, sizeof(dirbuf)))
-						cust = &dummy;
-					else
-						return (0);
-					IDOpus->TackOn(dirbuf, NULL, 256);
-					spath = dirbuf;
-				}
-				else
-				{
-					cust = custgetfirst(funcdata);
-					spath = funcdata->source_path;
-				}
-				while (a < MAXCOMMANDLEN
-				       && (cust || funcdata->recursive_path))
-				{
-					if(funcdata->recursive_path || (cust->selected && cust->type != 0))
-					{
-						if(!funcdata->recursive_path && cust->type > 0)
-						{
-							if(star)
-							{
-								IDOpus->LFreeRemember(&rec_pathkey);
-								funcdata->entry_current = cust;
-								strlcpy(buf3, spath, 256);
-								strlcat(buf3, cust->name, 256);
-								if(recursedir(buf3, NULL, R_STARDIR, 0))
-									return (0);
-								setdirsize(cust, dos_global_bytecount, funcdata->activewin);
-								funcdata->recursive_path = rec_firstpath;
-								goto addfile4;
-							}
-							else
-							{
-								if((a + strlen(cust->name) + strlen(spath) + qad) > (MAXCOMMANDLEN - 1))
-									break;
-								addfilename(buffer, spath, cust->name, quote);
-								if(function[pos] != FUNC_ALLPATHS_NO)
-									custunselect(cust, reload, funcdata);
-							}
-						}
-						else
-						{
-						      addfile4:
-							if(funcdata->recursive_path)
-							{
-								if((a + strlen(funcdata->recursive_path->path) + qad) > (MAXCOMMANDLEN - 1))
-									break;
-								addfilename(buffer, funcdata->recursive_path->path, NULL, quote);
-								if(!(funcdata->recursive_path = funcdata->recursive_path->next))
+								if ( addfilename ( buffer, cust->name, NULL, quote ) < 0 )
 								{
-									if(function[pos] != FUNC_ALLPATHS_NO)
-										custunselect(funcdata->entry_current, reload, funcdata);
+									return ( 0 );
+								}
+								if ( function[pos] != FUNC_ONEFILE_NO )
+								{
+									custunselect ( cust, reload, funcdata );
+									custnextsel ( &funcdata->entry_first );
+								}
+							}
+						}
+					}
+				}
+				else
+				{
+					strlcpy ( funcdata->last_file, func_single_file, sizeof ( funcdata->last_file ) );
+					if ( addfilename ( buffer, func_single_file, NULL, quote ) < 0 )
+					{
+						return ( 0 );
+					}
+				}
+				break;
+
+			case FUNC_ALLFILES:
+			case FUNC_ALLFILES_NO:
+				if ( ! func_single_file[0] )
+				{
+					a = d = strlen ( buffer );
+					if ( status_iconified || status_flags & STATUS_FROMHOTKEY )
+					{
+						if ( getdummyfile ( &dummy, dirbuf, sizeof ( dirbuf ) ) )
+						{
+							cust = &dummy;
+						}
+						else
+						{
+							return ( 0 );
+						}
+					}
+					else
+					{
+						cust = custgetfirst ( funcdata );
+					}
+
+					while ( a < ( MAXCOMMANDLEN - 1 ) && ( cust || funcdata->recursive_path ) )
+					{
+						if ( funcdata->recursive_path || ( cust->selected && cust->type != 0 ) )
+						{
+							if ( ! funcdata->recursive_path && cust->type > 0 )
+							{
+								if ( star )
+								{
+									IDOpus->LFreeRemember ( &rec_pathkey );
+									funcdata->entry_current = cust;
+									strlcpy ( buf3, funcdata->source_path, 256 );
+									strlcat ( buf3, cust->name, 256 );
+
+									if ( recursedir ( buf3, NULL, R_STARDIR, strlen ( funcdata->source_path ) ) )
+									{
+										return ( 0 );
+									}
+
+									setdirsize ( cust, dos_global_bytecount, funcdata->activewin );
+									funcdata->recursive_path = rec_firstpath;
+									goto addfile2;
+								}
+								else
+								{
+									if ( ( a + strlen ( cust->name ) + qad ) >= ( MAXCOMMANDLEN - 1 ) )
+									{
+										break;
+									}
+
+									addfilename ( buffer, cust->name, NULL, quote );
+
+									if ( function[pos] != FUNC_ALLFILES_NO )
+									{
+										custunselect ( cust, reload, funcdata );
+									}
 								}
 							}
 							else
 							{
-								if((a + strlen(cust->name) + strlen(spath) + qad) > (MAXCOMMANDLEN - 1))
-									break;
-								addfilename(buffer, spath, cust->name, quote);
-								if(function[pos] != FUNC_ALLPATHS_NO)
-									custunselect(cust, reload, funcdata);
+							addfile2:
+								if ( funcdata->recursive_path )
+								{
+									if ( ( a + strlen ( funcdata->recursive_path->path ) + qad ) >= ( MAXCOMMANDLEN - 1 ) )
+									{
+										break;
+									}
+
+									addfilename ( buffer, funcdata->recursive_path->path, NULL, quote );
+									if ( ! ( funcdata->recursive_path = funcdata->recursive_path->next ) )
+									{
+										if ( function[pos] != FUNC_ALLFILES_NO )
+										{
+											custunselect ( funcdata->entry_current, reload, funcdata );
+										}
+									}
+								}
+								else
+								{
+									if ( ( a + strlen ( cust->name ) + qad ) >= ( MAXCOMMANDLEN - 1 ) )
+									{
+										break;
+									}
+
+									addfilename ( buffer, cust->name, NULL, quote );
+
+									if ( function[pos] != FUNC_ALLFILES_NO )
+									{
+										custunselect ( cust, reload, funcdata );
+									}
+								}
+							}
+							if ( strlcat ( buffer, " ", MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+							{
+								return ( 0 );
+							}
+							a = strlen ( buffer );
+						}
+						if ( ! funcdata->recursive_path )
+						{
+							if ( cust )
+							{
+								cust = cust->next;
 							}
 						}
-						strlcat(buffer, " ", MAXCOMMANDLEN);
-						a = strlen(buffer);
 					}
-					if(!funcdata->recursive_path)
+					if ( ! funcdata->recursive_path )
 					{
-						if(cust)
-							cust = cust->next;
+						custnextsel ( &funcdata->entry_first );
+					}
+					if ( moretodo )
+					{
+						*moretodo = 1;
 					}
 				}
-				if(!funcdata->recursive_path)
+				else
 				{
-					custnextsel(&funcdata->entry_first);
+					if ( addfilename ( buffer, func_single_file, NULL, quote ) < 0 )
+					{
+						return ( 0 );
+					}
+					if ( strlcat ( buffer, " ", MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+					{
+						return ( 0 );
+					}
 				}
-				bufpos += a - d;
-				if(moretodo)
-					*moretodo = 1;
-			}
-			else
-			{
-				bufpos += addfilename(buffer, funcdata->source_path, func_single_file, quote);
-				strlcat(buffer, " ", MAXCOMMANDLEN);
-				++bufpos;
-			}
-			break;
+				break;
 
-		case FUNC_SOURCE:
-		case FUNC_SOURCE_RR:
-			strlcpy(buf3, funcdata->source_path, sizeof(buf3));
-			if((status_iconified || status_flags & STATUS_FROMHOTKEY))
-			{
-				if(getdummypath(buf3, STR_SELECT_SOURCE_DIR, sizeof(buf3)))
+			case FUNC_ONEPATH:
+			case FUNC_ONEPATH_NO:
+				if ( ! func_single_file[0] )
 				{
-					myabort();
-					return (0);
+					if ( status_iconified || status_flags & STATUS_FROMHOTKEY )
+					{
+						if ( getdummyfile ( &dummy, dirbuf, sizeof ( dirbuf ) ) )
+						{
+							cust = &dummy;
+						}
+						else
+						{
+							return ( 0 );
+						}
+
+						IDOpus->TackOn ( dirbuf, NULL, 256 );
+						spath = dirbuf;
+					}
+					else
+					{
+						cust  = custgetfirst ( funcdata );
+						spath = funcdata->source_path;
+					}
+					if ( cust )
+					{
+						strlcpy ( funcdata->last_file, spath, sizeof ( funcdata->last_file ) );
+						IDOS->AddPart ( funcdata->last_file, cust->name, 256 );
+						if ( ! funcdata->recursive_path && cust->type > 0 )
+						{
+							if ( star )
+							{
+								IDOpus->LFreeRemember ( &rec_pathkey );
+								funcdata->entry_current = cust;
+								strlcpy ( buf3, spath, 256 );
+								strlcat ( buf3, cust->name, 256 );
+
+								if ( recursedir ( buf3, NULL, R_STARDIR, 0 ) )
+								{
+									return ( 0 );
+								}
+
+								setdirsize ( cust, dos_global_bytecount, funcdata->activewin );
+								funcdata->recursive_path = rec_firstpath;
+								goto addfile3;
+							}
+							else
+							{
+								if ( addfilename ( buffer, spath, cust->name, quote ) < 0 )
+								{
+									return ( 0 );
+								}
+								if ( function[pos] != FUNC_ONEPATH_NO )
+								{
+									custunselect ( cust, reload, funcdata );
+									custnextsel ( &funcdata->entry_first );
+								}
+							}
+						}
+						else
+						{
+						addfile3:
+							if ( funcdata->recursive_path )
+							{
+								if ( addfilename ( buffer, funcdata->recursive_path->path, NULL, quote ) < 0 )
+								{
+									return ( 0 );
+								}
+								funcdata->recursive_path = funcdata->recursive_path->next;
+
+								if ( ( funcdata->recursive_path == NULL ) && ( function[pos] != FUNC_ONEPATH_NO ) )
+								{
+									custunselect ( funcdata->entry_current, reload, funcdata );
+								}
+							}
+							else
+							{
+								if ( addfilename ( buffer, spath, cust->name, quote ) < 0 )
+								{
+									return ( 0 );
+								}
+								if ( function[pos] != FUNC_ONEPATH_NO )
+								{
+									custunselect ( cust, reload, funcdata );
+									custnextsel ( &funcdata->entry_first );
+								}
+							}
+						}
+					}
 				}
-				strlcat(buffer, buf3, MAXCOMMANDLEN);
-				bufpos = strlen(buffer);
-			}
-			else
-			{
-				strlcat(buffer, funcdata->source_path, MAXCOMMANDLEN);
-				bufpos += sblen;
-			}
-		case FUNC_NOSOURCE_RR:
-			if(function[pos] != FUNC_SOURCE)
-				funcdata->rereadsource = 1;
-			break;
-
-		case FUNC_DEST:
-		case FUNC_DEST_RR:
-			if(!(check_dest_path(funcdata)))
-				return (0);
-			strlcat(buffer, funcdata->dest_path, MAXCOMMANDLEN);
-			bufpos += strlen(funcdata->dest_path);
-		case FUNC_NODEST_RR:
-			if(function[pos] != FUNC_DEST)
-				funcdata->rereaddest = 1;
-			break;
-
-		case FUNC_SCREENNAME:
-			strlcat(buffer, str_arexx_portname, MAXCOMMANDLEN);
-			bufpos += strlen(str_arexx_portname);
-			break;
-
-		case FUNC_QUERYINFO:
-			++pos;
-			{
-				char *data = NULL;
-
-				switch (function[pos])
+				else
 				{
-
-					/* Public screen name */
-				case 's':
-					data = get_our_pubscreen();
-					break;
-
-					/* ARexx port name */
-				case 'p':
-					data = str_arexx_portname;
-					break;
-
-					/* Last result */
-				case 'r':
-					data = str_last_rexx_result;
-					break;
+					if ( addfilename ( buffer, funcdata->source_path, func_single_file, quote ) < 0 )
+					{
+						return ( 0 );
+					}
+					strlcpy ( funcdata->last_file, funcdata->source_path, sizeof ( funcdata->last_file ) );
+					IDOS->AddPart ( funcdata->last_file, func_single_file, 256 );
 				}
+				break;
 
-				if(data && data[0])
+			case FUNC_ALLPATHS:
+			case FUNC_ALLPATHS_NO:
+				if ( ! func_single_file[0] )
 				{
-					strlcat(buffer, data, MAXCOMMANDLEN);
-					bufpos += strlen(data);
+					a = d = strlen ( buffer );
+					if ( status_iconified || status_flags & STATUS_FROMHOTKEY )
+					{
+						if ( getdummyfile ( &dummy, dirbuf, sizeof ( dirbuf ) ) )
+						{
+							cust = &dummy;
+						}
+						else
+						{
+							return ( 0 );
+						}
+
+						IDOpus->TackOn ( dirbuf, NULL, 256 );
+						spath = dirbuf;
+					}
+					else
+					{
+						cust  = custgetfirst ( funcdata );
+						spath = funcdata->source_path;
+					}
+					while ( ( a < MAXCOMMANDLEN - 1 ) && ( ( cust ) || ( funcdata->recursive_path ) ) )
+					{
+						if ( funcdata->recursive_path || ( cust->selected && cust->type != 0 ) )
+						{
+							if ( ! funcdata->recursive_path && cust->type > 0 )
+							{
+								if ( star )
+								{
+									IDOpus->LFreeRemember ( &rec_pathkey );
+									funcdata->entry_current = cust;
+									strlcpy ( buf3, spath, 256 );
+									strlcat ( buf3, cust->name, 256 );
+
+									if ( recursedir ( buf3, NULL, R_STARDIR, 0 ) )
+									{
+										return ( 0 );
+									}
+
+									setdirsize ( cust, dos_global_bytecount, funcdata->activewin );
+									funcdata->recursive_path = rec_firstpath;
+									goto addfile4;
+								}
+								else
+								{
+									if ( ( a + strlen ( cust->name ) + strlen ( spath ) + qad ) >= ( MAXCOMMANDLEN - 1 ) )
+									{
+										break;
+									}
+
+									addfilename ( buffer, spath, cust->name, quote );
+
+									if ( function[pos] != FUNC_ALLPATHS_NO )
+									{
+										custunselect ( cust, reload, funcdata );
+									}
+								}
+							}
+							else
+							{
+							addfile4:
+								if ( funcdata->recursive_path )
+								{
+									if ( ( a + strlen ( funcdata->recursive_path->path ) + qad ) >= ( MAXCOMMANDLEN - 1 ) )
+									{
+										break;
+									}
+
+									addfilename ( buffer, funcdata->recursive_path->path, NULL, quote );
+									if ( ! ( funcdata->recursive_path = funcdata->recursive_path->next ) )
+									{
+										if ( function[pos] != FUNC_ALLPATHS_NO )
+										{
+											custunselect ( funcdata->entry_current, reload, funcdata );
+										}
+									}
+								}
+								else
+								{
+									if ( ( a + strlen ( cust->name ) + strlen ( spath ) + qad ) >= ( MAXCOMMANDLEN - 1 ) )
+									{
+										break;
+									}
+
+									addfilename ( buffer, spath, cust->name, quote );
+
+									if ( function[pos] != FUNC_ALLPATHS_NO )
+									{
+										custunselect ( cust, reload, funcdata );
+									}
+								}
+							}
+							if ( strlcat ( buffer, " ", MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+							{
+								return ( 0 );
+							}
+							a = strlen ( buffer );
+						}
+						if ( ! funcdata->recursive_path )
+						{
+							if ( cust )
+							{
+								cust = cust->next;
+							}
+						}
+					}
+					if ( ! funcdata->recursive_path )
+					{
+						custnextsel ( &funcdata->entry_first );
+					}
+					if ( moretodo )
+					{
+						*moretodo = 1;
+					}
+				}
+				else
+				{
+					if ( addfilename ( buffer, funcdata->source_path, func_single_file, quote ) < 0 )
+					{
+						return ( 0 );
+					}
+					if ( strlcat ( buffer, " ", MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+					{
+						return ( 0 );
+					}
+				}
+				break;
+
+			case FUNC_SOURCE:
+			case FUNC_SOURCE_RR:
+			{
+				strlcpy ( buf3, funcdata->source_path, sizeof ( buf3 ) );
+				if ( ( status_iconified || status_flags & STATUS_FROMHOTKEY ) )
+				{
+					if ( ! getdummypath ( buf3, STR_SELECT_SOURCE_DIR, sizeof ( buf3 ) ) )
+					{
+						myabort ();
+						return ( 0 );
+					}
+					if ( strlcat ( buffer, buf3, MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+					{
+						return ( 0 );
+					}
+					bufpos = strlen ( buffer );
+				}
+				else
+				{
+					if ( strlcat ( buffer, funcdata->source_path, MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+					{
+						return ( 0 );
+					}
 				}
 			}
-			break;
 
-		case FUNC_VARIABLE:
-			tit = 0;
+			/* fall through */
+			case FUNC_NOSOURCE_RR:
+				if ( function[pos] != FUNC_SOURCE )
+				{
+					funcdata->rereadsource = 1;
+				}
 
-			for(pos++; pos < line_len; pos++)
+				break;
+
+			case FUNC_DEST:
+			case FUNC_DEST_RR:
 			{
-				if(function[pos] == FUNC_ENDARG)
+				if ( ! ( check_dest_path ( funcdata ) ) )
+				{
+					return ( 0 );
+				}
+
+				if ( strlcat ( buffer, funcdata->dest_path, MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+				{
+					return ( 0 );
+				}
+			}
+
+			/* fall through */
+			case FUNC_NODEST_RR:
+				if ( function[pos] != FUNC_DEST )
+				{
+					funcdata->rereaddest = 1;
+				}
+
+				break;
+
+			case FUNC_SCREENNAME:
+				if ( strlcat ( buffer, str_arexx_portname, MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+				{
+					return ( 0 );
+				}
+				break;
+
+			case FUNC_QUERYINFO:
+				++pos;
+				{
+					char * data;
+
+					data = NULL;
+
+					switch ( function[pos] )
+					{
+
+							/* Public screen name */
+						case 's':
+							data = get_our_pubscreen ();
+							break;
+
+							/* ARexx port name */
+						case 'p':
+							data = str_arexx_portname;
+							break;
+
+							/* Last result */
+						case 'r':
+							data = str_last_rexx_result;
+							break;
+					}
+
+					if ( data && data[0] )
+					{
+						if ( strlcat ( buffer, data, MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+						{
+							return ( 0 );
+						}
+					}
+				}
+				break;
+
+			case FUNC_VARIABLE:
+				tit = 0;
+
+				for ( pos++; pos < line_len; pos++ )
+				{
+					if ( function[pos] == FUNC_ENDARG )
+					{
+						break;
+					}
+
+					if ( tit < 79 )
+					{
+						titlebuf[tit++] = function[pos];
+					}
+				}
+				titlebuf[tit] = 0;
+
+				if ( ( a = IDOS->GetVar ( titlebuf, buf3, 256, 0 ) ) > 0 )
+				{
+					if ( strlcat ( buffer, buf3, MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+					{
+						return ( 0 );
+					}
+				}
+				break;
+
+			case FUNC_GETARG:
+			{
+				if ( funcdata->function_count && funcdata->arg_use )
+				{
+				use_old_arg:
+					if ( strlcat ( buffer, funcdata->arg_use->argstring, MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+					{
+						return ( 0 );
+					}
+					funcdata->arg_use = funcdata->arg_use->next;
+
+					for ( f = pos + 1; f < line_len && function[f] != FUNC_ENDARG; f++ )
+					{
+						;
+					}
+
+					pos = f;
 					break;
-				if(tit < 79)
-					titlebuf[tit++] = function[pos];
+				}
 			}
-			titlebuf[tit] = 0;
 
-			if((a = IDOS->GetVar(titlebuf, buf3, 256, 0)) > 0)
-			{
-				strlcat(buffer, buf3, MAXCOMMANDLEN);
-				bufpos += a;
-			}
-			break;
+			/* fall through */
+			case FUNC_STDARG:
+				if ( funcdata->function_count == -1 && funcdata->arg_use )
+				{
+					goto use_old_arg;
+				}
 
-		case FUNC_GETARG:
-			if(funcdata->function_count && funcdata->arg_use)
-			{
-			      use_old_arg:
-				strlcat(buffer, funcdata->arg_use->argstring, MAXCOMMANDLEN);
-				bufpos += strlen(funcdata->arg_use->argstring);
-				funcdata->arg_use = funcdata->arg_use->next;
-				for(f = pos + 1; f < line_len && function[f] != FUNC_ENDARG; f++);
+				buftitpos = -1;
+				def		  = 0;
+				tit		  = 0;
+
+				for ( f = pos + 1; f < line_len; f++ )
+				{
+					if ( function[f] == FUNC_ENDARG )
+					{
+						break;
+					}
+					else if ( buftitpos == -1 )
+					{
+						if ( function[f] == ':' )
+						{
+							buftitpos = f + 1;
+						}
+						else if ( tit < 79 )
+						{
+							titlebuf[tit++] = function[f];
+						}
+					}
+					else if ( def < 255 )
+					{
+						defbuf[def++] = function[f];
+					}
+				}
+				titlebuf[tit] = 0;
+				defbuf[def]	  = 0;
+
+				if ( ! titlebuf[0] )
+				{
+					ptr = globstring[STR_ENTER_ARGUMENTS];
+				}
+				else
+				{
+					ptr = titlebuf;
+				}
+
+				buf3[0] = 0;
+
+				if ( buftitpos > -1 )
+				{
+					build_default_string ( defbuf, buf3, funcdata->last_file, funcdata->source_path, funcdata->dest_path,
+										   sizeof ( buf3 ) );
+				}
+
+				if ( ! ( whatsit ( ptr, sizeof ( buf3 ) - 1, buf3, NULL ) ) )
+				{
+					myabort ();
+					return ( 0 );
+				}
+
+				if ( function[pos] == FUNC_GETARG )
+				{
+					if ( ! ( arg = IDOpus->LAllocRemember ( &funcdata->arg_memkey, sizeof ( struct args ), MEMF_CLEAR ) ) )
+					{
+						return ( 0 );
+					}
+
+					if ( ! funcdata->arg_first )
+					{
+						funcdata->arg_first = arg;
+					}
+					else
+					{
+						funcdata->arg_current->next = arg;
+					}
+
+					funcdata->arg_current = arg;
+					strlcpy ( funcdata->arg_current->argstring, buf3, sizeof ( funcdata->arg_current->argstring ) );
+				}
+				if ( strlcat ( buffer, buf3, MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+				{
+					return ( 0 );
+				}
 				pos = f;
 				break;
-			}
-		case FUNC_STDARG:
-			if(funcdata->function_count == -1 && funcdata->arg_use)
-				goto use_old_arg;
-			buftitpos = -1;
-			def = 0;
-			tit = 0;
 
-			for(f = pos + 1; f < line_len; f++)
-			{
-				if(function[f] == FUNC_ENDARG)
-					break;
-				else if(buftitpos == -1)
+			case FUNC_REQUESTER:
+				if ( funcdata->file_request.filearray )
 				{
-					if(function[f] == ':')
-						buftitpos = f + 1;
-					else if(tit < 79)
-						titlebuf[tit++] = function[f];
-				}
-				else if(def < 255)
-					defbuf[def++] = function[f];
-			}
-			titlebuf[tit] = 0;
-			defbuf[def] = 0;
+				domultifiles:
+					d	   = strlen ( buffer );
+					bufpos = d;
 
-			if(!titlebuf[0])
-				ptr = globstring[STR_ENTER_ARGUMENTS];
-			else
-				ptr = titlebuf;
-
-			buf3[0] = 0;
-			if(buftitpos > -1)
-				build_default_string(defbuf, buf3, funcdata->last_file, funcdata->source_path, funcdata->dest_path, sizeof(buf3));
-
-			if(!(whatsit(ptr, 256, buf3, NULL)))
-			{
-				myabort();
-				return (0);
-			}
-
-			if(function[pos] == FUNC_GETARG)
-			{
-				if(!(arg = IDOpus->LAllocRemember(&funcdata->arg_memkey, sizeof(struct args), MEMF_CLEAR)))
-					return (0);
-				if(!funcdata->arg_first)
-					funcdata->arg_first = arg;
-				else
-					funcdata->arg_current->next = arg;
-				funcdata->arg_current = arg;
-				strlcpy(funcdata->arg_current->argstring, buf3, sizeof(funcdata->arg_current->argstring));
-			}
-			strlcat(buffer, buf3, MAXCOMMANDLEN);
-			bufpos += strlen(buf3);
-			pos = f;
-			break;
-
-		case FUNC_REQUESTER:
-			if(funcdata->file_request.filearray)
-			{
-			      domultifiles:
-				while (bufpos < MAXCOMMANDLEN)
-				{
-					if(funcdata->file_request.filearray[funcdata->fileargpos][0])
+					while ( bufpos < MAXCOMMANDLEN - 1 )
 					{
-						if((bufpos + strlen(funcdata->file_request.filearray[funcdata->fileargpos]) + qad) < MAXCOMMANDLEN)
+						if ( ( funcdata->file_request.filearray[funcdata->fileargpos] ) &&
+					     ( funcdata->file_request.filearray[funcdata->fileargpos][0] ) )
 						{
-							bufpos += addfilename(buffer, funcdata->file_request.filearray[funcdata->fileargpos], NULL, quote);
-							strlcat(buffer, " ", MAXCOMMANDLEN);
-							++bufpos;
-							++funcdata->fileargpos;
+							if ( ( bufpos + strlen ( funcdata->file_request.filearray[funcdata->fileargpos] ) + qad )
+								 < MAXCOMMANDLEN - 1 )
+							{
+								if ( addfilename ( buffer, funcdata->file_request.filearray[funcdata->fileargpos], NULL, quote )
+									 < 0 )
+								{
+									return ( 0 );
+								}
+								if ( strlcat ( buffer, " ", MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+								{
+									return ( 0 );
+								}
+								++funcdata->fileargpos;
+								bufpos = strlen ( buffer );
+							}
+							else
+							{
+								if ( ( bufpos == d ) || ( ! moretodo ) )
+								{
+									return ( 0 );
+								}
+
+								if ( moretodo )
+								{
+									*moretodo = 1;
+								}
+
+								break;
+							}
 						}
-						else
+						if ( ( ! funcdata->file_request.filearray[funcdata->fileargpos] ) ||
+					     ( ! funcdata->file_request.filearray[funcdata->fileargpos][0] ) )
 						{
-							if(moretodo)
-								*moretodo = 1;
+							IDOpus->LFreeRemember ( &funcdata->file_request.filearraykey );
+							funcdata->file_request.filearray = NULL;
 							break;
 						}
 					}
-					if(!funcdata->file_request.filearray[funcdata->fileargpos][0])
+					for ( f = pos + 1; f < line_len; f++ )
 					{
-						IDOpus->LFreeRemember(&funcdata->file_request.filearraykey);
-						funcdata->file_request.filearray = NULL;
-						break;
+						if ( function[f] == FUNC_ENDARG || function[f] == 0 )
+						{
+							break;
+						}
 					}
-				}
-				for(f = pos + 1; f < line_len; f++)
-					if(function[f] == FUNC_ENDARG || function[f] == 0)
-						break;
-				pos = f;
-				break;
-			}
-			h = -1;
-			switch (function[pos + 1])
-			{
-			case 'f':
-				h = 0;
-				break;
-			case 'F':
-				h = DFRF_MULTI;
-				break;
-			case 'd':
-				h = DFRF_DIRREQ;
-				break;
-			case 'o':
-				h = DFRF_FONT;
-				break;
-			}
-			if(h == -1)
-				break;
-			++pos;
-			buftitpos = -1;
-			for(f = pos + 1; f < line_len; f++)
-			{
-				if(function[f] == ':' && buftitpos == -1)
-				{
-					function[f] = 0;
-					buftitpos = f + 1;
-				}
-				if(function[f] == FUNC_ENDARG)
-				{
-					function[f] = 0;
+
+					pos = f;
 					break;
 				}
-			}
-			if(!function[(pos + 1)])
-				funcdata->file_request.title = globstring[STR_FILE_REQUEST];
-			else
-				funcdata->file_request.title = (STR)function + pos + 1;
-			buf3[0] = 0;
-			if(buftitpos > -1)
-				build_default_string(&function[buftitpos], buf3, funcdata->last_file, funcdata->source_path, funcdata->dest_path, sizeof(buf3));
-			else if(h & DFRF_FONT)
-				strlcpy(buf3, "FONTS:", sizeof(buf3));
-			funcdata->file_request.dirbuf = buf3;
-			funcdata->file_request.filebuf = filebuf;
-			filebuf[0] = 0;
-			if(!(h & DFRF_DIRREQ))
-			{
-				ptr = (STR)IDOS->FilePart(buf3);
-				if(ptr > buf3)
+				h = -1;
+				switch ( function[pos + 1] )
 				{
-					if(ptr[(strlen(ptr) - 1)] != '/')
+					case 'f':
+						h = 0;
+						break;
+					case 'F':
+						h = DFRF_MULTI | DFRF_MULTIPATH;
+						break;
+					case 'd':
+						h = DFRF_DIRREQ;
+						break;
+					case 'o':
+						h = DFRF_FONT;
+						break;
+				}
+				if ( h == -1 )
+				{
+					break;
+				}
+
+				++pos;
+				buftitpos = -1;
+
+				for ( f = pos + 1; f < line_len; f++ )
+				{
+					if ( ( function[f] == ':' ) && ( buftitpos < 0 ) )
 					{
-						strlcpy(filebuf, ptr, sizeof(filebuf));
-						*ptr = 0;
+						buftitpos = f + 1;
+					}
+
+					if ( (unsigned char)function[f] == FUNC_ENDARG )
+					{
+						break;
 					}
 				}
-			}
-			funcdata->file_request.flags = h;
-			if(IDOpus->FileRequest(&funcdata->file_request))
-			{
-				if(h & DFRF_MULTI)
+
+				a = buftitpos >= 0 ? buftitpos - 1 : f;
+				snprintf ( requestTitle, sizeof ( requestTitle ), "%.*s", a - pos - 1, function + pos + 1 );
+				funcdata->file_request.title = requestTitle[0] ? requestTitle : globstring[STR_FILE_REQUEST];
+				buf3[0]						 = 0;
+
+				if ( buftitpos >= 0 )
 				{
-					funcdata->fileargpos = 0;
-					goto domultifiles;
+					snprintf ( defbuf, sizeof ( defbuf ), "%.*s", f - buftitpos, function + buftitpos );
+					build_default_string ( defbuf, buf3, funcdata->last_file, funcdata->source_path, funcdata->dest_path,
+										   sizeof ( buf3 ) );
 				}
-				if(!funcdata->file_request.dirbuf[0])
-					expand_path("", funcdata->file_request.dirbuf);
-				if(!(h & DFRF_DIRREQ))
+				else if ( h & DFRF_FONT )
 				{
-					if(quote)
-						strlcat(buffer, "\"", MAXCOMMANDLEN);
-					strlcat(buffer, funcdata->file_request.dirbuf, MAXCOMMANDLEN);
-					IDOS->AddPart(buffer, filebuf, MAXCOMMANDLEN);
-					if(quote)
-						strlcat(buffer, "\"", MAXCOMMANDLEN);
+					strlcpy ( buf3, "FONTS:", sizeof ( buf3 ) );
+				}
+
+				funcdata->file_request.dirbuf  = buf3;
+				funcdata->file_request.filebuf = filebuf;
+				filebuf[0]					   = 0;
+				if ( ! ( h & DFRF_DIRREQ ) )
+				{
+					ptr = (STR)IDOS->FilePart ( buf3 );
+					if ( ptr > buf3 )
+					{
+						if ( *ptr )
+						{
+							strlcpy ( filebuf, ptr, sizeof ( filebuf ) );
+							*ptr = 0;
+						}
+					}
+				}
+				funcdata->file_request.flags = h;
+				if ( IDOpus->FileRequest ( &funcdata->file_request ) )
+				{
+					if ( h & DFRF_MULTI )
+					{
+						funcdata->fileargpos = 0;
+						goto domultifiles;
+					}
+					if ( ! funcdata->file_request.dirbuf[0] )
+					{
+						expand_path ( "", funcdata->file_request.dirbuf );
+					}
+
+					if ( ! ( h & DFRF_DIRREQ ) )
+					{
+						if ( ( ! IDOS->AddPart ( buf3, filebuf, sizeof ( buf3 ) ) )
+							 || ( addfilename ( buffer, buf3, NULL, quote ) < 0 ) )
+						{
+							return ( 0 );
+						}
+					}
+					else if ( strlcat ( buffer, buf3, MAXCOMMANDLEN ) >= MAXCOMMANDLEN )
+					{
+						return ( 0 );
+					}
 				}
 				else
-					strlcat(buffer, funcdata->file_request.dirbuf, MAXCOMMANDLEN);
-				bufpos = strlen(buffer);
-			}
-			else
-			{
-				myabort();
-				return (0);
-			}
-			pos = f;
-			break;
-		default:
-			buffer[bufpos++] = function[pos];
-			break;
+				{
+					myabort ();
+					return ( 0 );
+				}
+				pos = f;
+				break;
+			default:
+				if ( bufpos >= MAXCOMMANDLEN - 1 )
+				{
+					return ( 0 );
+				}
+
+				buffer[bufpos++] = function[pos];
+				buffer[bufpos]	 = 0;
+				break;
 		}
-		if(bufpos == MAXCOMMANDLEN)
-			break;
+
+		bufpos = strlen ( buffer );
 	}
 	buffer[MAXCOMMANDLEN - 1] = 0;
-	return (1);
+	return ( 1 );
 }
 
-int addfilename(char *buf, char *part1, char *part2, int quote)
+int
+addfilename ( char * buf, char * part1, char * part2, int quote )
 {
-	int c = 0, d;
+	size_t length;
+	size_t used;
 
-	d = strlen(buf);
-	if(d > 0 && !(isspace(buf[d - 1])))
+	used = strlen ( buf );
+
+	if ( ( used > 0 ) && ( ! isspace ( (unsigned char)buf[used - 1] ) ) )
+	{
 		quote = 0;
+	}
 
-	if(quote)
+	length = ( part1 ? strlen ( part1 ) : 0 ) + ( part2 ? strlen ( part2 ) : 0 ) + ( quote ? 2 : 0 );
+
+	if ( length >= MAXCOMMANDLEN - used )
 	{
-		strlcat(buf, "\"", MAXCOMMANDLEN);
-		++c;
+		return ( -1 );
 	}
-	if(part1)
+
+	if ( quote )
 	{
-		strlcat(buf, part1, MAXCOMMANDLEN);
-		c += strlen(part1);
+		strlcat ( buf, "\"", MAXCOMMANDLEN );
 	}
-	if(part2)
+
+	if ( part1 )
 	{
-		strlcat(buf, part2, MAXCOMMANDLEN);
-		c += strlen(part2);
+		strlcat ( buf, part1, MAXCOMMANDLEN );
 	}
-	if(quote)
+
+	if ( part2 )
 	{
-		strlcat(buf, "\"", MAXCOMMANDLEN);
-		++c;
+		strlcat ( buf, part2, MAXCOMMANDLEN );
 	}
-	return (c);
+
+	if ( quote )
+	{
+		strlcat ( buf, "\"", MAXCOMMANDLEN );
+	}
+
+	return ( length );
 }
 
-void parserunline(STR buf, STR buf1, S32 buf1size)
+void
+custunselect ( struct Directory * dir, int rel, struct function_data * funcdata )
 {
-	int a, b, c, d;
+	struct recpath * temp;
 
-	a = strlen(buf);
-	memset(buf1, 0, buf1size);
-	c = 0;
-	for(b = 0; b < a; b++)
-	{
-		if(c == 256)
-			break;
-		if(buf[b] == '{')
-		{
-			if((b + 2) >= a)
-			{
-				buf1[c] = buf[b];
-				++c;
-				continue;
-			}
-			if(buf[(b + 1)] == '{')
-			{
-				buf1[c] = buf[b];
-				++b;
-				++c;
-				continue;
-			}
-
-			switch (buf[(b + 1)])
-			{
-			case 'a':
-				buf1[c] = FUNC_GETARG;
-			case 'A':
-				if(buf[(b + 1)] == 'A')
-					buf1[c] = FUNC_STDARG;
-			case 'v':
-				if(buf[(b + 1)] == 'v')
-					buf1[c] = FUNC_VARIABLE;
-			case 'R':
-				if(buf[(b + 1)] == 'R')
-				{
-					if(buf[(b + 2)] == 's')
-					{
-						buf1[c] = FUNC_GETARG;
-						++b;
-					}
-					else if(buf[(b + 2)] == 'S')
-					{
-						buf1[c] = FUNC_STDARG;
-						++b;
-					}
-					else
-						buf1[c] = FUNC_REQUESTER;
-				}
-				++c;
-				for(d = (b + 2); d < a; d++)
-				{
-					if(buf[d] == '}')
-						break;
-					buf1[c] = buf[d];
-					++c;
-					if(c == 255)
-						break;
-				}
-				buf1[c++] = FUNC_ENDARG;
-				b = d;
-				continue;
-
-			case 'Q':
-				buf1[c++] = FUNC_QUERYINFO;
-				buf1[c++] = buf[b + 2];
-				b += 3;
-				continue;
-			}
-
-			switch (buf[(b + 2)])
-			{
-			case 'r':
-				if(buf[(b + 1)] == 'd')
-					buf1[c] = FUNC_DEST_RR;
-				else if(buf[(b + 1)] == 's')
-					buf1[c] = FUNC_SOURCE_RR;
-				else if(buf[(b + 1)] == 'S')
-					buf1[c] = FUNC_NOSOURCE_RR;
-				else if(buf[(b + 1)] == 'D')
-					buf1[c] = FUNC_NODEST_RR;
-				b += 3;
-				++c;
-				continue;
-
-			case 'u':
-				if(buf[(b + 1)] == 'o')
-					buf1[c] = FUNC_ONEFILE_NO;
-				else if(buf[(b + 1)] == 'O')
-					buf1[c] = FUNC_ALLFILES_NO;
-				else if(buf[(b + 1)] == 'f')
-					buf1[c] = FUNC_ONEPATH_NO;
-				else if(buf[(b + 1)] == 'F')
-					buf1[c] = FUNC_ALLPATHS_NO;
-				b += 3;
-				++c;
-				continue;
-
-			case '}':
-				switch (buf[(b + 1)])
-				{
-				case 'o':
-					buf1[c] = FUNC_ONEFILE;
-					break;
-				case 'O':
-					buf1[c] = FUNC_ALLFILES;
-					break;
-				case 's':
-					buf1[c] = FUNC_SOURCE;
-					break;
-				case 'd':
-					buf1[c] = FUNC_DEST;
-					break;
-				case 'f':
-					buf1[c] = FUNC_ONEPATH;
-					break;
-				case 'F':
-					buf1[c] = FUNC_ALLPATHS;
-					break;
-				case 'p':
-					buf1[c] = FUNC_SCREENNAME;
-					break;
-				}
-				b += 2;
-				++c;
-				continue;
-			}
-		}
-		buf1[c] = buf[b];
-		++c;
-		if(c == buf1size)
-			break;
-	}
-}
-
-void custunselect(struct Directory *dir, int rel, struct function_data *funcdata)
-{
-	struct recpath *temp;
-	int win;
+	int				 win;
 
 	win = funcdata->activewin;
 
-	if(!status_iconified && !(status_flags & STATUS_FROMHOTKEY) && !func_external_file[0])
+	if ( ! status_iconified && ! ( status_flags & STATUS_FROMHOTKEY ) && ! func_external_file[0] )
 	{
-		if(rel && dir->name[0])
+		if ( rel && dir->name[0] )
 		{
-			if((temp = IDOpus->LAllocRemember(&funcdata->reload_memkey, sizeof(struct recpath), MEMF_CLEAR)) &&
-			   (temp->path = IDOpus->LAllocRemember(&funcdata->reload_memkey, FILEBUF_SIZE, MEMF_CLEAR)))
+			if ( ( temp = IDOpus->LAllocRemember ( &funcdata->reload_memkey, sizeof ( struct recpath ), MEMF_CLEAR ) )
+				 && ( temp->path = IDOpus->LAllocRemember ( &funcdata->reload_memkey, FILEBUF_SIZE, MEMF_CLEAR ) ) )
 			{
-				strlcpy(temp->path, dir->name, FILEBUF_SIZE);
-				if(funcdata->reload_current)
+				strlcpy ( temp->path, dir->name, FILEBUF_SIZE );
+
+				if ( funcdata->reload_current )
+				{
 					funcdata->reload_current->next = temp;
+				}
+
 				funcdata->reload_current = temp;
-				if(!funcdata->reload_first)
+
+				if ( ! funcdata->reload_first )
+				{
 					funcdata->reload_first = temp;
+				}
+
 				temp->next = NULL;
 			}
 		}
-		unselect(win, dir);
+		unselect ( win, dir );
 	}
 }
 
-void doreloadfiles(struct function_data *funcdata)
+void
+doreloadfiles ( struct function_data * funcdata )
 {
-	char buf[256];
-	struct recpath *rel;
-	int off;
+	struct recpath * rel;
+
+	char			 buf[256];
+	int				 off;
 
 	rel = funcdata->reload_first;
 	off = dopus_curwin[funcdata->activewin]->offset;
-	while (rel)
+	while ( rel )
 	{
-		strlcpy(buf, funcdata->source_path, 256);
-		strlcat(buf, rel->path, 256);
-		reload_file(funcdata->activewin, buf);
+		strlcpy ( buf, funcdata->source_path, 256 );
+		strlcat ( buf, rel->path, 256 );
+		reload_file ( funcdata->activewin, buf );
 		rel = rel->next;
 	}
 	dopus_curwin[funcdata->activewin]->offset = off;
-	refreshwindow(funcdata->activewin, 0);
+	refreshwindow ( funcdata->activewin, 0 );
 }
 
-struct Directory *reload_file(int win, char *name)
+struct Directory *
+reload_file ( int win, char * name )
 {
-	struct ExamineData *data = NULL;
-	struct Directory *cust, *ret = NULL;
+	struct ExamineData * data;
+	struct Directory *	 cust;
+	struct Directory *ret;
 
-	if((data = IDOS->ExamineObjectTags(EX_StringName, name, TAG_END)))
+	data = NULL;
+	ret = NULL;
+
+	if ( ( data = IDOS->ExamineObjectTags ( EX_StringName, name, TAG_END ) ) )
 	{
-		if((cust = findfile(dopus_curwin[win], data->Name, NULL)))
+		if ( ( cust = findfile ( dopus_curwin[win], data->Name, NULL ) ) )
 		{
-			removefile(cust, dopus_curwin[win], win, FALSE);
+			removefile ( cust, dopus_curwin[win], win, FALSE );
 		}
-		ret = (struct Directory *)addfile(dopus_curwin[win], win, data->Name, data->FileSize, returntype(data), &(data->Date), data->Comment, data->Protection, returntype(data), FALSE, NULL, NULL, data->OwnerUID, data->OwnerGID);
-		IDOS->FreeDosObject(DOS_EXAMINEDATA, data);
+		ret = (struct Directory *)addfile ( dopus_curwin[win], win, data->Name, data->FileSize, returntype ( data ),
+											&( data->Date ), data->Comment, data->Protection, returntype ( data ), FALSE, NULL,
+											NULL, data->OwnerUID, data->OwnerGID );
+		IDOS->FreeDosObject ( DOS_EXAMINEDATA, data );
 	}
 	else
 	{
-		if((cust = findfile(dopus_curwin[win], (STR)IDOS->FilePart(name), NULL)))
-			removefile(cust, dopus_curwin[win], win, FALSE);
+		if ( ( cust = findfile ( dopus_curwin[win], (STR)IDOS->FilePart ( name ), NULL ) ) )
+		{
+			removefile ( cust, dopus_curwin[win], win, FALSE );
+		}
 	}
 
-	return (ret);
+	return ( ret );
 }
 
-int openscriptfile(struct dopusfuncpar *par, struct function_data *funcdata)
+int
+openscriptfile ( struct dopusfuncpar * par, struct function_data * funcdata )
 {
-	char buf[2048], buf2[2048];
-	int a;
-	struct ExamineData *data = NULL;
-	PTR context = NULL;
-	BPTR tlock = 0;
+	struct ExamineData * data;
 
-	if(funcdata->output_file)
+	char		 buf2[PATHBUF_SIZE + 16];
+	const char * tempVolume;
+	char		 buf[PATHBUF_SIZE];
+	char		 workspace[44];
+	BPTR		 tlock;
+	U32			 unique;
+
+	if ( funcdata->output_file )
 	{
-		return (1);
+		return ( 1 );
 	}
 
-	if(par->which & FLAG_CDSOURCE && !funcdata->source_path[0])
+	if ( par->which & FLAG_CDSOURCE && ! funcdata->source_path[0] )
 	{
-		if(!(simplerequest(TDRIMAGE_QUESTION, globstring[STR_NO_SOURCE_SELECTED], globstring[STR_CONTINUE], str_cancelstring, NULL)))
+		if ( ! ( simplerequest ( TDRIMAGE_QUESTION, globstring[STR_NO_SOURCE_SELECTED], globstring[STR_CONTINUE],
+								 str_cancelstring, NULL ) ) )
 		{
-			myabort();
-			return (0);
+			myabort ();
+			return ( 0 );
 		}
 	}
-	else if(par->which & FLAG_CDDEST && !funcdata->dest_path[0])
+	else if ( par->which & FLAG_CDDEST && ! funcdata->dest_path[0] )
 	{
-		if(!(simplerequest(TDRIMAGE_QUESTION, globstring[STR_NO_DESTINATION_SELECTED], globstring[STR_CONTINUE], str_cancelstring, NULL)))
+		if ( ! ( simplerequest ( TDRIMAGE_QUESTION, globstring[STR_NO_DESTINATION_SELECTED], globstring[STR_CONTINUE],
+								 str_cancelstring, NULL ) ) )
 		{
-			myabort();
-			return (0);
+			myabort ();
+			return ( 0 );
 		}
 	}
 
-	makereselect(&func_reselection, funcdata->activewin);
+	makereselect ( &func_reselection, funcdata->activewin );
 
-	IDOS->SetProcWindow((PTR)-1L);
+	IDOS->SetProcWindow ( (PTR)-1L );
 
-	if((tlock = IDOS->Lock("T:", SHARED_LOCK)))
+	tlock	   = IDOS->Lock ( "T:", SHARED_LOCK );
+	tempVolume = tlock ? "T:" : "RAM:";
+
+	if ( tlock )
 	{
-		IUtility->Strlcpy(buf, "T:", 2048);
-		IDOS->UnLock(tlock);
-	}
-	else
-	{
-		IUtility->Strlcpy(buf, "RAM:", 2048);
+		IDOS->UnLock ( tlock );
 	}
 
-	if((context = IDOS->ObtainDirContextTags(EX_StringName, buf, TAG_END)))
+	if ( config->errorflags & ERROR_ENABLE_DOS )
 	{
-		while((data = IDOS->ExamineDir(context)))
-		{
-			if(EXD_IS_FILE(data))
-			{
-				if(IUtility->Strnicmp(data->Name, "dopustemp", 9) == 0)
-				{
-					IDOS->Delete(data->Name);
-				}
-			}
-		}
-		IDOS->ReleaseDirContext(context);
+		IDOS->SetProcWindow ( Window );
 	}
 
-	if(config->errorflags & ERROR_ENABLE_DOS)
+	unique = IUtility->GetUniqueID ();
+	snprintf ( workspace, sizeof ( workspace ), "%sdopus-command-%08lx", tempVolume, (unsigned long)unique );
+	tlock = IDOS->CreateDir ( workspace );
+
+	if ( ! tlock )
 	{
-		IDOS->SetProcWindow(Window);
+		doerror ( -1 );
+
+		return ( 0 );
 	}
 
-	for(a = 0; a < 100; a++)
+	IDOS->UnLock ( tlock );
+	snprintf ( funcdata->scriptname, sizeof ( funcdata->scriptname ), "%s/script", workspace );
+	funcdata->output_file = IDOS->Open ( funcdata->scriptname, MODE_NEWFILE );
+
+	if ( ! funcdata->output_file )
 	{
-		snprintf(funcdata->scriptname, sizeof(funcdata->scriptname), "%sdopustemp.tmp%d", buf, a);
-		if((funcdata->output_file = IDOS->Open(funcdata->scriptname, MODE_NEWFILE)))
-		{
-			break;
-		}
-	}
-	if(!funcdata->output_file)
-	{
-		doerror(-1);
-		return (0);
+		doerror ( -1 );
+		funcdata->scriptname[0] = 0;
+		IDOS->Delete ( workspace );
+
+		return ( 0 );
 	}
 
-	snprintf(funcdata->tempfile, sizeof(funcdata->tempfile), "%sdopusout.tmp%d", buf, a);
+	snprintf ( funcdata->tempfile, sizeof ( funcdata->tempfile ), "%s/output", workspace );
 
 	rec_pathkey = NULL;
 
-	snprintf(buf, sizeof(buf), "\"%s\" -s\n", str_dopusrt_path);
-	IDOS->Write(funcdata->output_file, buf, strlen(buf));
-
-	if(par->which & FLAG_SHELLUP)
+	snprintf ( buf, sizeof ( buf ), "\"%s\" -s\n", str_dopusrt_path );
+	if ( ! write_script ( funcdata->output_file, buf ) )
 	{
-		if(config->shellstartup[0])
+		return ( 0 );
+	}
+
+	if ( par->which & FLAG_SHELLUP )
+	{
+		if ( config->shellstartup[0] )
 		{
-			strlcpy(buf, "S:", 40); // sizeof(buf) ??
-			strlcat(buf, config->shellstartup, 40); // sizeof(buf) ??
+			strlcpy ( buf, "S:", 40 );				   // sizeof(buf) ??
+			strlcat ( buf, config->shellstartup, 40 ); // sizeof(buf) ??
 		}
 		else
 		{
-			strlcpy(buf, "S:Shell-Startup", sizeof(buf));
+			strlcpy ( buf, "S:Shell-Startup", sizeof ( buf ) );
 		}
 
-		if((data = IDOS->ExamineObjectTags(EX_StringName, buf, TAG_END)))
+		if ( ( data = IDOS->ExamineObjectTags ( EX_StringName, buf, TAG_END ) ) )
 		{
-			snprintf(buf2, sizeof(buf2), "Execute %s\n", buf);
-			IDOS->Write(funcdata->output_file, buf2, strlen(buf2));
-			IDOS->FreeDosObject(DOS_EXAMINEDATA, data);
+			snprintf ( buf2, sizeof ( buf2 ), "Execute %s\n", buf );
+			IDOS->FreeDosObject ( DOS_EXAMINEDATA, data );
+
+			if ( ! write_script ( funcdata->output_file, buf2 ) )
+			{
+				return ( 0 );
+			}
 		}
 	}
-	if(par->which & FLAG_DOPUSUP)
+	if ( par->which & FLAG_DOPUSUP )
 	{
-		if((data = IDOS->ExamineObjectTags(EX_StringName, "S:DOpus-Startup", TAG_END)))
+		if ( ( data = IDOS->ExamineObjectTags ( EX_StringName, "S:DOpus-Startup", TAG_END ) ) )
 		{
-			IDOS->Write(funcdata->output_file, "Execute S:DOpus-Startup\n", 24);
-			IDOS->FreeDosObject(DOS_EXAMINEDATA, data);
+			IDOS->FreeDosObject ( DOS_EXAMINEDATA, data );
+
+			if ( ! write_script ( funcdata->output_file, "Execute S:DOpus-Startup\n" ) )
+			{
+				return ( 0 );
+			}
 		}
-		else if((data = IDOS->ExamineObjectTags(EX_StringName, "S:DOpusShell-Startup", TAG_END)))
+		else if ( ( data = IDOS->ExamineObjectTags ( EX_StringName, "S:DOpusShell-Startup", TAG_END ) ) )
 		{
-			IDOS->Write(funcdata->output_file, "Execute S:DOpusShell-Startup\n", 29);
-			IDOS->FreeDosObject(DOS_EXAMINEDATA, data);
+			IDOS->FreeDosObject ( DOS_EXAMINEDATA, data );
+
+			if ( ! write_script ( funcdata->output_file, "Execute S:DOpusShell-Startup\n" ) )
+			{
+				return ( 0 );
+			}
 		}
 	}
-	IDOS->Write(funcdata->output_file, "FailAt 999999\n", 14);
+	if ( ! write_script ( funcdata->output_file, "FailAt 999999\n" ) )
+	{
+		return ( 0 );
+	}
 
 	buf[0] = 0;
-	if(status_flags & STATUS_FROMHOTKEY)
+	if ( status_flags & STATUS_FROMHOTKEY )
 	{
-		expand_path("", buf2);
-		snprintf(buf, sizeof(buf), "CD \"%s\"\n", buf2);
+		expand_path ( "", buf2 );
+		snprintf ( buf, sizeof ( buf ), "CD \"%s\"\n", buf2 );
 	}
 	else
 	{
-		if(par->which & FLAG_CDSOURCE && funcdata->source_path[0])
-			snprintf(buf, sizeof(buf), "CD \"%s\"\n", funcdata->source_path);
-		else if(par->which & FLAG_CDDEST)
+		if ( par->which & FLAG_CDSOURCE && funcdata->source_path[0] )
 		{
-			if(!(check_dest_path(funcdata)))
+			snprintf ( buf, sizeof ( buf ), "CD \"%s\"\n", funcdata->source_path );
+		}
+		else if ( par->which & FLAG_CDDEST )
+		{
+			if ( ! ( check_dest_path ( funcdata ) ) )
 			{
-				return (0);
+				return ( 0 );
 			}
-			snprintf(buf, sizeof(buf), "CD \"%s\"\n", funcdata->dest_path);
+			snprintf ( buf, sizeof ( buf ), "CD \"%s\"\n", funcdata->dest_path );
 		}
 	}
-	if(buf[0])
-		IDOS->Write(funcdata->output_file, buf, strlen(buf));
-
-	snprintf(buf, sizeof(buf), "Stack %d\n", (par->stack < 4000) ? 4000 : par->stack);
-	IDOS->Write(funcdata->output_file, buf, strlen(buf));
-
-	if(par->pri != 0)
+	if ( ( buf[0] ) && ( ! write_script ( funcdata->output_file, buf ) ) )
 	{
-		snprintf(buf, sizeof(buf), "ChangeTaskPri %d\n", par->pri);
-		IDOS->Write(funcdata->output_file, buf, strlen(buf));
+		return ( 0 );
 	}
-	return (1);
+
+	snprintf ( buf, sizeof ( buf ), "Stack %d\n", ( par->stack < 4000 ) ? 4000 : par->stack );
+	if ( ! write_script ( funcdata->output_file, buf ) )
+	{
+		return ( 0 );
+	}
+
+	if ( par->pri != 0 )
+	{
+		snprintf ( buf, sizeof ( buf ), "ChangeTaskPri %d\n", par->pri );
+		if ( ! write_script ( funcdata->output_file, buf ) )
+		{
+			return ( 0 );
+		}
+	}
+	return ( 1 );
 }
 
-int closescriptfile(struct dopusfuncpar *par, int run, struct function_data *funcdata)
+int
+closescriptfile ( struct dopusfuncpar * par, int run, struct function_data * funcdata )
 {
-	struct MsgPort *msgport;
-	struct Message *msg;
-	char buf[256], buf2[512], portname[50], pubname[140];
-	int wb2f, setcust = 0, tnil = 0, otemp = 0, oldmodes = 0, okayflag = 0, bit, flags = 0;
+	struct MsgPort * msgport;
+	struct Message * msg;
 
-	if(run > 0 && par && funcdata->output_file)
+	BOOL   notificationsStopped;
+	char   portname[50];
+	char   pubname[140];
+	int	   launchResult;
+	char   buf2[1024];
+	char * filePart;
+	BOOL   keepScript;
+	BOOL   haveScript;
+	char   buf[512];
+	BOOL   okayflag;
+	int	   oldmodes;
+	BPTR   output;
+	BOOL   otemp;
+	BPTR   input;
+	int	   flags;
+	int	   wb2f;
+	int	   bit;
+
+	msgport				 = NULL;
+	flags				 = 0;
+	otemp				 = FALSE;
+	okayflag			 = FALSE;
+	notificationsStopped = FALSE;
+	keepScript			 = FALSE;
+	haveScript			 = funcdata->scriptname[0] != 0;
+
+	if ( run > 0 && par && funcdata->output_file )
 	{
 		flags = par->which;
-		if(flags & FLAG_OUTFILE && status_flags & STATUS_FROMHOTKEY)
+		if ( flags & FLAG_OUTFILE && status_flags & STATUS_FROMHOTKEY )
 		{
 			flags &= ~FLAG_OUTFILE;
 			flags |= FLAG_OUTWIND;
 		}
 
-		okayflag = 1;
 		wb2f = flags & FLAG_WB2F;
-		msgport = NULL;
-		endnotifies();
 
-		if(flags & FLAG_OUTWIND)
+		if ( flags & FLAG_OUTWIND )
 		{
-			snprintf(buf2, sizeof(buf2), "%s \"%s\" from %s", config->outputcmd, config->output, funcdata->scriptname);
-			if(!(flags & FLAG_ASYNC))
+			snprintf ( buf2, sizeof ( buf2 ), "%s \"%s\" from %s", config->outputcmd, config->output, funcdata->scriptname );
+			if ( ! ( flags & FLAG_ASYNC ) )
 			{
-				snprintf(portname, sizeof(portname), "dopus_run%d", system_dopus_runcount);
-//				if(!(msgport = IExec->CreatePort(portname, 0)))
-				if(!(msgport = IExec->AllocSysObjectTags(ASOT_PORT,
-				                                     ASOPORT_Name, portname,
-				                                     TAG_DONE)))
+				snprintf ( portname, sizeof ( portname ), "dopus_run%08lx", (unsigned long)IUtility->GetUniqueID () );
+				if ( ! ( msgport
+						 = IExec->AllocSysObjectTags ( ASOT_PORT, ASOPORT_Name, portname, ASOPORT_Public, TRUE, TAG_DONE ) ) )
 				{
 					goto freeargs;
 				}
 			}
 			else
+			{
 				wb2f = 1;
+			}
+		}
+		else if ( flags & FLAG_ASYNC )
+		{
+			filePart = (STR)IDOS->FilePart ( funcdata->scriptname );
+			/* DOpusRT owns the script until the asynchronous command has exited. */
+			snprintf ( buf2, sizeof ( buf2 ), "\"%s\" -x %.*s", str_dopusrt_path, (int)( filePart - funcdata->scriptname - 1 ),
+					   funcdata->scriptname );
 		}
 		else
-			snprintf(buf2, sizeof(buf2), "%sExecute %s", (flags & FLAG_ASYNC) ? "Run " : "", funcdata->scriptname);
-
-		if(flags & FLAG_OUTWIND)
 		{
-			if(par->delay != 0)
-			{
-				snprintf(buf, sizeof(buf), "\"%s\" -w %d \"%s\"\n", str_dopusrt_path, par->delay, globstring[STR_PRESS_MOUSE_BUTTON]);
-				IDOS->Write(funcdata->output_file, buf, strlen(buf));
-			}
-			if(msgport)
-			{
-				snprintf(buf, sizeof(buf), "\"%s\" -p %s\n", str_dopusrt_path, portname);
-				IDOS->Write(funcdata->output_file, buf, strlen(buf));
-			}
-			IDOS->Write(funcdata->output_file, "EndCLI >NIL:\n", 13);
+			snprintf ( buf2, sizeof ( buf2 ), "Execute %s", funcdata->scriptname );
 		}
 
-		if(str_arcorgname[0])
+		if ( str_arcorgname[0] )
 		{
-			snprintf(buf, sizeof(buf), "Delete \"%s\"\n", funcdata->last_file);
+			snprintf ( buf, sizeof ( buf ), "Delete \"%s\"\n", funcdata->last_file );
 
-			IDOS->Write(funcdata->output_file, buf, strlen(buf));
+			if ( ! write_script ( funcdata->output_file, buf ) )
+			{
+				goto freeargs;
+			}
 			str_arcorgname[0] = 0;
 		}
 
-		IDOS->Close(funcdata->output_file);
+		if ( flags & FLAG_OUTWIND )
+		{
+			if ( par->delay != 0 )
+			{
+				snprintf ( buf, sizeof ( buf ), "\"%s\" -w %d \"%s\"\n", str_dopusrt_path, par->delay,
+						   globstring[STR_PRESS_MOUSE_BUTTON] );
+				if ( ! write_script ( funcdata->output_file, buf ) )
+				{
+					goto freeargs;
+				}
+			}
+			if ( msgport )
+			{
+				snprintf ( buf, sizeof ( buf ), "\"%s\" -p %s\n", str_dopusrt_path, portname );
+				if ( ! write_script ( funcdata->output_file, buf ) )
+				{
+					goto freeargs;
+				}
+			}
+			if ( ! write_script ( funcdata->output_file, "EndCLI >NIL:\n" ) )
+			{
+				goto freeargs;
+			}
+		}
+
+		if ( ! IDOS->Close ( funcdata->output_file ) )
+		{
+			funcdata->output_file = 0;
+			doerror ( -1 );
+			goto freeargs;
+		}
+
 		funcdata->output_file = 0;
+		input				  = IDOS->Open ( "NIL:", MODE_OLDFILE );
+		output				  = 0;
 
-		if(wb2f && (!(flags & FLAG_ASYNC) || !(flags & FLAG_DOPUSF)))
-			IIntuition->WBenchToFront();
-		if(flags & FLAG_OUTWIND && !wb2f && MainScreen)
+		if ( flags & FLAG_OUTFILE )
 		{
-			oldmodes = IIntuition->SetPubScreenModes(SHANGHAI);
-			IIntuition->GetDefaultPubScreen(pubname);
-			IIntuition->SetDefaultPubScreen(str_arexx_portname);
-			setcust = 1;
+			output = IDOS->Open ( funcdata->tempfile, MODE_NEWFILE );
+			otemp  = output != 0;
 		}
 
-		if(flags & FLAG_OUTFILE && (tnil = IDOS->Open(funcdata->tempfile, MODE_NEWFILE)))
-			otemp = 1;
-		if(!tnil)
-			tnil = IDOS->Open("NIL:", MODE_NEWFILE);
-
-		IDOS->SystemTags(buf2, SYS_Input, IDOS->Open("NIL:", MODE_OLDFILE), SYS_Output, tnil, SYS_Asynch, flags & FLAG_ASYNC, TAG_END);
-
-		if(flags & FLAG_OUTWIND && !wb2f && MainScreen)
+		if ( ! output )
 		{
-			IIntuition->SetDefaultPubScreen(pubname);
-			IIntuition->SetPubScreenModes(oldmodes);
-			setcust = 0;
+			output = IDOS->Open ( "NIL:", MODE_NEWFILE );
 		}
 
-		if(msgport && Window)
+		if ( ( ! input ) || ( ! output ) )
 		{
-			IExec->SetSignal(0, SIGBREAKF_CTRL_C);
+			doerror ( -1 );
+
+			if ( input )
+			{
+				IDOS->Close ( input );
+			}
+
+			if ( output )
+			{
+				IDOS->Close ( output );
+			}
+
+			goto freeargs;
+		}
+
+		endnotifies ();
+		notificationsStopped = TRUE;
+
+		if ( ( wb2f ) && ( ( ! ( flags & FLAG_ASYNC ) ) || ( ! ( flags & FLAG_DOPUSF ) ) ) )
+		{
+			IIntuition->WBenchToFront ();
+		}
+
+		oldmodes   = 0;
+		pubname[0] = 0;
+
+		if ( ( flags & FLAG_OUTWIND ) && ( ! wb2f ) && ( MainScreen ) )
+		{
+			oldmodes = IIntuition->SetPubScreenModes ( SHANGHAI );
+			IIntuition->GetDefaultPubScreen ( pubname );
+			IIntuition->SetDefaultPubScreen ( str_arexx_portname );
+		}
+
+		launchResult
+			= IDOS->SystemTags ( buf2, SYS_Input, input, SYS_Output, output, SYS_Asynch, ( flags & FLAG_ASYNC ) != 0, TAG_END );
+
+		if ( ( flags & FLAG_OUTWIND ) && ( ! wb2f ) && ( MainScreen ) )
+		{
+			IIntuition->SetDefaultPubScreen ( pubname[0] ? pubname : NULL );
+			IIntuition->SetPubScreenModes ( oldmodes );
+		}
+
+		if ( ( launchResult == -1 ) || ( ! ( flags & FLAG_ASYNC ) ) )
+		{
+			if ( launchResult == -1 )
+			{
+				doerror ( -1 );
+			}
+
+			IDOS->Close ( input );
+			IDOS->Close ( output );
+		}
+
+		if ( ( launchResult == -1 ) || ( ( msgport ) && ( launchResult != 0 ) ) )
+		{
+			goto freeargs;
+		}
+
+		keepScript = ( flags & FLAG_ASYNC ) != 0;
+
+		if ( msgport )
+		{
+			IExec->SetSignal ( 0, SIGBREAKF_CTRL_C );
+
 			FOREVER
 			{
-				if((bit = IExec->Wait(1 << msgport->mp_SigBit | rexx_signalbit | SIGBREAKF_CTRL_C)) & SIGBREAKF_CTRL_C)
+				msg = IExec->GetMsg ( msgport );
+
+				if ( msg )
 				{
-					status_justabort = status_haveaborted = 0;
+					IExec->ReplyMsg ( msg );
 					break;
 				}
-				if(bit & rexx_signalbit)
+
+				bit = IExec->Wait ( ( 1UL << msgport->mp_SigBit ) | rexx_signalbit | SIGBREAKF_CTRL_C );
+
+				if ( bit & SIGBREAKF_CTRL_C )
 				{
-					rexx_dispatch(0);
-					continue;
+					keepScript = TRUE;
+					goto freeargs;
 				}
-				if((msg = IExec->GetMsg(msgport)))
+
+				if ( bit & rexx_signalbit )
 				{
-					IExec->ReplyMsg(msg);
-					break;
+					rexx_dispatch ( 0 );
 				}
-			}
-//			IExec->DeletePort(msgport);
-			IExec->FreeSysObject(ASOT_PORT, msgport);
-		}
-
-		if(!(flags & FLAG_ASYNC) && tnil)
-			IDOS->Close(tnil);
-
-		if(setcust)
-		{
-			IIntuition->SetDefaultPubScreen(pubname);
-			IIntuition->SetPubScreenModes(oldmodes);
-		}
-
-		if(flags & FLAG_DOPUSF)
-		{
-			if(MainScreen)
-				IIntuition->ScreenToFront(MainScreen);
-
-			if (( Window ) && ! ( Window->Flags & WFLG_BACKDROP ))
-			{
-				IIntuition->WindowToFront(Window);
 			}
 		}
 
-		if(!status_iconified && ! ( status_flags & STATUS_FROMHOTKEY ))
+		okayflag = TRUE;
+
+		if ( flags & FLAG_DOPUSF )
 		{
-			if(funcdata->rereadsource || flags & FLAG_SCANSRCE)
+			if ( MainScreen )
 			{
-				startgetdir(funcdata->activewin, 0);
+				IIntuition->ScreenToFront ( MainScreen );
+			}
+
+			if ( ( Window ) && ! ( Window->Flags & WFLG_BACKDROP ) )
+			{
+				IIntuition->WindowToFront ( Window );
+			}
+		}
+
+		if ( ! status_iconified && ! ( status_flags & STATUS_FROMHOTKEY ) )
+		{
+			if ( funcdata->rereadsource || flags & FLAG_SCANSRCE )
+			{
+				startgetdir ( funcdata->activewin, 0 );
 				funcdata->reload_first = NULL;
 			}
-			if(funcdata->rereaddest || flags & FLAG_SCANDEST)
-				startgetdir(funcdata->inactivewin, 0);
-			if(flags & FLAG_RELOAD && funcdata->reload_first)
-				doreloadfiles(funcdata);
+			if ( funcdata->rereaddest || flags & FLAG_SCANDEST )
+			{
+				startgetdir ( funcdata->inactivewin, 0 );
+			}
+
+			if ( flags & FLAG_RELOAD && funcdata->reload_first )
+			{
+				doreloadfiles ( funcdata );
+			}
 		}
 	}
 
-      freeargs:
-	if(funcdata->output_file)
-		IDOS->Close(funcdata->output_file);
-	if((funcdata->output_file || okayflag) && funcdata->scriptname[0] && (!par || !(flags & FLAG_ASYNC)))
-		IDOS->Delete(funcdata->scriptname);
-	funcdata->output_file = funcdata->scriptname[0] = 0;
+freeargs:
+	if ( msgport )
+	{
+		IExec->Forbid ();
+
+		while ( ( msg = IExec->GetMsg ( msgport ) ) )
+		{
+			IExec->ReplyMsg ( msg );
+		}
+
+		IExec->FreeSysObject ( ASOT_PORT, msgport );
+		IExec->Permit ();
+	}
+
+	if ( funcdata->output_file )
+	{
+		IDOS->Close ( funcdata->output_file );
+	}
+
+	if ( ( funcdata->scriptname[0] ) && ( ! keepScript ) )
+	{
+		IDOS->Delete ( funcdata->scriptname );
+	}
+
+	funcdata->output_file = 0;
 	funcdata->rereaddest = funcdata->rereadsource = 0;
 
-	IDOpus->LFreeRemember(&funcdata->arg_memkey);
-	if(otemp)
+	IDOpus->LFreeRemember ( &funcdata->arg_memkey );
+	funcdata->arg_first	  = NULL;
+	funcdata->arg_current = NULL;
+	funcdata->arg_use	  = NULL;
+	if ( ( otemp ) && ( ! keepScript ) )
 	{
-		viewfile(funcdata->tempfile, globstring[STR_TEMPORARY_OUTPUT_FILE], FUNC_SMARTREAD, NULL, /*NULL,*/ 1, 0);
-		IDOS->Delete(funcdata->tempfile);
-	}
-	IDOpus->LFreeRemember(&rec_pathkey);
-	IDOpus->LFreeRemember(&funcdata->reload_memkey);
-
-	if(Window && !(status_flags & STATUS_FROMHOTKEY))
-		unbusy();
-	if(status_flags & STATUS_VERIFYFAIL)
-		myabort();
-	else if(okayflag)
-	{
-		if(Window && !status_iconified && !(status_flags & STATUS_FROMHOTKEY))
-			okay();
-		if(flags & FLAG_ICONIFY && checkwindowquit())
-			iconify(2, 0, 0);
-		else
-			startnotifies();
-	}
-	return (run);
-}
-
-int getdummyfile(struct Directory *fbuf,  STR dirbuf, S32 dirbufsize)
-{
-	struct FileRequester *aslfreq;
-	char file[FILEBUF_SIZE], buf[2048];
-
-	if(!dirbuf[0])
-	{
-		expand_path("", dirbuf);
-	}
-
-	if((aslfreq = IAsl->AllocAslRequestTags(ASL_FileRequest, ASLFR_Window, Window, ASLFR_TitleText, globstring[STR_SELECT_A_FILE], ASLFR_InitialFile, file, ASLFR_InitialDrawer, dirbuf, TAG_END)))
-	{
-		if((IAsl->AslRequestTags(aslfreq, TAG_END)) == FALSE)
+		if ( okayflag )
 		{
-			IAsl->FreeAslRequest(aslfreq);
-			myabort();
-			return (0);
+			viewfile ( funcdata->tempfile, globstring[STR_TEMPORARY_OUTPUT_FILE], FUNC_SMARTREAD, NULL, 1, 0 );
+		}
+
+		IDOS->Delete ( funcdata->tempfile );
+	}
+	if ( ( haveScript ) && ( ! keepScript ) )
+	{
+		filePart	 = (STR)IDOS->FilePart ( funcdata->scriptname );
+		filePart[-1] = 0;
+		IDOS->Delete ( funcdata->scriptname );
+	}
+
+	funcdata->scriptname[0] = 0;
+	IDOpus->LFreeRemember ( &rec_pathkey );
+	funcdata->recursive_path = NULL;
+	IDOpus->LFreeRemember ( &funcdata->reload_memkey );
+	funcdata->reload_first	 = NULL;
+	funcdata->reload_current = NULL;
+
+	if ( Window && ! ( status_flags & STATUS_FROMHOTKEY ) )
+	{
+		unbusy ();
+	}
+
+	if ( status_flags & STATUS_VERIFYFAIL )
+	{
+		myabort ();
+	}
+	else if ( okayflag )
+	{
+		if ( ( Window ) && ( ! status_iconified ) && ( ! ( status_flags & STATUS_FROMHOTKEY ) ) )
+		{
+			if ( ( keepScript ) && ( otemp ) )
+			{
+				dostatustext ( funcdata->tempfile );
+			}
+			else
+			{
+				okay ();
+			}
+		}
+		if ( flags & FLAG_ICONIFY && checkwindowquit () )
+		{
+			iconify ( 2, 0, 0 );
 		}
 	}
-	else
+
+	if ( notificationsStopped )
 	{
-		myabort();
-		return (0);
+		startnotifies ();
 	}
 
-	if(!aslfreq->fr_Drawer[0])
-	{
-		expand_path("", dirbuf);
-	}
-	else
-	{
-		strlcpy(dirbuf, aslfreq->fr_Drawer, dirbufsize);
-	}
-
-	if(aslfreq->fr_File)
-	{
-		strlcpy(buf, dirbuf, sizeof(buf));
-		IDOS->AddPart(buf, aslfreq->fr_File, sizeof(buf));
-		IAsl->FreeAslRequest(aslfreq);
-		return (filloutdummy(buf, fbuf));
-	}
-	strlcpy(func_single_file, aslfreq->fr_File, sizeof(func_single_file));
-	IAsl->FreeAslRequest(aslfreq);
-	return (1);
+	return ( run && ( ! haveScript || okayflag ) );
 }
 
-int filloutdummy(char *name, struct Directory *fbuf)
+int
+getdummyfile ( struct Directory * fbuf, STR dirbuf, S32 dirbufsize )
 {
-	struct ExamineData *data = NULL;
+	struct FileRequester * request;
 
-	if((data = IDOS->ExamineObjectTags(EX_StringName, name, TAG_END)))
+	char path[PATHBUF_SIZE];
+	BOOL result;
+
+	if ( ! dirbuf[0] )
+	{
+		expand_path ( "", dirbuf );
+	}
+
+	request = IAsl->AllocAslRequestTags ( ASL_FileRequest, ASLFR_Window, Window, ASLFR_TitleText, globstring[STR_SELECT_A_FILE],
+										  ASLFR_InitialFile, "", ASLFR_InitialDrawer, dirbuf, TAG_END );
+
+	if ( ! request )
+	{
+		myabort ();
+
+		return ( FALSE );
+	}
+
+	result = FALSE;
+
+	if ( ( IAsl->AslRequestTags ( request, TAG_END ) ) && ( request->fr_File ) && ( request->fr_File[0] ) )
+	{
+		if ( ( request->fr_Drawer ) && ( request->fr_Drawer[0] ) )
+		{
+			result = strlcpy ( dirbuf, request->fr_Drawer, dirbufsize ) < (size_t)dirbufsize;
+		}
+		else
+		{
+			result = expand_path ( "", dirbuf );
+		}
+
+		if ( result )
+		{
+			result = ( strlcpy ( path, dirbuf, sizeof ( path ) ) < sizeof ( path ) )
+					 && IDOS->AddPart ( path, request->fr_File, sizeof ( path ) ) && filloutdummy ( path, fbuf );
+		}
+	}
+
+	IAsl->FreeAslRequest ( request );
+
+	if ( ! result )
+	{
+		myabort ();
+	}
+
+	return ( result );
+}
+
+int
+filloutdummy ( char * name, struct Directory * fbuf )
+{
+	struct ExamineData * data;
+
+	data = NULL;
+
+	if ( ( data = IDOS->ExamineObjectTags ( EX_StringName, name, TAG_END ) ) )
 	{
 		fbuf->last = fbuf->next = NULL;
-		strlcpy(fbuf->name, data->Name, sizeof(fbuf->name));
-		fbuf->type = returntype(data);
-		if(EXD_IS_FILE(data))
+		strlcpy ( fbuf->name, data->Name, sizeof ( fbuf->name ) );
+		fbuf->type = returntype ( data );
+		if ( EXD_IS_FILE ( data ) )
 		{
 			fbuf->size = data->FileSize;
 		}
@@ -1735,185 +2485,250 @@ int filloutdummy(char *name, struct Directory *fbuf)
 		{
 			fbuf->size = -1;
 		}
-		fbuf->subtype = 0;
+		fbuf->subtype	 = 0;
 		fbuf->protection = data->Protection;
+		fbuf->owner_id	 = data->OwnerUID;
+		fbuf->group_id	 = data->OwnerGID;
 		fbuf->comment = fbuf->dispstr = NULL;
-		getprot(fbuf->protection, fbuf->protbuf);
-		seedate(&data->Date, fbuf->datebuf, 1, sizeof(fbuf->datebuf));
-		IExec->CopyMem(&data->Date, &fbuf->date, sizeof(struct DateStamp));
+		getprot ( fbuf->protection, fbuf->protbuf );
+		seedate ( &data->Date, fbuf->datebuf, 1, sizeof ( fbuf->datebuf ) );
+		IExec->CopyMem ( &data->Date, &fbuf->date, sizeof ( struct DateStamp ) );
 		fbuf->selected = 1;
 
-		IDOS->FreeDosObject(DOS_EXAMINEDATA, data);
+		IDOS->FreeDosObject ( DOS_EXAMINEDATA, data );
 		return 1;
 	}
 
 	return 0;
 }
 
-void do_title_string(char *string, char *buf, int ml, char *name, S32 bufsize)
+void
+do_title_string ( char * string, char * buf, int ml, char * name, S32 bufsize )
 {
-	int a, b, c;
+	int a;
+	int b;
+	int c;
 
-	a = strlen(string);
-	c = 0;
-	for(b = 0; b < a; b++)
+	if ( bufsize <= 0 )
 	{
-		if(string[b] == '%')
+		return;
+	}
+
+	a = strlen ( string );
+	c = 0;
+	for ( b = 0; ( b < a ) && ( c < bufsize - 1 ); b++ )
+	{
+		if ( string[b] == '%' )
 		{
 			buf[c] = 0;
-			if(name)
-				strlcat(buf, name, bufsize);
+
+			if ( name )
+			{
+				strlcat ( buf, name, bufsize );
+			}
 			else
-				addreqfilename(buf, data_active_window, bufsize);
-			c = strlen(buf);
+			{
+				addreqfilename ( buf, data_active_window, bufsize );
+			}
+
+			c = strlen ( buf );
 		}
 		else
 		{
-			if(ml && string[b] == '\\')
+			if ( ml && string[b] == '\\' )
+			{
 				buf[c] = '\n';
+			}
 			else
+			{
 				buf[c] = string[b];
+			}
+
 			++c;
 		}
-		if(c == (256 + (ml * 262)))
-			break;
 	}
 	buf[c] = 0;
 }
 
-void addreqfilename(char *buf, int win, S32 bufsize)
+void
+addreqfilename ( char * buf, int win, S32 bufsize )
 {
-	struct Directory *dir;
+	struct Directory * dir;
 
-	if(func_single_file[0])
-		strlcat(buf, func_single_file, bufsize);
+	if ( func_single_file[0] )
+	{
+		strlcat ( buf, func_single_file, bufsize );
+	}
 	else
 	{
 		dir = dopus_curwin[win]->firstentry;
-		while (dir)
+		while ( dir )
 		{
-			if(dir->selected && dir->type < 0)
+			if ( dir->selected && dir->type < 0 )
+			{
 				break;
+			}
+
 			dir = dir->next;
 		}
-		if(dir && dir->selected && dir->type < 0)
-			strlcat(buf, dir->name, bufsize);
+		if ( dir && dir->selected && dir->type < 0 )
+		{
+			strlcat ( buf, dir->name, bufsize );
+		}
 	}
 }
 
-struct Directory *custgetfirst(struct function_data *funcdata)
+struct Directory *
+custgetfirst ( struct function_data * funcdata )
 {
-	struct Directory *file;
+	struct Directory * file;
 
 	file = funcdata->entry_first;
-	while(file)
+	while ( file )
 	{
-		if((file->type != 0) && (file->selected) && (file->type != ENTRY_CUSTOM))
-			return (file);
+		if ( ( file->type != 0 ) && ( file->selected ) && ( file->type != ENTRY_CUSTOM ) )
+		{
+			return ( file );
+		}
+
 		file = file->next;
 	}
-	return (NULL);
+	return ( NULL );
 }
 
-void custnextsel(struct Directory **dir)
+void
+custnextsel ( struct Directory ** dir )
 {
-	while(*dir)
+	while ( *dir )
 	{
-		if(!(*dir = (*dir)->next))
-			break;
-		if((*dir)->selected)
-			break;
-	}
-}
-
-int check_dest_path(struct function_data *funcdata)
-{
-	if(funcdata->dest_path[0])
-		return (1);
-	if((status_iconified || status_flags & STATUS_FROMHOTKEY) &&
-	   ((getdummypath(funcdata->dest_path, STR_SELECT_DESTINATION_DIR, sizeof(funcdata->dest_path))) ||
-	     !funcdata->dest_path[0]))
-	{
-		myabort();
-		return (0);
-	}
-	if(!funcdata->dest_path[0])
-	{
-		dostatustext(globstring[STR_NO_DESTINATION_SELECTED]);
-		simplerequest(TDRIMAGE_ERROR, globstring[STR_NO_DESTINATION_SELECTED], globstring[STR_CONTINUE], NULL);
-		return (0);
-	}
-	return (1);
-}
-
-S32 getdummypath(STR dir, int title, S32 dirsize)
-{
-	struct FileRequester *asldreq;
-	S32 ret = FALSE;
-
-	if(!dir[0])
-	{
-		expand_path("", dir);
-	}
-
-	if((asldreq = IAsl->AllocAslRequestTags(ASL_FileRequest, ASLFR_Window, Window, ASLFR_TitleText, globstring[title], ASLFR_InitialDrawer, dir, ASLFR_DrawersOnly, TRUE, TAG_END)))
-	{
-		if((ret = IAsl->AslRequestTags(asldreq, TAG_END)))
+		if ( ! ( *dir = ( *dir )->next ) )
 		{
-			if(!asldreq->fr_Drawer[0])
+			break;
+		}
+
+		if ( ( *dir )->selected )
+		{
+			break;
+		}
+	}
+}
+
+int
+check_dest_path ( struct function_data * funcdata )
+{
+	if ( funcdata->dest_path[0] )
+	{
+		return ( 1 );
+	}
+
+	if ( ( status_iconified || status_flags & STATUS_FROMHOTKEY )
+		 && ( ( ! getdummypath ( funcdata->dest_path, STR_SELECT_DESTINATION_DIR, sizeof ( funcdata->dest_path ) ) )
+			  || ! funcdata->dest_path[0] ) )
+	{
+		myabort ();
+		return ( 0 );
+	}
+	if ( ! funcdata->dest_path[0] )
+	{
+		dostatustext ( globstring[STR_NO_DESTINATION_SELECTED] );
+		simplerequest ( TDRIMAGE_ERROR, globstring[STR_NO_DESTINATION_SELECTED], globstring[STR_CONTINUE], NULL );
+		return ( 0 );
+	}
+	return ( 1 );
+}
+
+S32
+getdummypath ( STR dir, int title, S32 dirsize )
+{
+	struct FileRequester * asldreq;
+
+	S32					   ret;
+
+	ret = FALSE;
+
+	if ( ! dir[0] )
+	{
+		expand_path ( "", dir );
+	}
+
+	if ( ( asldreq = IAsl->AllocAslRequestTags ( ASL_FileRequest, ASLFR_Window, Window, ASLFR_TitleText, globstring[title],
+												 ASLFR_InitialDrawer, dir, ASLFR_DrawersOnly, TRUE, TAG_END ) ) )
+	{
+		if ( ( ret = IAsl->AslRequestTags ( asldreq, TAG_END ) ) )
+		{
+			if ( ! asldreq->fr_Drawer[0] )
 			{
-				expand_path("", dir);
+				ret = expand_path ( "", dir );
 			}
 			else
 			{
-				strlcpy(dir, asldreq->fr_Drawer, dirsize);
+				ret = strlcpy ( dir, asldreq->fr_Drawer, dirsize ) < (size_t)dirsize;
 			}
 		}
-		IAsl->FreeAslRequest(asldreq);
+		IAsl->FreeAslRequest ( asldreq );
 	}
 
 	return ret;
 }
 
-void build_default_string(char *string, char *buffer, char *filename, char *sourcepath, char *destpath, S32 bufsize)
+void
+build_default_string ( char * string, char * buffer, char * filename, char * sourcepath, char * destpath, S32 bufsize )
 {
-	int len, a, pos, flag;
-	int buflen = bufsize - 1;
-	char *ptr;
+	const char * replacement;
+	size_t		 pos;
 
-	len = strlen(string);
-	pos = 0;
-	for(a = 0; a < len && pos < buflen; a++)
+	if ( bufsize <= 0 )
 	{
-		if(string[a] == '[' && string[a + 2] == ']')
+		return;
+	}
+
+	pos		  = 0;
+	buffer[0] = 0;
+
+	while ( ( *string ) && ( pos < (size_t)bufsize - 1 ) )
+	{
+		replacement = NULL;
+
+		if ( ( string[0] == '[' ) && ( string[1] ) && ( string[2] == ']' ) )
 		{
-			flag = 1;
-			switch (string[a + 1])
+			switch ( string[1] )
 			{
-			case 'f':
-				strlcpy(&buffer[pos], filename, buflen - pos);
-				break;
-			case 'o':
-				if((ptr = (STR)IDOS->FilePart(filename)))
-					strlcpy(&buffer[pos], ptr, buflen - pos);
-				break;
-			case 's':
-				strlcpy(&buffer[pos], sourcepath, buflen - pos);
-				break;
-			case 'd':
-				strlcpy(&buffer[pos], destpath, buflen - pos);
-				break;
-			default:
-				flag = 0;
-				break;
-			}
-			if(flag)
-			{
-				pos = strlen(buffer);
-				a += 2;
-				continue;
+				case 'f':
+				{
+					replacement = filename;
+					break;
+				}
+
+				case 'o':
+				{
+					replacement = IDOS->FilePart ( filename );
+					break;
+				}
+
+				case 's':
+				{
+					replacement = sourcepath;
+					break;
+				}
+
+				case 'd':
+				{
+					replacement = destpath;
+					break;
+				}
 			}
 		}
-		buffer[pos++] = string[a];
+
+		if ( replacement )
+		{
+			strlcpy ( buffer + pos, replacement, bufsize - pos );
+			pos = strlen ( buffer );
+			string += 3;
+		}
+		else
+		{
+			buffer[pos++] = *string++;
+			buffer[pos]	  = 0;
+		}
 	}
 }

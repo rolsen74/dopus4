@@ -14,6 +14,8 @@
  */
 
 
+#include <limits.h>
+
 #include <exec/exec.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
@@ -57,45 +59,45 @@
 
 int _DOpus_CheckExist(struct DOpusIFace *Self, const char *name, int *size)
 {
-	int a = 0;
-//	BPTR lock;
-	APTR wsave;
 	struct ExamineData *data;
 
-	wsave = IDOS->SetProcWindow((APTR)-1L);
+	APTR saved_window;
+	int result;
 
-	if((data = IDOS->ExamineObjectTags(EX_StringName, name, TAG_END)))
+	if ( size )
 	{
-		if(size)
+		*size = -1;
+	}
+
+	if ( ! name )
+	{
+		return( 0 );
+	}
+
+	result = 0;
+	saved_window = IDOS->SetProcWindow((APTR)-1L);
+	data = IDOS->ExamineObjectTags(EX_StringName, name, TAG_END);
+
+	if ( data )
+	{
+		if ( ( size ) && ( data->FileSize >= 0 ) && ( data->FileSize <= INT_MAX ) )
 		{
 			*size = (int)data->FileSize;
 		}
-		if(EXD_IS_FILE(data))
+
+		if ( EXD_IS_FILE(data) )
 		{
-			a = -1;
+			result = -1;
 		}
-		else if (EXD_IS_DIRECTORY(data))
+		else if ( EXD_IS_DIRECTORY(data) )
 		{
-			a = 1;
+			result = 1;
 		}
-		IDOS->FreeDosObject(DOS_EXAMINEDATA,data);
+
+		IDOS->FreeDosObject(DOS_EXAMINEDATA, data);
 	}
 
-/*	if((lock = IDOS->Lock(name, ACCESS_READ)))
-	{
-		struct FileInfoBlock *fib = IDOS->AllocDosObjectTags(DOS_FIB, NULL);
-		IDOS->Examine(lock, fib);
+	IDOS->SetProcWindow(saved_window);
 
-		if(size)
-			*size = fib->fib_Size;
-
-		a = fib->fib_DirEntryType;
-
-		IDOS->UnLock(lock);
-		IDOS->FreeDosObject(DOS_FIB, fib);
-	}*/
-
-	IDOS->SetProcWindow(wsave);
-
-	return(a);
+	return( result );
 }

@@ -31,8 +31,8 @@ the existing commercial status of Directory Opus 5.
 
 void showcolourvals(int pen, int prop)
 {
-	int a;
 	ULONG cbuf[3];
+	int a;
 
 	IGraphics->SetAPen(rp, pen);
 	IGraphics->RectFill(rp, x_off + 252, y_off + 34, x_off + 287, y_off + 45);
@@ -41,9 +41,13 @@ void showcolourvals(int pen, int prop)
 	for(a = 0; a < 3; a++)
 	{
 		scalecol(&cbuf[a]);
-		sprintf(palette_buf[a], "%ld", cbuf[a]);
+		snprintf(palette_buf[a], sizeof(palette_buf[a]), "%lu", (unsigned long)cbuf[a]);
+
 		if(prop)
+		{
 			IDOpus->FixSliderPot(Window, &palettegads[a], cbuf[a], 1 << bpg, 1, 1);
+		}
+
 		IDOpus->ShowSlider(Window, &palettegads[a]);
 		IIntuition->RefreshGList(&palettegads[a + 3], Window, NULL, 1);
 	}
@@ -51,18 +55,30 @@ void showcolourvals(int pen, int prop)
 
 void updatecolourvals(int pen, int show)
 {
-	ULONG new[3], old[3];
-	int a, ok = 0;
+	long component;
+	ULONG new[3];
+	ULONG old[3];
+	int ok;
+	int a;
+
+	ok = 0;
 
 	if(show == -1)
 	{
 		for(a = 0; a < 3; a++)
 		{
-			new[a] = atoi(palette_buf[a]);
-			if(new[a] < 0)
-				new[a] = 0;
-			else if(new[a] >= (1 << bpg))
-				new[a] = (1 << bpg) - 1;
+			component = strtol(palette_buf[a], NULL, 10);
+
+			if ( component < 0 )
+			{
+				component = 0;
+			}
+			else if ( component >= (1 << bpg) )
+			{
+				component = (1 << bpg) - 1;
+			}
+
+			new[a] = component;
 			scalecolup(&new[a]);
 		}
 		ok = 1;
@@ -73,8 +89,12 @@ void updatecolourvals(int pen, int show)
 		for(a = 0; a < 3; a++)
 		{
 			scalecol(&old[a]);
+
 			if((new[a] = IDOpus->GetSliderPos(&palettegads[a], 1 << bpg, 1)) != old[a])
+			{
 				ok = 1;
+			}
+
 			scalecolup(&new[a]);
 		}
 	}
@@ -88,8 +108,11 @@ void updatecolourvals(int pen, int show)
 
 void showscreencolours(int which, UBYTE **fg, UBYTE **bg, int special)
 {
-	int a, x, y, h;
 	char buf[2];
+	int a;
+	int x;
+	int y;
+	int h;
 
 	if(which & COLOURS_3DBOXES)
 	{
@@ -219,7 +242,9 @@ void showscreencolours(int which, UBYTE **fg, UBYTE **bg, int special)
 				++h;
 			}
 			else
+			{
 				x += 72;
+			}
 		}
 
 		for(a = 0; a < 2; a++)
@@ -303,9 +328,14 @@ void showscreencolours(int which, UBYTE **fg, UBYTE **bg, int special)
 
 void solidblock(struct RastPort *r, STRPTR txt, int x, int y, int w, int h, int fg, int bg, int bord)
 {
-	if(bord & 1)
+	int textWidth;
+
+	if ( bord & 1 )
+	{
 		IDOpus->Do3DBox(r, x, y, w, h, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen);
-	if(!(bord & 4))
+	}
+
+	if ( ! (bord & 4) )
 	{
 		IGraphics->SetAPen(r, screen_pens[bg].pen);
 		IGraphics->RectFill(r, x, y, x + w - 1, y + h - 1);
@@ -313,8 +343,18 @@ void solidblock(struct RastPort *r, STRPTR txt, int x, int y, int w, int h, int 
 		{
 			IGraphics->SetAPen(r, screen_pens[fg].pen);
 			IGraphics->SetBPen(r, screen_pens[bg].pen);
-			IDOpus->UScoreText(r, txt, (bord & 2) ? x + ((w - (strlen(txt) * 8)) / 2) : x, y + ((h - 8) / 2) + 6, -1);
-			IGraphics->SetBPen(rp, screen_pens[0].pen);
+			if ( bord & 2 )
+			{
+				textWidth = IGraphics->TextLength(r, txt, strlen(txt));
+
+				if ( textWidth < w )
+				{
+					x += (w - textWidth) / 2;
+				}
+			}
+
+			IDOpus->UScoreText(r, txt, x, y + ((h - 8) / 2) + 6, -1);
+			IGraphics->SetBPen(r, screen_pens[0].pen);
 		}
 	}
 }
@@ -323,8 +363,13 @@ void showcolourscycle(int fg, int bg, int sel)
 {
 	IGraphics->SetAPen(rp, screen_pens[1].pen);
 	IDOpus->DoCycleGadget(&coloursgad, Window, coloursgadgets, sel);
+
 	if(sel == COLBIT_3DBOXES)
+	{
 		showfuncob(rp, cfg_string[STR_EXAMPLE], 1, 0, CFG_GADGET, x_off + 302, y_off + 23);
+	}
 	else
+	{
 		showfuncob(rp, cfg_string[STR_EXAMPLE], fg, bg, CFG_GADGET, x_off + 302, y_off + 23);
+	}
 }

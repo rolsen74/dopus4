@@ -58,7 +58,9 @@ enum
 	STR_STRING_COUNT
 };
 
-extern char **string_table; // From language.c
+extern const char *const library_strings[STR_STRING_COUNT];
+
+#define CONFIG_STRING_SIZE 4096
 
 /* Same as in program-os4/main12.c ***********************/
 
@@ -71,11 +73,12 @@ void fill_out_border(struct Border *border, int fpen, int bpen, short *shine, sh
 
 /* From dopus_stuff.c ************************************/
 
-char *getstringcopy(char *str);
+char *getstringcopy(const char *str);
 void freestring(char *str);
-int writestring(int file, char *string);
-int readline(char *buf, int pos, char *buf1, int size);
-void AssignDrive(struct ConfigStuff *cstuff, int drv, char *name, char *path);
+int writestring(int file, const char *string);
+int read_config_string(const char *input, int input_size, int position, char *output, int output_size);
+int assign_config_strings(char **old_name, char **old_function, const char *name, const char *function);
+int AssignDrive(struct ConfigStuff *cstuff, int drv, char *name, char *path);
 void linkinnewfiletype(struct ConfigStuff *cstuff, struct dopusfiletype *temp);
 
 /* From gui.c ********************************************/

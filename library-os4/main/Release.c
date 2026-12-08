@@ -54,5 +54,18 @@
 
 ULONG _DOpus_Release(struct DOpusIFace *Self)
 {
-	return(0);
+	ULONG count;
+
+	count = __atomic_load_n(&Self->Data.RefCount, __ATOMIC_RELAXED);
+
+	while ( count )
+	{
+		if ( __atomic_compare_exchange_n(&Self->Data.RefCount, &count, count - 1,
+			FALSE, __ATOMIC_RELAXED, __ATOMIC_RELAXED) )
+		{
+			return( count - 1 );
+		}
+	}
+
+	return( 0 );
 }

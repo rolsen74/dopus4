@@ -57,13 +57,24 @@
 
 int _DOpus_RemoveListView(struct DOpusIFace *Self, struct DOpusListView *view, int count)
 {
-	int realcount = 0;
+	int realcount;
+
+	realcount = 0;
 
 	while(view && realcount < count)
 	{
-		if(view->gadadd)
+		if ( view->gadadd )
+		{
 			IIntuition->RemoveGList(view->window, view->listgads, view->gadadd);
+		}
+
 		Self->LFreeRemember(&view->key);
+		view->gadadd = 0;
+		view->listgads = NULL;
+		view->listimage = NULL;
+		view->listprop = NULL;
+		view->selected = NULL;
+		view->count = 0;
 		view = view->next;
 		++realcount;
 	}

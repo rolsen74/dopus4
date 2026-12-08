@@ -824,3 +824,6 @@ STR_DIR_MESSAGE (//)
 %s directory \"%s\" only\n\n\
 OR directory and all contents?
 ;
+STR_REXX_REPLIES_PENDING (//)
+Cannot quit while ARexx replies are pending.
+;

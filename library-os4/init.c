@@ -30,6 +30,7 @@
 STATIC CONST UBYTE __attribute__ ((used)) verstag[] = VERSTAG " OS4";
 
 struct Interface *INewlib;
+static struct Library *NewlibBase;
 
 struct Library *SysBase;
 struct ExecIFace *IExec;
@@ -46,19 +47,6 @@ struct DOpusBase
 {
 	struct Library LibNode;
 	BPTR SegList;
-
-	UBYTE Flags;
-	UBYTE pad;
-
-	/* Private stuff */
-	PLANEPTR pdb_cycletop;
-	PLANEPTR pdb_cyclebot;
-	PLANEPTR pdb_check;
-	ULONG pad1;
-	ULONG pad2;
-	ULONG pad3;
-	ULONG pad4;
-	ULONG pdb_Flags;
 };
 
 /*
@@ -81,134 +69,157 @@ int32 _start(void)
 }
 
 
-/* Open the library */
-STATIC struct Library *libOpen(struct LibraryManagerInterface *Self, ULONG version)
+static struct Interface *open_dependency(const char *name, ULONG version, struct Library **base)
 {
-	struct Library *libBase = (struct Library *)Self->Data.LibBase;
+	*base = IExec->OpenLibrary(name, version);
 
-	if(version > VERSION)
+	if ( ! *base )
 	{
-		return NULL;
+		return( NULL );
 	}
 
-	/* Add any specific open code here. Return 0 before incrementing OpenCnt to fail opening */
-
-	SysBase = (*(struct Library **)4);
-	IExec = (struct ExecIFace *)(*(struct ExecBase **)4)->MainInterface;
-	DOSBase = IExec->OpenLibrary("dos.library", 50L);
-	IDOS = (struct DOSIFace *)IExec->GetInterface(DOSBase, "main", 1, NULL);
-	GfxBase = IExec->OpenLibrary("graphics.library", 50L);
-	IGraphics = (struct GraphicsIFace *)IExec->GetInterface(GfxBase, "main", 1, NULL);
-	IntuitionBase = IExec->OpenLibrary("intuition.library", 50L);
-	IIntuition = (struct IntuitionIFace *)IExec->GetInterface(IntuitionBase, "main", 1, NULL);
-	UtilityBase = IExec->OpenLibrary("utility.library", 50L);
-	IUtility = (struct UtilityIFace *)IExec->GetInterface(UtilityBase, "main", 1, NULL);
-
-	/* Add up the open count */
-	libBase->lib_OpenCnt++;
-	return (struct Library *)libBase;
-
+	return( IExec->GetInterface(*base, "main", 1, NULL) );
 }
 
-
-/* Close the library */
-STATIC APTR libClose(struct LibraryManagerInterface *Self)
+static void close_dependency(struct Interface *interface, struct Library *base)
 {
-	struct Library *libBase = (struct Library *)Self->Data.LibBase;
-	/* Make sure to undo what open did */
+	if ( interface )
+	{
+		IExec->DropInterface(interface);
+	}
 
-	IExec->DropInterface((struct Interface *)IDOS);
-	IExec->CloseLibrary(DOSBase);
-	IExec->DropInterface((struct Interface *)IGraphics);
-	IExec->CloseLibrary(GfxBase);
-	IExec->DropInterface((struct Interface *)IIntuition);
-	IExec->CloseLibrary(IntuitionBase);
-	IExec->DropInterface((struct Interface *)IUtility);
-	IExec->CloseLibrary(UtilityBase);
-
-	/* Make the close count */
-	((struct Library *)libBase)->lib_OpenCnt--;
-
-	return 0;
+	if ( base )
+	{
+		IExec->CloseLibrary(base);
+	}
 }
 
-
-/* Expunge the library */
-STATIC APTR libExpunge(struct LibraryManagerInterface * Self)
+static void close_dependencies(void)
 {
-	/* If your library cannot be expunged, return 0 */
-	struct ExecIFace *IExec = (struct ExecIFace *)(*(struct ExecBase **)4)->MainInterface;
-	APTR result = (APTR) 0;
-	struct DOpusBase *libBase = (struct DOpusBase *)Self->Data.LibBase;
-
-	if(libBase->LibNode.lib_OpenCnt == 0)
-	{
-		struct Library *newlibbase = INewlib->Data.LibBase;
-
-		result = (APTR) libBase->SegList;
-		/* Undo what the init code did */
-
-		IExec->DropInterface(INewlib);
-		IExec->CloseLibrary(newlibbase);
-
-		IExec->Remove((struct Node *)libBase);
-		IExec->DeleteLibrary((struct Library *)libBase);
-	}
-	else
-	{
-		result = (APTR) 0;
-		libBase->LibNode.lib_Flags |= LIBF_DELEXP;
-	}
-	return result;
+	close_dependency((struct Interface *)IUtility, UtilityBase);
+	close_dependency((struct Interface *)IIntuition, IntuitionBase);
+	close_dependency((struct Interface *)IGraphics, GfxBase);
+	close_dependency((struct Interface *)IDOS, DOSBase);
+	close_dependency(INewlib, NewlibBase);
 }
 
-/* The ROMTAG Init Function */
-STATIC struct Library *libInit(struct Library *LibraryBase, APTR seglist, struct Interface *exec)
+static APTR libExpunge(struct LibraryManagerInterface *Self)
 {
-	struct Library *newlibbase;
-	struct DOpusBase *libBase = (struct DOpusBase *)LibraryBase;
-	struct ExecIFace *IExec __attribute__ ((unused)) = (struct ExecIFace *)exec;
+	struct DOpusBase *base;
 
-	libBase->LibNode.lib_Node.ln_Type = NT_LIBRARY;
-	libBase->LibNode.lib_Node.ln_Pri = 0;
-	libBase->LibNode.lib_Node.ln_Name = (STRPTR)"dopus.library";
-	libBase->LibNode.lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
-	libBase->LibNode.lib_Version = VERSION;
-	libBase->LibNode.lib_Revision = REVISION;
-	libBase->LibNode.lib_IdString = (APTR)VSTRING;
+	BPTR segment;
 
-	libBase->SegList = (BPTR) seglist;
+	base = (struct DOpusBase *)Self->Data.LibBase;
 
-	newlibbase = IExec->OpenLibrary("newlib.library", 52);
-	if (newlibbase)
+	if ( base->LibNode.lib_OpenCnt )
 	{
-		INewlib = IExec->GetInterface(newlibbase, "main", 1, NULL);
+		base->LibNode.lib_Flags |= LIBF_DELEXP;
+
+		return( NULL );
 	}
 
-	if (INewlib)
+	segment = base->SegList;
+	IExec->Remove((struct Node *)base);
+	close_dependencies();
+	IExec->DeleteLibrary(&base->LibNode);
+
+	return( (APTR)segment );
+}
+
+static struct Library *libOpen(struct LibraryManagerInterface *Self, ULONG version)
+{
+	struct Library *base;
+
+	base = Self->Data.LibBase;
+
+	if ( ( version > base->lib_Version ) || ( base->lib_OpenCnt == 0xffff ) )
 	{
-		return (struct Library *)libBase;
-	}
-	else
-	{
-//		IExec->DebugPrintF("foobar.library couldn't open newlib.library V52\n");
-		IExec->Alert(AT_Recovery|AG_OpenLib);
-		return NULL;
+		return( NULL );
 	}
 
-	return (struct Library *)libBase;
+	base->lib_Flags &= ~LIBF_DELEXP;
+	++base->lib_OpenCnt;
+
+	return( base );
+}
+
+static APTR libClose(struct LibraryManagerInterface *Self)
+{
+	struct Library *base;
+
+	base = Self->Data.LibBase;
+
+	if ( ! base->lib_OpenCnt )
+	{
+		return( NULL );
+	}
+
+	--base->lib_OpenCnt;
+
+	if ( ( ! base->lib_OpenCnt ) && ( base->lib_Flags & LIBF_DELEXP ) )
+	{
+		return( libExpunge(Self) );
+	}
+
+	return( NULL );
+}
+
+static struct Library *libInit(struct Library *library, APTR segment, struct Interface *exec)
+{
+	struct DOpusBase *base;
+
+	base = (struct DOpusBase *)library;
+	IExec = (struct ExecIFace *)exec;
+	SysBase = exec->Data.LibBase;
+
+	library->lib_Node.ln_Type = NT_LIBRARY;
+	library->lib_Node.ln_Pri = 0;
+	library->lib_Node.ln_Name = (STRPTR)"dopus.library";
+	library->lib_Flags = LIBF_SUMUSED | LIBF_CHANGED;
+	library->lib_Version = VERSION;
+	library->lib_Revision = REVISION;
+	library->lib_IdString = (APTR)VSTRING;
+	base->SegList = (BPTR)segment;
+
+	INewlib = open_dependency("newlib.library", 52, &NewlibBase);
+	IDOS = (struct DOSIFace *)open_dependency("dos.library", 50, &DOSBase);
+	IGraphics = (struct GraphicsIFace *)open_dependency("graphics.library", 50, &GfxBase);
+	IIntuition = (struct IntuitionIFace *)open_dependency("intuition.library", 50, &IntuitionBase);
+	IUtility = (struct UtilityIFace *)open_dependency("utility.library", 50, &UtilityBase);
+
+	if ( ( ! INewlib ) || ( ! IDOS ) || ( ! IGraphics ) || ( ! IIntuition ) || ( ! IUtility ) )
+	{
+		close_dependencies();
+
+		return( NULL );
+	}
+
+	return( library );
 }
 
 /* ------------------- Manager Interface ------------------------ */
 /* These are generic. Replace if you need more fancy stuff */
-STATIC LONG _manager_Obtain(struct LibraryManagerInterface *Self)
+STATIC ULONG _manager_Obtain(struct LibraryManagerInterface *Self)
 {
-	return ++Self->Data.RefCount;
+	return( __atomic_add_fetch(&Self->Data.RefCount, 1, __ATOMIC_RELAXED) );
 }
 
 STATIC ULONG _manager_Release(struct LibraryManagerInterface * Self)
 {
-	return --Self->Data.RefCount;
+	ULONG count;
+
+	count = __atomic_load_n(&Self->Data.RefCount, __ATOMIC_RELAXED);
+
+	while ( count )
+	{
+		if ( __atomic_compare_exchange_n(&Self->Data.RefCount, &count, count - 1,
+			FALSE, __ATOMIC_RELAXED, __ATOMIC_RELAXED) )
+		{
+			return( count - 1 );
+		}
+	}
+
+	return( 0 );
 }
 
 /* Manager interface vectors */
@@ -258,7 +269,7 @@ STATIC CONST CONST_APTR libInterfaces[] =
 
 STATIC CONST struct TagItem libCreateTags[] =
 {
-	{CLT_DataSize, sizeof(struct Library)},
+	{CLT_DataSize, sizeof(struct DOpusBase)},
 	{CLT_InitFunc, (Tag) libInit},
 	{CLT_Interfaces, (Tag) libInterfaces},
 	/* Uncomment the following line if you have a 68k jump table */

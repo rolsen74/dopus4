@@ -32,8 +32,6 @@ CFLAGS		:= -O2
 CFLAGS		+= -I.
 CFLAGS		+= -I../include-os4
 #CFLAGS		+= -DDEBUG
-CFLAGS		+= -gstabs
-CFLAGS		+= -Wno-deprecated-declarations
 
 # Linker Flags
 LDFLAGS		:=
@@ -111,6 +109,8 @@ else ifeq ($(SYS),AOS4)
   CFLAGS	+= -D_AOS4_
   CFLAGS	+= -Isys_aos4
   CFLAGS	+= -mcrt=newlib
+  CFLAGS	+= -g
+  CFLAGS	+= -Wno-deprecated-declarations
 
   LDFLAGS	+= -mcrt=newlib
 
@@ -176,7 +176,7 @@ $(TARGET): $(OBJS)
 	@$(CC) $(LDFLAGS) -o $(TARGET) $(OBJS) $(LIBS)
 
 clean:
-	$(RMDIR) $(OBJDIR) $(TARGET) sd/DOpus_Strings.c sd/DOpus_Strings.h
+	$(RMDIR) $(OBJDIR) $(TARGET)
 
 revision:
 	bumprev -v $(VERSION) -r $(REVISION) -n rVNCd -b rVNCd
@@ -191,6 +191,8 @@ sd/DOpus_Strings.c:	../locale/DOpus4.cd sd/DOpus_Strings.h sd/DOpus_Strings_c.sd
 
 sd/DOpus_Strings.h:	../locale/DOpus4.cd sd/DOpus_Strings_h.sd
 	$(FLEXCAT)		../locale/DOpus4.cd sd/DOpus_Strings.h=sd/DOpus_Strings_h.sd
+
+$(OBJS): sd/DOpus_Strings.h
 
 $(OBJDIR)/%.o: %.c
 	@echo "Compiling '$@'"

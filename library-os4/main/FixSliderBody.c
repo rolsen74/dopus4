@@ -61,68 +61,84 @@
 
 void _DOpus_FixSliderBody(struct DOpusIFace *Self, struct Window *win, struct Gadget *gad, int count, int lines, int show)
 {
-	USHORT body, gh, ih, min;
+	struct PropInfo *property;
 	struct Image *image;
-	struct PropInfo *pinfo;
-	float div;
-	int vh, oh;
 
-	pinfo = (struct PropInfo *)gad->SpecialInfo;
-	if(pinfo->Flags & FREEVERT)
+	BOOL vertical;
+	int previous;
+	int minimum;
+	USHORT body;
+	int track;
+	int knob;
+
+	if ( ( ! gad ) || ( ! gad->SpecialInfo ) )
 	{
-		vh = 0;
-		gh = gad->Height;
-		min = KNOBVMIN;
+		return;
 	}
-	else
+
+	property = (struct PropInfo *)gad->SpecialInfo;
+	vertical = ( property->Flags & FREEVERT ) != 0;
+
+	if ( count <= lines )
 	{
-		vh = 1;
-		gh = gad->Width;
-		min = KNOBHMIN;
-	}
-	if(count <= lines)
 		body = 0xffff;
-	else
-	{
-		body = ((float)0x7fff) / (((float)count) / ((float)lines));
-		body <<= 1;
 	}
-	image = (struct Image *)gad->GadgetRender;
-	if(body == 0)
-		ih = min;
-	else
+	else if ( lines <= 0 )
 	{
-		div = (float)0xffff / (float)body;
-		if(div == 0)
-			div = 1;
-		ih = (int)((float)((float)gh / div));
-		if(ih < min)
-			ih = min;
-	}
-	if(vh)
-		pinfo->HorizBody = body;
-	else
-		pinfo->VertBody = body;
-	if(pinfo->Flags & AUTOKNOB)
-	{
-		if(show && win)
-			IIntuition->NewModifyProp(gad, win, NULL, pinfo->Flags, pinfo->HorizPot, pinfo->VertPot, pinfo->HorizBody, pinfo->VertBody, 1);
+		body = 0;
 	}
 	else
 	{
-		if(vh)
-		{
-			oh = image->Width;
-			image->Width = ih;
-		}
-		else
-		{
-			oh = image->Height;
-			image->Height = ih;
-		}
-		if(show && win && (oh != ih || show == 2))
-			Self->ShowSlider(win, gad);
+		body = ((uint64)0x7fff * lines / count) << 1;
 	}
 
-	return;
+	if ( vertical )
+	{
+		property->VertBody = body;
+	}
+	else
+	{
+		property->HorizBody = body;
+	}
+
+	if ( property->Flags & AUTOKNOB )
+	{
+		if ( ( show ) && ( win ) )
+		{
+			IIntuition->NewModifyProp(gad, win, NULL, property->Flags, property->HorizPot,
+				property->VertPot, property->HorizBody, property->VertBody, 1);
+		}
+
+		return;
+	}
+
+	image = (struct Image *)gad->GadgetRender;
+
+	if ( ! image )
+	{
+		return;
+	}
+
+	track = vertical ? gad->Height : gad->Width;
+	minimum = vertical ? KNOBVMIN : KNOBHMIN;
+	track = track > 0 ? track : 0;
+	knob = (uint32)track * body / 0xffff;
+	knob = knob < minimum ? minimum : knob;
+	knob = knob > track ? track : knob;
+
+	if ( vertical )
+	{
+		previous = image->Height;
+		image->Height = knob;
+	}
+	else
+	{
+		previous = image->Width;
+		image->Width = knob;
+	}
+
+	if ( ( show ) && ( win ) && ( ( previous != knob ) || ( show == 2 ) ) )
+	{
+		Self->ShowSlider(win, gad);
+	}
 }

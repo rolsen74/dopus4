@@ -57,15 +57,16 @@
 
 void _DOpus_LStrnCpy(struct DOpusIFace *Self, char *to, char *from, int len)
 {
-	char c;
-
-	while (len-- >= 0)
+	if ( len < 0 )
 	{
-		c = *from++;
-		*to++ = c;
-		if(!c)
-			break;
+		return;
 	}
-	*(--to) = 0;
-}
 
+	while ( ( len > 0 ) && ( *from ) )
+	{
+		*to++ = *from++;
+		len--;
+	}
+
+	*to = '\0';
+}

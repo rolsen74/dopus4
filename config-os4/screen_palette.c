@@ -31,17 +31,33 @@ the existing commercial status of Directory Opus 5.
 
 void showpalettegad(int one)
 {
-	int a, b, x, y, w, h;
+	int a;
+	int b;
+	int x;
+	int y;
+	int w;
+	int h;
 
 	b = 1 << ((screen_depth > 4) ? 4 : screen_depth);
+
 	if(b == 4)
+	{
 		w = 54;
+	}
 	else
+	{
 		w = 27;
+	}
+
 	if(b == 16)
+	{
 		h = 6;
+	}
 	else
+	{
 		h = 12;
+	}
+
 	x = x_off + 298;
 	y = y_off + 34;
 	for(a = 0; a < b; a++)
@@ -52,8 +68,12 @@ void showpalettegad(int one)
 		palettegad_xy[a][1] = y;
 		palettegad_xy[a][2] = x + w - 1;
 		palettegad_xy[a][3] = y + h - 1;
+
 		if(a == one)
+		{
 			drawcompbox(rp, x, y, w, h);
+		}
+
 		x += w;
 		if(a == 7)
 		{

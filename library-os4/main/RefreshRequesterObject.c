@@ -57,17 +57,27 @@
 
 void _DOpus_RefreshRequesterObject(struct DOpusIFace *Self, struct RequesterBase *reqbase, struct RequesterObject *object)
 {
-	USHORT count;
 	struct RastPort *rp;
 
+	USHORT count;
+
 	if(!reqbase || !reqbase->rb_window)
+	{
 		return;
+	}
+
 	if(object)
+	{
 		count = 1;
+	}
 	else if((object = reqbase->rb_objects))
+	{
 		count = 65535;
+	}
 	else
+	{
 		return;
+	}
 
 	rp = reqbase->rb_window->RPort;
 
@@ -109,7 +119,8 @@ void _DOpus_RefreshRequesterObject(struct DOpusIFace *Self, struct RequesterBase
 			{
 				Self->ObjectText(reqbase, ((Object_Gadget *) object->ro_data)->og_gadget.LeftEdge, ((Object_Gadget *) object->ro_data)->og_gadget.TopEdge, ((Object_Gadget *) object->ro_data)->og_gadget.Width, ((Object_Gadget *) object->ro_data)->og_gadget.Height, ((Object_Gadget *) object->ro_data)->og_text, ((Object_Gadget *) object->ro_data)->og_textpos);
 			}
-			if(((Object_Gadget *) object->ro_data)->og_type == GADGET_TINYGLASS)
+			if ( ( ((Object_Gadget *)object->ro_data)->og_type == GADGET_TINYGLASS ) ||
+				( ((Object_Gadget *)object->ro_data)->og_type == GADGET_GLASS ) )
 			{
 				Self->DoGlassImage(reqbase->rb_window->RPort, &((Object_Gadget *) object->ro_data)->og_gadget, reqbase->rb_shine, reqbase->rb_shadow, 0);
 			}

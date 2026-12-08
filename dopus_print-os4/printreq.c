@@ -78,7 +78,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_LEFT},
 	{RO_HighRecess, TRUE},
 	{TAG_END, 0}
-}, print_file_gadget[] =
+};
+struct TagItem print_file_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_STRING},
@@ -91,7 +92,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_Height, 1},
 	{RO_StringLen, PATHBUF_SIZE},
 	{TAG_END, 0}
-}, print_topmargin_gadget[] =
+};
+struct TagItem print_topmargin_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_INTEGER},
@@ -106,7 +108,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_LEFT},
 	{RO_StringLen, STR_LEN4},
 	{TAG_END, 0}
-}, print_bottommargin_gadget[] =
+};
+struct TagItem print_bottommargin_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_INTEGER},
@@ -121,7 +124,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_LEFT},
 	{RO_StringLen, STR_LEN4},
 	{TAG_END, 0}
-}, print_leftmargin_gadget[] =
+};
+struct TagItem print_leftmargin_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_INTEGER},
@@ -136,7 +140,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_LEFT},
 	{RO_StringLen, STR_LEN4},
 	{TAG_END, 0}
-}, print_rightmargin_gadget[] =
+};
+struct TagItem print_rightmargin_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_INTEGER},
@@ -151,7 +156,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_LEFT},
 	{RO_StringLen, STR_LEN4},
 	{TAG_END, 0}
-}, print_tabsize_gadget[] =
+};
+struct TagItem print_tabsize_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_INTEGER},
@@ -165,7 +171,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_LEFT},
 	{RO_StringLen, 3},
 	{TAG_END, 0}
-}, print_pitch_gadget[] =
+};
+struct TagItem print_pitch_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CYCLE},
@@ -182,7 +189,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_LEFT},
 	{RO_HighRecess, TRUE},
 	{TAG_END, 0}
-}, print_quality_gadget[] =
+};
+struct TagItem print_quality_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CYCLE},
@@ -199,7 +207,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_LEFT},
 	{RO_HighRecess, TRUE},
 	{TAG_END, 0}
-}, print_ejectpage_gadget[] = //eject final page
+};
+struct TagItem print_ejectpage_gadget[] = //eject final page
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -211,7 +220,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_BoolOn, TRUE},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, print_ignore_gadget[] = //ignore bottom margin
+};
+struct TagItem print_ignore_gadget[] = //ignore bottom margin
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -223,7 +233,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_BoolOn, FALSE},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, print_addcr_gadget[] = //add carriage return to formfeed
+};
+struct TagItem print_addcr_gadget[] = //add carriage return to formfeed
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -235,7 +246,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_BoolOn, TRUE},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, print_ejectfirst_gadget[] = //eject blank page before printing
+};
+struct TagItem print_ejectfirst_gadget[] = //eject blank page before printing
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -247,7 +259,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_BoolOn, TRUE},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, print_init_gadget[] = //initialize printer before printing
+};
+struct TagItem print_init_gadget[] = //initialize printer before printing
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -259,7 +272,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_BoolOn, TRUE},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, print_headerfooter_gadget[] =
+};
+struct TagItem print_headerfooter_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CYCLE},
@@ -274,7 +288,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_RIGHT},
 	{RO_HighRecess, TRUE},
 	{TAG_END, 0}
-}, headfoot_title_gadget[] =
+};
+struct TagItem headfoot_title_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -286,7 +301,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_RIGHT},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, headfoot_date_gadget[] =
+};
+struct TagItem headfoot_date_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -298,7 +314,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_RIGHT},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, headfoot_pagenumber_gadget[] =
+};
+struct TagItem headfoot_pagenumber_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CHECK},
@@ -310,7 +327,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_RIGHT},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, headfoot_titlestring_gadget[] =
+};
+struct TagItem headfoot_titlestring_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_STRING},
@@ -324,7 +342,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_Height, 1},
 	{RO_StringLen, HEADFOOT_SIZE},
 	{TAG_END, 0}
-}, headfoot_textstyle_gadget[] =
+};
+struct TagItem headfoot_textstyle_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_CYCLE},
@@ -341,7 +360,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_LEFT},
 	{RO_HighRecess, TRUE},
 	{TAG_END, 0}
-}, output_printer_gadget[] =
+};
+struct TagItem output_printer_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_RADIO},
@@ -353,7 +373,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_RIGHT},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, output_file_gadget[] =
+};
+struct TagItem output_file_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_RADIO},
@@ -365,7 +386,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_RIGHT},
 	{RO_ChkCenter, TRUE},
 	{TAG_END, 0}
-}, output_filerequester_gadget[] =
+};
+struct TagItem output_filerequester_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_TINYGLASS},
@@ -379,7 +401,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_HeightFine, 4},
 	{RO_HighRecess, TRUE},
 	{TAG_END, 0}
-}, output_filestring_gadget[] =
+};
+struct TagItem output_filestring_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_STRING},
@@ -393,7 +416,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_Height, 1},
 	{RO_StringLen, PATHBUF_SIZE},
 	{TAG_END, 0}
-}, print_print_gadget[] =
+};
+struct TagItem print_print_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_BOOLEAN},
@@ -407,7 +431,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_CENTER},
 	{RO_HighRecess, TRUE},
 	{TAG_END, 0}
-}, print_exit_gadget[] =
+};
+struct TagItem print_exit_gadget[] =
 {
 	{RO_Type, OBJECT_GADGET},
 	{RO_GadgetType, GADGET_BOOLEAN},
@@ -423,7 +448,8 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_TextPos, TEXTPOS_CENTER},
 	{RO_HighRecess, TRUE},
 	{TAG_END, 0}
-}, print_output_text[] =
+};
+struct TagItem print_output_text[] =
 {
 	{RO_Type, OBJECT_TEXT},
 	{RO_Top, 14},
@@ -431,43 +457,84 @@ struct TagItem print_filerequester_gadget[] = {
 	{RO_LeftFine, -1},
 	{RO_TextNum, STR_OUTPUT_TO},
 	{TAG_END, 0}
-}, *print_gadgets[] =
+};
+struct TagItem *print_gadgets[] =
 {
 	print_filerequester_gadget, print_file_gadget, print_topmargin_gadget, print_bottommargin_gadget, print_leftmargin_gadget, print_rightmargin_gadget, print_tabsize_gadget, print_pitch_gadget, print_quality_gadget, print_ejectpage_gadget, print_ignore_gadget, print_addcr_gadget, print_ejectfirst_gadget, print_init_gadget, print_headerfooter_gadget, headfoot_title_gadget, headfoot_date_gadget, headfoot_pagenumber_gadget, headfoot_titlestring_gadget, headfoot_textstyle_gadget, output_printer_gadget, output_file_gadget, output_filerequester_gadget, output_filestring_gadget, print_print_gadget, print_exit_gadget, NULL
 };
 
-char *text_pitch[3], *text_styles[6], *text_quality[2], *header_footer_text[2];
+char *text_pitch[3];
+char *text_styles[6];
+char *text_quality[2];
+char *header_footer_text[2];
 
 void get_print_default(PrintData * printdata);
 void show_headerfooter_gadgets(struct Gadget **gadgets, struct Window *window, PrintData * printdata, int headerfooter);
 void read_headerfooter_gadgets(struct Gadget **gadgets, struct Window *window, PrintData * printdata, int headerfooter);
 int check_print_gadget(struct Window *window, struct Gadget *gad, int min, int max, USHORT code);
 
+static int show_print_number(char *buffer, size_t capacity, int value, int maximum)
+{
+	if ( value < 1 )
+	{
+		value = 1;
+	}
+	else if ( value > maximum )
+	{
+		value = maximum;
+	}
+
+	snprintf(buffer, capacity, "%d", value);
+
+	return( value );
+}
+
 void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslist, int argc, char **argv)
 {
 	struct RequesterBase printreq;
-	struct IntuiMessage *msg;
-	struct Window *window;
-	struct Gadget **gadgets, *refgad = NULL;
-	struct AppWindow *appwindow = NULL;
-	struct MsgPort *appport = NULL;
-	struct AppMessage *appmsg;
-	ULONG class;
-	USHORT code, gadgetid = 0, qual;
-	APTR iaddress;
 	struct StringExtend stringex;
-	PrintData *printdata;
-	int a, headerfooter = 0, waitbits, result;
+	struct AppWindow *appwindow;
+	struct AppMessage *appmsg;
+	struct IntuiMessage *msg;
 	struct Requester busyreq;
-	char *print_file_buffer, *print_topmargin_buffer;
-	char *print_bottommargin_buffer, *print_leftmargin_buffer;
-	char *print_rightmargin_buffer, *print_tabsize_buffer;
+	struct Gadget **gadgets;
+	struct MsgPort *appport;
+	struct Window *window;
+	struct Gadget *refgad;
+	PrintData *printdata;
+
+	char *print_bottommargin_buffer;
+	char *print_rightmargin_buffer;
 	char *output_filestring_buffer;
+	char *print_leftmargin_buffer;
+	char *print_topmargin_buffer;
+	char *print_tabsize_buffer;
+	char *print_file_buffer;
+	int headerfooter;
+	USHORT gadgetid;
+	APTR iaddress;
+	int waitbits;
+	ULONG class;
+	USHORT code;
+	USHORT qual;
+	int a;
+
+	refgad = NULL;
+	appwindow = NULL;
+	appport = NULL;
+	gadgetid = 0;
+	headerfooter = 0;
 
 	for(a = 0; a < 3; a++)
+	{
 		text_pitch[a] = string_table[STR_PICA + a];
+	}
+
 	for(a = 0; a < 6; a++)
+	{
 		text_styles[a] = string_table[STR_NORMAL + a];
+	}
+
 	for(a = 0; a < 2; a++)
 	{
 		text_quality[a] = string_table[STR_DRAFT + a];
@@ -514,8 +581,11 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 	stringex.InitialModes = 0;
 	stringex.EditHook = NULL;
 	stringex.WorkBuffer = NULL;
+
 	for(a = 0; a < 4; a++)
+	{
 		stringex.Reserved[a] = 0;
+	}
 
 	if(!(printdata = IExec->AllocVecTags(sizeof(PrintData),
 	     AVT_Type, MEMF_SHARED, AVT_ClearWithValue, 0, TAG_END)))
@@ -528,7 +598,10 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 	for(a = 0; a < 2; a++)
 	{
 		if((window = IDOpus->OpenDORequester(&printreq)))
+		{
 			break;
+		}
+
 		IDOpus->CloseRequester(&printreq);
 
 		switch (a)
@@ -561,26 +634,25 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 	print_tabsize_buffer = ((struct StringInfo *)gadgets[PRINT_TABSIZE]->SpecialInfo)->Buffer;
 	output_filestring_buffer = ((struct StringInfo *)gadgets[OUTPUT_FILESTRING]->SpecialInfo)->Buffer;
 
-	/* result unused - eliminates compiler warnings */
 	if(portname)
 	{
 		argslist->file_data = print_file_buffer;
-		result = dopus_message(DOPUSMSG_GETNEXTFILE, (APTR) argslist, portname);
+		dopus_message(DOPUSMSG_GETNEXTFILE, (APTR) argslist, portname);
 	}
 	else if(argc > 0)
+	{
 		strlcpy(print_file_buffer, argv[0], PATHBUF_SIZE);
+	}
 	else
+	{
 		print_file_buffer[0] = 0;
+	}
 
-	if(printdata->top_margin < 1)
-		printdata->top_margin = 1;
-	snprintf(print_topmargin_buffer, STR_LEN4, "%d", printdata->top_margin);
-	snprintf(print_bottommargin_buffer, STR_LEN4, "%d", printdata->bottom_margin);
-	if(printdata->left_margin < 1)
-		printdata->left_margin = 1;
-	snprintf(print_leftmargin_buffer, STR_LEN4, "%d", printdata->left_margin);
-	snprintf(print_rightmargin_buffer, STR_LEN4, "%d", printdata->right_margin);
-	snprintf(print_tabsize_buffer, STR_LEN3, "%d", printdata->tab_size);
+	printdata->top_margin = show_print_number(print_topmargin_buffer, STR_LEN4, printdata->top_margin, 999);
+	printdata->bottom_margin = show_print_number(print_bottommargin_buffer, STR_LEN4, printdata->bottom_margin, 999);
+	printdata->left_margin = show_print_number(print_leftmargin_buffer, STR_LEN4, printdata->left_margin, 999);
+	printdata->right_margin = show_print_number(print_rightmargin_buffer, STR_LEN4, printdata->right_margin, 999);
+	printdata->tab_size = show_print_number(print_tabsize_buffer, STR_LEN3, printdata->tab_size, 10);
 
 	strlcpy(output_filestring_buffer, printdata->output_file, PATHBUF_SIZE);
 
@@ -588,29 +660,49 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 	IDOpus->DoCycleGadget(gadgets[PRINT_QUALITY], window, text_quality, printdata->text_quality);
 
 	if(printdata->print_flags & PRINTFLAG_EJECT)
+	{
 		gadgets[PRINT_EJECTPAGE]->Flags |= GFLG_SELECTED;
+	}
 	else
+	{
 		gadgets[PRINT_EJECTPAGE]->Flags &= ~GFLG_SELECTED;
+	}
 
 	if(printdata->print_flags & PRINTFLAG_IGNORE)
+	{
 		gadgets[PRINT_IGNORE]->Flags |= GFLG_SELECTED;
+	}
 	else
+	{
 		gadgets[PRINT_IGNORE]->Flags &= ~GFLG_SELECTED;
+	}
 
 	if(printdata->print_flags & PRINTFLAG_ADDCR)
+	{
 		gadgets[PRINT_ADDCR]->Flags |= GFLG_SELECTED;
+	}
 	else
+	{
 		gadgets[PRINT_ADDCR]->Flags &= ~GFLG_SELECTED;
+	}
 
 	if(printdata->print_flags & PRINTFLAG_EJECTFIRST)
+	{
 		gadgets[PRINT_EJECTFIRST]->Flags |= GFLG_SELECTED;
+	}
 	else
+	{
 		gadgets[PRINT_EJECTFIRST]->Flags &= ~GFLG_SELECTED;
+	}
 
 	if(printdata->print_flags & PRINTFLAG_INIT)
+	{
 		gadgets[PRINT_INITPRINTER]->Flags |= GFLG_SELECTED;
+	}
 	else
+	{
 		gadgets[PRINT_INITPRINTER]->Flags &= ~GFLG_SELECTED;
+	}
 
 	if(printdata->print_flags & PRINTFLAG_FILE)
 	{
@@ -639,6 +731,11 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 
 	for(;;)
 	{
+		if ( IExec->SetSignal(0, 0) & SIGBREAKF_CTRL_C )
+		{
+			goto close_requester;
+		}
+
 		if(appwindow)
 		{
 			while((appmsg = (struct AppMessage *)IExec->GetMsg(appport)))
@@ -716,28 +813,43 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 				{
 				case PRINT_TOPMARGIN:
 					if(check_print_gadget(window, gadgets[PRINT_TOPMARGIN], 1, atoi(print_bottommargin_buffer) - 5, code))
+					{
 						refgad = (struct Gadget *)iaddress;
+					}
+
 					printdata->top_margin = atoi(print_topmargin_buffer);
 					break;
 				case PRINT_BOTTOMMARGIN:
 					if(check_print_gadget(window, gadgets[PRINT_BOTTOMMARGIN], atoi(print_topmargin_buffer) + 5, 999, code))
+					{
 						refgad = (struct Gadget *)iaddress;
+					}
+
 					printdata->bottom_margin = atoi(print_bottommargin_buffer);
 					break;
 				case PRINT_LEFTMARGIN:
 					if(check_print_gadget(window, gadgets[PRINT_LEFTMARGIN], 1, atoi(print_rightmargin_buffer) - 1, code))
+					{
 						refgad = (struct Gadget *)iaddress;
+					}
+
 					printdata->left_margin = atoi(print_leftmargin_buffer);
 					break;
 				case PRINT_RIGHTMARGIN:
 					if(check_print_gadget(window, gadgets[PRINT_RIGHTMARGIN], atoi(print_leftmargin_buffer) + 1, 999, code))
+					{
 						refgad = (struct Gadget *)iaddress;
+					}
+
 					printdata->right_margin = atoi(print_rightmargin_buffer);
 					break;
 
 				case PRINT_TABSIZE:
 					if(check_print_gadget(window, gadgets[PRINT_TABSIZE], 1, 10, code))
+					{
 						IDOpus->ActivateStrGad(gadgets[PRINT_TOPMARGIN], window);
+					}
+
 					printdata->tab_size = atoi(print_tabsize_buffer);
 					break;
 
@@ -745,12 +857,16 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 					if(qual & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))
 					{
 						if((printdata->print_pitch--) == 0)
+						{
 							printdata->print_pitch = PITCH_COUNT - 1;
+						}
 					}
 					else
 					{
 						if((++printdata->print_pitch) == PITCH_COUNT)
+						{
 							printdata->print_pitch = 0;
+						}
 					}
 					IDOpus->DoCycleGadget(gadgets[PRINT_PITCH], window, text_pitch, printdata->print_pitch);
 					break;
@@ -770,12 +886,16 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 					if(qual & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))
 					{
 						if((printdata->headfoot[headerfooter].text_style--) == 0)
+						{
 							printdata->headfoot[headerfooter].text_style = STYLE_COUNT - 1;
+						}
 					}
 					else
 					{
 						if((++printdata->headfoot[headerfooter].text_style) == STYLE_COUNT)
+						{
 							printdata->headfoot[headerfooter].text_style = 0;
+						}
 					}
 					IDOpus->DoCycleGadget(gadgets[HEADFOOT_TEXTSTYLE], window, text_styles, printdata->headfoot[headerfooter].text_style);
 					break;
@@ -786,7 +906,10 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 
 				case OUTPUT_FILEREQUESTER:
 					if(!(get_file_byrequest(gadgets[OUTPUT_FILESTRING], window, 1)))
+					{
 						break;
+					}
+
 				case OUTPUT_FILESTRING:
 					strlcpy(printdata->output_file, output_filestring_buffer, PATHBUF_SIZE);
 					IDOpus->RefreshStrGad(gadgets[OUTPUT_FILESTRING], window);
@@ -805,37 +928,62 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 
 				case PRINT_EJECTPAGE:
 					if(gadgets[PRINT_EJECTPAGE]->Flags & GFLG_SELECTED)
+					{
 						printdata->print_flags |= PRINTFLAG_EJECT;
+					}
 					else
+					{
 						printdata->print_flags &= ~PRINTFLAG_EJECT;
+					}
+
 					break;
 
 				case PRINT_IGNORE:
 					if(gadgets[PRINT_IGNORE]->Flags & GFLG_SELECTED)
+					{
 						printdata->print_flags |= PRINTFLAG_IGNORE;
+					}
 					else
+					{
 						printdata->print_flags &= ~PRINTFLAG_IGNORE;
+					}
+
 					break;
 
 				case PRINT_ADDCR:
 					if(gadgets[PRINT_ADDCR]->Flags & GFLG_SELECTED)
+					{
 						printdata->print_flags |= PRINTFLAG_ADDCR;
+					}
 					else
+					{
 						printdata->print_flags &= ~PRINTFLAG_ADDCR;
+					}
+
 					break;
 
 				case PRINT_EJECTFIRST:
 					if(gadgets[PRINT_EJECTFIRST]->Flags & GFLG_SELECTED)
+					{
 						printdata->print_flags |= PRINTFLAG_EJECTFIRST;
+					}
 					else
+					{
 						printdata->print_flags &= ~PRINTFLAG_EJECTFIRST;
+					}
+
 					break;
 
 				case PRINT_INITPRINTER:
 					if(gadgets[PRINT_INITPRINTER]->Flags & GFLG_SELECTED)
+					{
 						printdata->print_flags |= PRINTFLAG_INIT;
+					}
 					else
+					{
 						printdata->print_flags &= ~PRINTFLAG_INIT;
+					}
+
 					break;
 
 				      startprint:
@@ -843,8 +991,11 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 					read_headerfooter_gadgets(gadgets, window, printdata, headerfooter);
 
 					IDOpus->SetBusyPointer(window);
+
 					if(appwindow)
+					{
 						IWorkbench->RemoveAppWindow(appwindow);
+					}
 
 					while(print_file_buffer[0])
 					{
@@ -857,13 +1008,18 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 						busyreq.BackFill = printreq.rb_bg;
 
 						if(!(printfile(&printreq, print_file_buffer, printdata, &busyreq)))
+						{
 							break;
+						}
 
-						/* result unused - eliminates compiler warnings */
 						if(portname)
 						{
-							result = dopus_message(DOPUSMSG_UNSELECTFILE, (APTR) argslist, portname);
-							result = dopus_message(DOPUSMSG_GETNEXTFILE, (APTR) argslist, portname);
+							dopus_message(DOPUSMSG_UNSELECTFILE, (APTR) argslist, portname);
+
+							if ( ! dopus_message(DOPUSMSG_GETNEXTFILE, (APTR)argslist, portname) )
+							{
+								break;
+							}
 						}
 						else
 						{
@@ -872,7 +1028,9 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 					}
 
 					if(appwindow)
+					{
 						appwindow = IWorkbench->AddAppWindowA(0, 0, window, appport, NULL);
+					}
 
 					IIntuition->ClearPointer(window);
 					if(portname)
@@ -889,37 +1047,66 @@ void do_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslis
 				if(refgad)
 				{
 					IDOpus->RefreshStrGad(refgad, window);
+
 					if(code != 0x9)
+					{
 						activate_next_gadget(refgad, window);
+					}
 				}
 				if(gadgetid != PRINT_EXIT)
+				{
 					break;
+				}
 
 			case IDCMP_VANILLAKEY:
 				if(code != 0x1b)
 				{
 					if(code == '\r')
+					{
 						goto startprint;
+					}
 					else
+					{
 						break;
+					}
 				}
 			case IDCMP_CLOSEWINDOW:
-				if(appwindow)
-					IWorkbench->RemoveAppWindow(appwindow);
-				if(appport)
-					IExec->FreeSysObject(ASOT_PORT, appport);
-				read_headerfooter_gadgets(gadgets, window, printdata, headerfooter);
-				IDOpus->CloseRequester(&printreq);
-				set_print_env(printdata);
-				IExec->FreeVec(printdata);
-				return;
+				goto close_requester;
 			}
 		}
 		waitbits = 1 << window->UserPort->mp_SigBit;
+
 		if(appwindow)
+		{
 			waitbits |= 1 << appport->mp_SigBit;
-		IExec->Wait(waitbits);
+		}
+
+		if ( IExec->Wait(waitbits | SIGBREAKF_CTRL_C) & SIGBREAKF_CTRL_C )
+		{
+			goto close_requester;
+		}
 	}
+
+close_requester:
+	if ( appwindow )
+	{
+		IWorkbench->RemoveAppWindow(appwindow);
+	}
+
+	if ( appport )
+	{
+		while ( (appmsg = (struct AppMessage *)IExec->GetMsg(appport)) )
+		{
+			IExec->ReplyMsg((struct Message *)appmsg);
+		}
+
+		IExec->FreeSysObject(ASOT_PORT, appport);
+	}
+
+	read_headerfooter_gadgets(gadgets, window, printdata, headerfooter);
+	IDOpus->CloseRequester(&printreq);
+	set_print_env(printdata);
+	IExec->FreeVec(printdata);
 }
 
 void get_print_default(PrintData *printdata)
@@ -954,19 +1141,31 @@ void show_headerfooter_gadgets(struct Gadget **gadgets, struct Window *window, P
 	strlcpy(((struct StringInfo *)gadgets[HEADFOOT_TITLESTRING]->SpecialInfo)->Buffer, printdata->headfoot[headerfooter].headfoot_title, HEADFOOT_SIZE);
 
 	if(printdata->headfoot[headerfooter].headfoot_flags & HEADFOOTFLAG_TITLE)
+	{
 		gadgets[HEADFOOT_TITLE]->Flags |= GFLG_SELECTED;
+	}
 	else
+	{
 		gadgets[HEADFOOT_TITLE]->Flags &= ~GFLG_SELECTED;
+	}
 
 	if(printdata->headfoot[headerfooter].headfoot_flags & HEADFOOTFLAG_DATE)
+	{
 		gadgets[HEADFOOT_DATE]->Flags |= GFLG_SELECTED;
+	}
 	else
+	{
 		gadgets[HEADFOOT_DATE]->Flags &= ~GFLG_SELECTED;
+	}
 
 	if(printdata->headfoot[headerfooter].headfoot_flags & HEADFOOTFLAG_PAGE)
+	{
 		gadgets[HEADFOOT_PAGENUMBER]->Flags |= GFLG_SELECTED;
+	}
 	else
+	{
 		gadgets[HEADFOOT_PAGENUMBER]->Flags &= ~GFLG_SELECTED;
+	}
 
 	IIntuition->RefreshGList(gadgets[0], window, NULL, -1);
 }
@@ -976,19 +1175,31 @@ void read_headerfooter_gadgets(struct Gadget **gadgets, struct Window *window, P
 	strlcpy(printdata->headfoot[headerfooter].headfoot_title, ((struct StringInfo *)gadgets[HEADFOOT_TITLESTRING]->SpecialInfo)->Buffer, HEADFOOT_SIZE);
 
 	if(gadgets[HEADFOOT_TITLE]->Flags & GFLG_SELECTED)
+	{
 		printdata->headfoot[headerfooter].headfoot_flags |= HEADFOOTFLAG_TITLE;
+	}
 	else
+	{
 		printdata->headfoot[headerfooter].headfoot_flags &= ~HEADFOOTFLAG_TITLE;
+	}
 
 	if(gadgets[HEADFOOT_DATE]->Flags & GFLG_SELECTED)
+	{
 		printdata->headfoot[headerfooter].headfoot_flags |= HEADFOOTFLAG_DATE;
+	}
 	else
+	{
 		printdata->headfoot[headerfooter].headfoot_flags &= ~HEADFOOTFLAG_DATE;
+	}
 
 	if(gadgets[HEADFOOT_PAGENUMBER]->Flags & GFLG_SELECTED)
+	{
 		printdata->headfoot[headerfooter].headfoot_flags |= HEADFOOTFLAG_PAGE;
+	}
 	else
+	{
 		printdata->headfoot[headerfooter].headfoot_flags &= ~HEADFOOTFLAG_PAGE;
+	}
 }
 
 int check_print_gadget(struct Window *window, struct Gadget *gad, int min, int max, USHORT code)
@@ -996,8 +1207,12 @@ int check_print_gadget(struct Window *window, struct Gadget *gad, int min, int m
 	if(IDOpus->CheckNumGad(gad, window, min, max))
 	{
 		IIntuition->DisplayBeep(NULL);
+
 		if(code != 0x9)
+		{
 			IDOpus->ActivateStrGad(gad, window);
+		}
+
 		return (0);
 	}
 	return (1);

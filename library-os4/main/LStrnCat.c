@@ -14,6 +14,7 @@
  */
 
 
+#include <string.h>
 #include <exec/exec.h>
 #include <proto/exec.h>
 #include <dos/dos.h>
@@ -57,13 +58,13 @@
 
 void _DOpus_LStrnCat(struct DOpusIFace *Self, char *s1, char *s2, int len)
 {
-	while (*s1++);
-	for(s1--;len;len--)
+	s1 += strlen(s1);
+
+	while ( ( len > 0 ) && ( *s2 ) )
 	{
 		*s1++ = *s2++;
-		if (!(*s2))
-			break;
+		len--;
 	}
-	*s1=0;
-}
 
+	*s1 = '\0';
+}

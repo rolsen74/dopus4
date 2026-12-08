@@ -14,13 +14,13 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
 #include <string.h>
 
 #include <exec/exec.h>
 #include <proto/exec.h>
 #include <proto/console.h>
 #include <dos/dos.h>
-#include <dos/dosextens.h>
 #include <libraries/dopus.h>
 #include <intuition/intuition.h>
 #include <dopus/requesters.h>
@@ -62,140 +62,242 @@
 *
 */
 
+static const char *RawkeyName(uint16 code)
+{
+	switch ( code )
+	{
+	case 0x45:
+	{
+		return( "ESCAPE" );
+	}
+
+	case 0x46:
+	{
+		return( "DELETE" );
+	}
+
+	case 0x41:
+	{
+		return( "BACKSPACE" );
+	}
+
+	case 0x42:
+	{
+		return( "TAB" );
+	}
+
+	case 0x44:
+	{
+	}
+
+	case 0x2b:
+	{
+		return( "RETURN" );
+	}
+
+	case 0x5f:
+	{
+		return( "HELP" );
+	}
+
+	case 0x60:
+	{
+	}
+
+	case 0x4c:
+	{
+		return( "CURSOR-UP" );
+	}
+
+	case 0x4d:
+	{
+		return( "CURSOR-DOWN" );
+	}
+
+	case 0x4f:
+	{
+		return( "CURSOR-LEFT" );
+	}
+
+	case 0x4e:
+	{
+		return( "CURSOR-RIGHT" );
+	}
+
+	case 0x43:
+	{
+		return( "ENTER" );
+	}
+
+	case 0x40:
+	{
+		return( "SPACE" );
+	}
+	}
+
+	return( NULL );
+}
+
+static BOOL ConvertRawkey(uint16 code, uint16 qual, char *character)
+{
+	struct ConsoleIFace *console;
+	struct IOStdReq *request;
+	struct InputEvent event;
+	struct MsgPort *port;
+
+	char converted[2];
+	BOOL available;
+
+	port = IExec->AllocSysObjectTags(ASOT_PORT, TAG_END);
+
+	if ( ! port )
+	{
+		return( FALSE );
+	}
+
+	request = IExec->AllocSysObjectTags(ASOT_IOREQUEST,
+	                                    ASOIOR_ReplyPort, port,
+	                                    ASOIOR_Size, sizeof(*request),
+	                                    TAG_END);
+
+	if ( ! request )
+	{
+		IExec->FreeSysObject(ASOT_PORT, port);
+
+		return( FALSE );
+	}
+
+	available = FALSE;
+
+	if ( IExec->OpenDevice("console.device", -1, (struct IORequest *)request, 0) == 0 )
+	{
+		console = (struct ConsoleIFace *)IExec->GetInterface((struct Library *)request->io_Device, "main", 1, NULL);
+
+		if ( console )
+		{
+			available = TRUE;
+			memset(&event, 0, sizeof(event));
+			event.ie_Class = IECLASS_RAWKEY;
+			event.ie_Code = code;
+			event.ie_Qualifier = qual & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT);
+
+			if ( console->RawKeyConvert(&event, converted, sizeof(converted), NULL) > 0 )
+			{
+				*character = converted[0];
+			}
+
+			IExec->DropInterface((struct Interface *)console);
+		}
+
+		IExec->CloseDevice((struct IORequest *)request);
+	}
+
+	IExec->FreeSysObject(ASOT_IOREQUEST, request);
+	IExec->FreeSysObject(ASOT_PORT, port);
+
+	return( available );
+}
+
 int _DOpus_RawkeyToStr(struct DOpusIFace *Self, uint16 code, uint16 qual, char *buf, char *kbuf, int len)
 {
-	struct Device *ConsoleDevice;
-	struct ConsoleIFace *IConsole;
-	struct InputEvent inev;
-	struct MsgPort *port;
-	struct IOStdReq *req;
-	struct Process *myproc;
-	char ocbuf[20], cbuf[20];
-	const char *foo;
+	static const struct
+	{
+		uint16 mask;
+		const char *name;
+	} modifiers[] =
+	{
+		{ IEQUALIFIER_LCOMMAND, "LAMIGA" },
+		{ IEQUALIFIER_RCOMMAND, "RAMIGA" },
+		{ IEQUALIFIER_CONTROL, "CONTROL" },
+		{ IEQUALIFIER_LSHIFT,   "LSHIFT" },
+		{ IEQUALIFIER_RSHIFT,   "RSHIFT" },
+		{ IEQUALIFIER_LALT,     "LALT" },
+		{ IEQUALIFIER_RALT,     "RALT" }
+	};
 
-	if(buf)
-		buf[0] = 0;
-	ocbuf[0] = cbuf[0] = 0;
-	if(code != (uint16) ~ 0 && code != 0xff)
+	char key_name[20];
+	const char *name;
+	char character;
+	size_t index;
+
+	if ( ( buf ) && ( len > 0 ) )
 	{
-		if(code & IECODE_UP_PREFIX)
-			code -= 0x80;
-		if(code >= 0x50 && code <= 0x59)
-			snprintf(cbuf, sizeof(cbuf), "F%d", code - 0x4f);
-		else if(code != (uint16)~0 && code != 0xff)
-		{
-			foo = NULL;
-			switch (code)
-			{
-			case 0x45:
-				foo = "ESCAPE";
-				break;
-			case 0x46:
-				foo = "DELETE";
-				break;
-			case 0x41:
-				foo = "BACKSPACE";
-				break;
-			case 0x42:
-				foo = "TAB";
-				break;
-			case 0x44:
-			case 0x2b:
-				foo = "RETURN";
-				break;
-			case 0x5f:
-				foo = "HELP";
-				break;
-			case 0x60:
-			case 0x4c:
-				foo = "CURSOR-UP";
-				break;
-			case 0x4d:
-				foo = "CURSOR-DOWN";
-				break;
-			case 0x4f:
-				foo = "CURSOR-LEFT";
-				break;
-			case 0x4e:
-				foo = "CURSOR-RIGHT";
-				break;
-			case 0x43:
-				foo = "ENTER";
-				break;
-			case 0x40:
-				foo = "SPACE";
-				break;
-			}
-			if(foo)
-				strlcpy(cbuf, foo, sizeof(cbuf));
-			if(!(myproc = (struct Process *)IExec->FindTask(NULL)))
-				return (0);
-			port = &myproc->pr_MsgPort;
-//			if(!(req = (struct IOStdReq *)IExec->CreateIORequest(port, sizeof(struct IOStdReq))))
-			if (!(req = IExec->AllocSysObjectTags(ASOT_IOREQUEST,
-			                           ASOIOR_ReplyPort, port,
-			                           ASOIOR_Size, sizeof(struct IOStdReq),
-			                           TAG_END)))
-			{
-				return (0);
-			}
-			if(IExec->OpenDevice("console.device", -1, (struct IORequest *)req, 0))
-			{
-//				IExec->DeleteIORequest((struct IORequest *)req);
-				IExec->FreeSysObject(ASOT_IOREQUEST, req);
-				return (0);
-			}
-			ConsoleDevice = (struct Device *)req->io_Device;
-			if(!(IConsole = (struct ConsoleIFace *)IExec->GetInterface((struct Library *)ConsoleDevice, "main", 1, NULL)))
-			{
-//				IExec->DeleteIORequest((struct IORequest *)req);
-				IExec->FreeSysObject(ASOT_IOREQUEST, req);
-				return (0);
-			}
-			inev.ie_NextEvent = NULL;
-			inev.ie_Class = IECLASS_RAWKEY;
-			inev.ie_SubClass = 0L;
-			inev.ie_Code = code;
-			inev.ie_Qualifier = qual & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT);
-			inev.ie_EventAddress = NULL;
-			ocbuf[0] = 0;
-			IConsole->RawKeyConvert(&inev, ocbuf, 2, NULL);
-			ocbuf[1] = 0;
-			IExec->CloseDevice((struct IORequest *)req);
-//			IExec->DeleteIORequest((struct IORequest *)req);
-			IExec->FreeSysObject(ASOT_IOREQUEST, req);
-			if(kbuf)
-				kbuf[0] = ocbuf[0];
-			if(!foo)
-				strlcpy(cbuf, ocbuf, sizeof(cbuf));
-		}
+		buf[0] = '\0';
 	}
-	if(buf)
+
+	if ( kbuf )
 	{
-		if(qual & IEQUALIFIER_LCOMMAND)
-			strlcat(buf, "LAMIGA + ", len);
-		if(qual & IEQUALIFIER_RCOMMAND)
-			strlcat(buf, "RAMIGA + ", len);
-		if(qual & IEQUALIFIER_CONTROL)
-			strlcat(buf, "CONTROL + ", len);
-		if(qual & IEQUALIFIER_LSHIFT)
-			strlcat(buf, "LSHIFT + ", len);
-		if(qual & IEQUALIFIER_RSHIFT)
-			strlcat(buf, "RSHIFT + ", len);
-		if(qual & IEQUALIFIER_LALT)
-			strlcat(buf, "LALT + ", len);
-		if(qual & IEQUALIFIER_RALT)
-			strlcat(buf, "RALT + ", len);
-		if((code == (uint16) ~ 0) || (code == 0xff && buf[0]))
-			buf[strlen(buf) - 3] = 0;
-		else if(cbuf[0])
+		*kbuf = '\0';
+	}
+
+	name = NULL;
+	character = '\0';
+
+	if ( ( code != UINT16_MAX ) && ( code != 0xff ) )
+	{
+		code &= ~IECODE_UP_PREFIX;
+
+		if ( ( code >= 0x50 ) && ( code <= 0x59 ) )
 		{
-			Self->StrToUpper(cbuf, ocbuf);
-			strlcat(buf, "'", len);
-			strlcat(buf, ocbuf, len);
-			strlcat(buf, "'", len);
+			snprintf(key_name, sizeof(key_name), "F%d", code - 0x4f);
+			name = key_name;
+		}
+		else
+		{
+			name = RawkeyName(code);
+
+			if ( ( kbuf ) || ( ( ! name ) && ( buf ) && ( len > 0 ) ) )
+			{
+				if ( ! ConvertRawkey(code, qual, &character) )
+				{
+					return( 0 );
+				}
+			}
+
+			if ( ( ! name ) && ( character ) )
+			{
+				key_name[0] = character;
+				key_name[1] = '\0';
+				Self->StrToUpper(key_name, key_name);
+				name = key_name;
+			}
+		}
+
+		if ( kbuf )
+		{
+			*kbuf = character;
 		}
 	}
 
-	return (1);
+	if ( ( ! buf ) || ( len <= 0 ) )
+	{
+		return( 1 );
+	}
+
+	for ( index = 0; index < sizeof(modifiers) / sizeof(modifiers[0]); index++ )
+	{
+		if ( qual & modifiers[index].mask )
+		{
+			if ( *buf )
+			{
+				strlcat(buf, " + ", len);
+			}
+
+			strlcat(buf, modifiers[index].name, len);
+		}
+	}
+
+	if ( name )
+	{
+		if ( *buf )
+		{
+			strlcat(buf, " + ", len);
+		}
+
+		strlcat(buf, "'", len);
+		strlcat(buf, name, len);
+		strlcat(buf, "'", len);
+	}
+
+	return( 1 );
 }

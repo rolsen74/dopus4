@@ -28,6 +28,7 @@ the existing commercial status of Directory Opus 5.
 */
 
 #include <string.h>
+#include <stdio.h>
 
 #include <proto/dopus.h>
 #include <proto/dos.h>
@@ -38,6 +39,8 @@ the existing commercial status of Directory Opus 5.
 #include <proto/utility.h>
 #include <proto/wb.h>
 
+#include <dos/dostags.h>
+#include <dos/dosextens.h>
 #include <graphics/gfxbase.h>
 #include <devices/input.h>
 #include <workbench/startup.h>
@@ -76,19 +79,74 @@ struct InputEvent *InputHandler(struct InputEvent *ie, struct Task *task)
 	return(ie);
 }
 
+static int run_temporary_script(const char *workspace)
+{
+	const char *identifier;
+	char command[64];
+	char script[48];
+	int result;
+
+	if ( strncmp(workspace, "T:dopus-command-", 16) == 0 )
+	{
+		identifier = workspace + 16;
+	}
+	else if ( strncmp(workspace, "RAM:dopus-command-", 18) == 0 )
+	{
+		identifier = workspace + 18;
+	}
+	else
+	{
+		return( 5 );
+	}
+
+	if ( (strlen(identifier) != 8) || (strspn(identifier, "0123456789abcdef") != 8) )
+	{
+		return( 5 );
+	}
+
+	snprintf(script, sizeof(script), "%s/script", workspace);
+	snprintf(command, sizeof(command), "Execute %s", script);
+	result = IDOS->SystemTags(command, SYS_Input, IDOS->Input(), SYS_Output, IDOS->Output(), TAG_END);
+
+	if ( IDOS->Delete(script) )
+	{
+		/* A captured output file keeps its directory available to the caller. */
+		IDOS->Delete(workspace);
+	}
+
+	return( result < 0 ? 20 : result );
+}
+
 int main(int argc, char **argv)
 {
-	int32 a, out, x, y, flag;
-	struct MsgPort *port, *port1, *cont;
-	struct Process *myproc;
-	struct Message msg;
-	struct Window *win = NULL;
 	struct CommandLineInterface *cli;
 	struct Interrupt *interrupt;
 	struct IOStdReq *inputreq;
+	struct Process *myproc;
+	struct MsgPort *port1;
+	struct MsgPort *port;
+	struct MsgPort *cont;
+	struct Message msg;
+	struct Window *win;
+
+	int32 flag;
+	int32 out;
+	int32 a;
+	int32 x;
+	int32 y;
+
+	win = NULL;
 
 	/* Check for args and exit if none */
-	if (argc < 2) return 5;
+	if (argc < 2)
+	{
+		return 5;
+	}
+
+	if ( (argc == 3) && (strcmp(argv[1], "-x") == 0) )
+	{
+		return( run_temporary_script(argv[2]) );
+	}
 
 	/* Attempt to open the DOPUS.LIBRARY. Look first in default search path, and then look for it on the distribution disk. If we can't find it exit */
 	if(!(DOpusBase = IExec->OpenLibrary("dopus.library", LIB_VER)))
@@ -117,9 +175,11 @@ int main(int argc, char **argv)
 //	if((cont = IDOS->GetConsoleTask()))
 	if((cont = IDOS->GetConsolePort()))
 	{
-		struct InfoData *ind = IDOS->AllocDosObject(DOS_INFODATA, NULL);
+		struct InfoData *ind;
 
-		if(IDOS->DoPkt(cont, ACTION_DISK_INFO, MKBADDR(ind), 0, 0, 0, 0))
+		ind = IDOS->AllocDosObject(DOS_INFODATA, NULL);
+
+		if(IDOS->DoPkt(cont, ACTION_HANDLER_INFO, MKBADDR(ind), 0, 0, 0, 0))
 		{
 			win = (struct Window *)ind->id_VolumeNode;
 		}
@@ -143,11 +203,18 @@ int main(int argc, char **argv)
 			}
 			if(cli && !cli->cli_PathList)
 			{
-				BPTR path = 0L;
+				BPTR path;
+
+				path = 0L;
 
 				for(a = 0; a < 7; a++)
+				{
 					if((path = CloneCommandDir(pathlists[a])))
+					{
 						break;
+					}
+				}
+
 				cli->cli_PathList = path;
 			}
 			break;
@@ -204,8 +271,12 @@ int main(int argc, char **argv)
 									FOREVER
 									{
 										a = IExec->Wait(3);
+
 										if(!win)
+										{
 											break;
+										}
+
 										if(((struct IntuitionBase *)(IIntuition->Data.LibBase))->ActiveWindow == win)
 										{
 											x = win->MouseX;
@@ -213,15 +284,22 @@ int main(int argc, char **argv)
 											if(a & 1)
 											{
 												if((x <= win->BorderLeft) || (x >= win->Width - win->BorderRight) || (y <= win->BorderTop) || (y >= win->Height - win->BorderBottom))
+												{
 													flag = 0;
+												}
 												else
+												{
 													flag = 1;
+												}
 											}
 											else if(a & 2 && flag)
 											{
 												flag = 0;
+
 												if(x > win->BorderLeft && x < win->Width - win->BorderRight && y > win->BorderTop && y < win->Height - win->BorderBottom)
+												{
 													break;
+												}
 											}
 										}
 									}
@@ -287,10 +365,16 @@ struct PathList
 
 BPTR CloneCommandDir(const char *taskname)
 {
-	struct Process *teacher;
 	struct CommandLineInterface *teachcli;
-	struct PathList *wext, *mext, *lastmext = NULL;
-	BPTR newpath = 0L;
+	struct PathList *lastmext;
+	struct Process *teacher;
+	struct PathList *wext;
+	struct PathList *mext;
+
+	BPTR newpath;
+
+	lastmext = NULL;
+	newpath = 0L;
 
 	IExec->Forbid();
 	if((teacher = (struct Process *)IExec->FindTask(taskname)))
@@ -310,11 +394,17 @@ BPTR CloneCommandDir(const char *taskname)
 
 				mext->nextPath = 0L;
 				mext->pathLock = IDOS->DupLock(wext->pathLock);
+
 				if(!newpath)
+				{
 					newpath = MKBADDR(mext);
+				}
 
 				if(lastmext)
+				{
 					lastmext->nextPath = MKBADDR(mext);
+				}
+
 				lastmext = mext;
 			}
 		}
@@ -325,16 +415,24 @@ BPTR CloneCommandDir(const char *taskname)
 
 int setarg(struct WBArg *WBArg, char *name, BPTR curdir)
 {
-	char *p, *lastc;
 	unsigned char c;
+	char *lastc;
+	char *p;
 
 	if(!name || !name[0])
+	{
 		return (1);
+	}
 
 	lastc = NULL;
+
 	for(p = name; *p; p++)
+	{
 		if(*p == ':' || *p == '/')
+		{
 			lastc = p + 1;
+		}
+	}
 
 	if(!lastc)
 	{
@@ -344,12 +442,19 @@ int setarg(struct WBArg *WBArg, char *name, BPTR curdir)
 	else
 	{
 		if(!lastc[0])
+		{
 			return (1);
+		}
+
 		WBArg->wa_Name = lastc;
 		c = lastc[0];
 		lastc[0] = 0;
+
 		if(!(WBArg->wa_Lock = IDOS->Lock(name, ACCESS_READ)))
+		{
 			return (1);
+		}
+
 		*lastc = c;
 	}
 	return (0);

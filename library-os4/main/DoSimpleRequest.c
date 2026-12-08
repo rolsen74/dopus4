@@ -63,177 +63,324 @@
 *
 */
 
-extern char **string_table;
+static BOOL wait_for_requester(struct Window *window, int flags)
+{
+	ULONG signal_mask;
+
+	signal_mask = 1UL << window->UserPort->mp_SigBit;
+
+	if(flags & SRF_CANCEL_ON_BREAK)
+	{
+		signal_mask |= SIGBREAKF_CTRL_C;
+	}
+
+	if(IExec->Wait(signal_mask) & SIGBREAKF_CTRL_C)
+	{
+		IExec->SetSignal(SIGBREAKF_CTRL_C, SIGBREAKF_CTRL_C);
+		return FALSE;
+	}
+
+	return TRUE;
+}
+
+static const char *requester_line(const char *text, int columns, int *length)
+{
+	int visible;
+	int cursor;
+	int wrap;
+
+	wrap = 0;
+	visible = 0;
+
+	for ( cursor = 0; ( cursor < columns ) && ( text[cursor] ) && ( text[cursor] != '\n' ); ++cursor )
+	{
+		switch ( text[cursor] )
+		{
+		case ' ':
+		{
+			if ( cursor > 0 )
+			{
+				wrap = cursor + 1;
+				visible = cursor;
+			}
+
+			break;
+		}
+
+		case '.':
+		case ',':
+		{
+			wrap = cursor + 1;
+			visible = wrap;
+			break;
+		}
+		}
+	}
+
+	*length = cursor;
+
+	if ( ( text[cursor] == '\n' ) || ( text[cursor] == ' ' ) )
+	{
+		return( text + cursor + 1 );
+	}
+
+	if ( ( text[cursor] ) && ( wrap > 0 ) )
+	{
+		*length = visible;
+
+		return( text + wrap );
+	}
+
+	return( text + cursor );
+}
 
 int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struct DOpusSimpleRequest *simple)
 {
-	int textlen, a, b, c, cw, cy, cb, sw, height, maxlen, llen, num;
-	int gwidth = 0, gspace, gx, ty, ac, ogy, gadgetid = 0, ls, gy, last;
-	int gnum, lines, dl, strgad, sfy, hnum, rows = 1, macc, ogx, maxwidth;
-	int winwidth, winheight, xoffset, yoffset, d;
+	struct Screen *public_screen;
 	struct NewWindow *newwindow;
+	struct StringExtend *extend;
 	struct DOpusRemember *key;
-	struct Gadget *gadgets, *contgad, *gad = NULL, *glassgad = NULL;
+	struct StringInfo *sinfo;
+	struct IntuiMessage *Msg;
+	struct Gadget *glassgad;
+	struct Gadget *gadgets;
+	struct Gadget *contgad;
+	struct RastPort testrp;
 	struct Screen *screen;
 	struct Window *Window;
-	struct RastPort *rp, testrp;
-	struct TextFont *fnt, *tfnt;
-	struct StringInfo *sinfo = NULL;
-	struct IntuiMessage *Msg;
-	struct StringExtend *extend = NULL;
-	char *text, *keys, *buf, ch, *strbuf = NULL, **gadptr;
-	uint32 class;
-	uint16 code;
+	struct TextFont *fnt;
+	struct RastPort *rp;
 
-	if(!simple)
+	const char *next_line;
+	char *continue_label;
+	const char *text;
+	char *shortcut;
+	char **gadptr;
+	int winheight;
+	char *strbuf;
+	int maxwidth;
+	int gadgetid;
+	int winwidth;
+	uint32 class;
+	int xoffset;
+	int yoffset;
+	uint16 code;
+	char *keys;
+	int strgad;
+	int height;
+	int maxlen;
+	int gwidth;
+	int gspace;
+	int lines;
+	int gnum;
+	int rows;
+	int macc;
+	int llen;
+	char ch;
+	int sfy;
+	int ogx;
+	int num;
+	int ogy;
+	int dl;
+	int cw;
+	int cy;
+	int cb;
+	int sw;
+	int gx;
+	int ty;
+	int ac;
+	int gy;
+	int a;
+	int b;
+	int c;
+
+	if ( ( ! simple ) || ( ! simple->text ) ||
+		( ( simple->strbuf ) && ( ( simple->strlen < 0 ) || ( simple->strlen >= 32767 ) ) ) )
 	{
-		return(0);
+		return( 0 );
 	}
-	if(!window)
-	{
-		screen = ((struct IntuitionBase *)(IIntuition->Data.LibBase))->FirstScreen;
-		fnt = ((struct GfxBase *)(IGraphics->Data.LibBase))->DefaultFont;
-	}
-	else
+
+	key = NULL;
+	public_screen = NULL;
+	gadgetid = 0;
+	gwidth = 0;
+	rows = 1;
+	strbuf = NULL;
+	glassgad = NULL;
+	sinfo = NULL;
+	extend = NULL;
+
+	if ( window )
 	{
 		screen = window->WScreen;
 		fnt = window->RPort->Font;
 	}
-	if(simple->font)
+	else
+	{
+		public_screen = IIntuition->LockPubScreen(NULL);
+		screen = public_screen;
+		fnt = ((struct GfxBase *)IGraphics->Data.LibBase)->DefaultFont;
+	}
+
+	if ( simple->font )
 	{
 		fnt = simple->font;
 	}
-	tfnt = fnt;
+
+	if ( ( ! screen ) || ( ! fnt ) || ( fnt->tf_XSize <= 0 ) || ( fnt->tf_YSize <= 0 ) )
+	{
+		goto setup_failed;
+	}
 
 	IGraphics->InitRastPort(&testrp);
 	IGraphics->SetFont(&testrp, fnt);
 
 	if(simple->flags & SRF_BORDERS)
-		maxwidth = screen->Width - screen->WBorLeft - screen->WBorRight;
-	else
-		maxwidth = screen->Width;
-
-	ac = macc = 0;
-	for(a = 0, num = 0, hnum = 0; ; a++)
 	{
-		if(!simple->gads[a])
-			break;
-		if(simple->gads[a][0])
+		maxwidth = screen->Width - screen->WBorLeft - screen->WBorRight;
+	}
+	else
+	{
+		maxwidth = screen->Width;
+	}
+
+	ac = 0;
+	macc = 0;
+	gnum = 0;
+
+	for ( a = 0; ( simple->gads ) && ( simple->gads[a] ); ++a )
+	{
+		if ( simple->gads[a][0] == '\n' )
 		{
-			if(simple->gads[a][0] == '\n')
+			++rows;
+
+			if ( ac > macc )
 			{
-				++rows;
-				++hnum;
-				if(ac > macc)
-					macc = ac;
-				ac = 0;
+				macc = ac;
 			}
-			else
-			{
-				if((b = IGraphics->TextLength(&testrp, simple->gads[a], strlen(simple->gads[a])) + fnt->tf_XSize) > gwidth)
-					gwidth = b;
-				++num;
-				++ac;
-			}
+
+			ac = 0;
 		}
 		else
 		{
-			++hnum;
+			if ( simple->gads[a][0] )
+			{
+				b = IGraphics->TextLength(&testrp, simple->gads[a], strlen(simple->gads[a])) + fnt->tf_XSize;
+
+				if ( b > gwidth )
+				{
+					gwidth = b;
+				}
+
+				++gnum;
+			}
+
 			++ac;
 		}
 	}
-	gnum = num;
-	if(simple->strbuf)
-		++num;
-	if(ac > macc)
-		macc = ac;
 
-	key = NULL;
-	textlen = strlen(simple->text);
+	if ( ( gnum > 0 ) && ( ! simple->rets ) )
+	{
+		goto setup_failed;
+	}
+
+	num = gnum;
+
+	if ( simple->strbuf )
+	{
+		++num;
+	}
+
+	if ( ac > macc )
+	{
+		macc = ac;
+	}
 
 	cw = fnt->tf_XSize;
 	cy = fnt->tf_YSize;
 	cb = fnt->tf_Baseline;
 	sw = (maxwidth / cw) - 2;
-	sfy = tfnt->tf_YSize;
+	sfy = cy;
 
-	if(!(text = (STR)Self->LAllocRemember(&key, textlen + 2, MEMF_CLEAR)) || !(keys = (STR)Self->LAllocRemember(&key, gnum, MEMF_CLEAR)) || !(newwindow = (struct NewWindow *)Self->LAllocRemember(&key, sizeof(struct NewWindow), MEMF_CLEAR)) || !(gadgets = (struct Gadget *)Self->LAllocRemember(&key, sizeof(struct Gadget) * (num + 1), MEMF_CLEAR)) || !(contgad = (struct Gadget *)Self->LAllocRemember(&key, sizeof(struct Gadget), MEMF_CLEAR)) || !(gadptr = (char **)Self->LAllocRemember(&key, (num + hnum + 1) * 4, MEMF_CLEAR)) || !(buf = (STR)Self->LAllocRemember(&key, sw + 2, 0)))
+	if ( sw < 1 )
 	{
-		Self->LFreeRemember(&key);
-		return (0);
+		goto setup_failed;
 	}
 
-	if(simple->strbuf)
+	keys = Self->LAllocRemember(&key, gnum, MEMF_CLEAR);
+	newwindow = Self->LAllocRemember(&key, sizeof(*newwindow), MEMF_CLEAR);
+	gadgets = Self->LAllocRemember(&key, sizeof(*gadgets) * (num + 1), MEMF_CLEAR);
+	contgad = Self->LAllocRemember(&key, sizeof(*contgad), MEMF_CLEAR);
+	gadptr = Self->LAllocRemember(&key, sizeof(*gadptr) * (num + 1), MEMF_CLEAR);
+
+	if ( ( ! keys ) || ( ! newwindow ) || ( ! gadgets ) || ( ! contgad ) || ( ! gadptr ) )
 	{
-		if(!(sinfo = (struct StringInfo *)Self->LAllocRemember(&key, sizeof(struct StringInfo), MEMF_CLEAR)) ||
-		   !(extend = (struct StringExtend *)Self->LAllocRemember(&key, sizeof(struct StringExtend), MEMF_CLEAR)) ||
-		   !(strbuf = (STR)Self->LAllocRemember(&key, simple->strlen + 1, MEMF_CLEAR)))
+		goto setup_failed;
+	}
+
+	if ( simple->strbuf )
+	{
+		sinfo = Self->LAllocRemember(&key, sizeof(*sinfo), MEMF_CLEAR);
+		extend = Self->LAllocRemember(&key, sizeof(*extend), MEMF_CLEAR);
+		strbuf = Self->LAllocRemember(&key, simple->strlen + 1, MEMF_CLEAR);
+
+		if ( ( ! sinfo ) || ( ! extend ) || ( ! strbuf ) )
 		{
-			Self->LFreeRemember(&key);
-			return (0);
+			goto setup_failed;
+		}
+
+		sinfo->UndoBuffer = Self->LAllocRemember(&key, simple->strlen + 1, MEMF_CLEAR);
+
+		if ( ! sinfo->UndoBuffer )
+		{
+			goto setup_failed;
 		}
 
 		strlcpy(strbuf, simple->strbuf, simple->strlen + 1);
-		if(simple->flags & SRF_GLASS)
-			glassgad = Self->LAllocRemember(&key, sizeof(struct Gadget), MEMF_CLEAR);
-	}
 
-	IExec->CopyMem(simple->text, text, textlen);
-	if(text[textlen - 1] != 10)
-	{
-		text[textlen] = 10;
-		++textlen;
-	}
-
-	height = maxlen = llen = ls = 0;
-	for(a = 0; a < textlen; a++)
-	{
-		if(text[a] == 10 || llen == sw)
+		if ( simple->flags & SRF_GLASS )
 		{
-			b = a;
-			if(llen == sw)
-			{
-				while (a > ls)
-				{
-					if(text[a] == ' ' || text[a] == '.'
-					   || text[a] == ',')
-					{
-						llen = a - ls;
-						text[a] = 10;
-						break;
-					}
-					--a;
-					--llen;
-				}
-				if(a == ls)
-				{
-					a = b;
-					llen = a - ls;
-				}
-			}
-			height += cy + 1;
-			if((llen = IGraphics->TextLength(&testrp, &text[ls], llen) + fnt->tf_XSize) > maxlen)
-				maxlen = llen;
-			llen = 0;
-			ls = a;
+			glassgad = Self->LAllocRemember(&key, sizeof(*glassgad), MEMF_CLEAR);
 		}
-		else
-			++llen;
 	}
+
+	height = 0;
+	maxlen = 0;
+	text = simple->text;
+
+	do
+	{
+		next_line = requester_line(text, sw, &llen);
+		a = IGraphics->TextLength(&testrp, text, llen) + cw;
+
+		if ( a > maxlen )
+		{
+			maxlen = a;
+		}
+
+		if ( height < screen->Height )
+		{
+			height += cy + 1;
+		}
+
+		text = next_line;
+	} while ( *text );
 
 	if(gwidth < 100)
-		gwidth = 100;
-	if(gwidth * macc > maxwidth)
 	{
-		hnum = 0;
-		gwidth = (gnum) ? maxwidth / gnum : 0;
+		gwidth = 100;
+	}
+
+	if ( ( macc > 0 ) && ( gwidth > maxwidth / macc ) )
+	{
+		gwidth = maxwidth / macc;
 	}
 
 	newwindow->DetailPen = 255;
 	newwindow->BlockPen = 255;
 	newwindow->IDCMPFlags = IDCMP_GADGETUP | IDCMP_VANILLAKEY | IDCMP_MOUSEBUTTONS;
 	newwindow->Flags = WFLG_ACTIVATE | WFLG_BORDERLESS | WFLG_RMBTRAP;
-	newwindow->Type = CUSTOMSCREEN;
+	newwindow->Type = public_screen ? PUBLICSCREEN : CUSTOMSCREEN;
 
 	if(simple->flags & SRF_BORDERS)
 	{
@@ -247,28 +394,49 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 		yoffset = 0;
 	}
 
-	newwindow->Width = maxlen + 8;
+	winwidth = maxlen + 8;
 	a = (gwidth * macc) + ((macc + 2) * 10);
-	if(simple->strbuf && a < ((42 * tfnt->tf_XSize) + 20))
-		a = (42 * tfnt->tf_XSize) + 20;
+
+	if(simple->strbuf && a < ((42 * cw) + 20))
+	{
+		a = (42 * cw) + 20;
+	}
+
 	if(simple->flags & SRF_BORDERS)
 	{
-		newwindow->Width += screen->WBorLeft + screen->WBorRight;
+		winwidth += screen->WBorLeft + screen->WBorRight;
 		a += screen->WBorLeft + screen->WBorRight;
 		newwindow->Flags = WFLG_ACTIVATE | WFLG_RMBTRAP | WFLG_DRAGBAR | WFLG_DEPTHGADGET;
 	}
-	if(newwindow->Width < a)
-		newwindow->Width = a;
-	if(newwindow->Width > screen->Width)
-		newwindow->Width = screen->Width;
+	if ( winwidth < a )
+	{
+		winwidth = a;
+	}
 
-	newwindow->Height = height + 16 + (num ? ((cy + 5) * rows) : 0);
+	if ( winwidth > screen->Width )
+	{
+		winwidth = screen->Width;
+	}
+
+	winheight = height + 16 + (num ? ((cy + 6) * rows) : 0);
+
 	if(simple->flags & SRF_BORDERS)
-		newwindow->Height += yoffset + screen->WBorBottom;
+	{
+		winheight += yoffset + screen->WBorBottom;
+	}
+
 	if(simple->strbuf)
-		newwindow->Height += sfy + 4;
-	if(newwindow->Height > screen->Height)
-		newwindow->Height = screen->Height;
+	{
+		winheight += sfy + 4;
+	}
+
+	if ( winheight > screen->Height )
+	{
+		winheight = screen->Height;
+	}
+
+	newwindow->Width = winwidth;
+	newwindow->Height = winheight;
 
 	if(window)
 	{
@@ -286,13 +454,24 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 	}
 
 	if(newwindow->LeftEdge + newwindow->Width > screen->Width)
+	{
 		newwindow->LeftEdge = screen->Width - newwindow->Width;
+	}
+
 	if(newwindow->TopEdge + newwindow->Height > screen->Height)
+	{
 		newwindow->TopEdge = screen->Height - newwindow->Height;
+	}
+
 	if(newwindow->LeftEdge < 0)
+	{
 		newwindow->LeftEdge = 0;
+	}
+
 	if(newwindow->TopEdge < 0)
+	{
 		newwindow->TopEdge = 0;
+	}
 
 	newwindow->Screen = screen;
 
@@ -305,77 +484,38 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 		winheight -= yoffset + screen->WBorBottom;
 	}
 
+	if ( ( ( gnum > 0 ) && ( gwidth < 1 ) ) ||
+		( ( num > 0 ) && ( (cy + 6) * rows + 4 >= winheight ) ) )
+	{
+		goto setup_failed;
+	}
+
 	ogx = gx = (winwidth - (gwidth * macc)) / (macc + 1);
 	gspace = gx + gwidth;
 
-	ogy = gy = winheight - 4 - (num ? ((cy + 5) * rows) : 0);
+	ogy = gy = winheight - 4 - (num ? ((cy + 6) * rows) : 0);
+
 	if(simple->strbuf)
-		lines = (gy - (sfy + 8) - (7 + cb)) / (cy + 1);
-	else
-		lines = (gy - (7 + cb)) / (cy + 1);
-
-	last = a = 0;
-	strgad = 1;
-	for(b = 0; b < (num + hnum); b++)
 	{
-		if(last && simple->strbuf)
+		lines = (gy - (sfy + 8) - (7 + cb)) / (cy + 1);
+	}
+	else
+	{
+		lines = (gy - (7 + cb)) / (cy + 1);
+	}
+
+	a = 0;
+
+	for ( b = 0; ( simple->gads ) && ( simple->gads[b] ); ++b )
+	{
+		if ( simple->gads[b][0] == '\n' )
 		{
-			gadgets[a].LeftEdge = 10 + cw + xoffset;	// GA_Left
-			c = cb + 7 + (lines * cy);
-			gadgets[a].TopEdge = c + (((ogy - c) - sfy) / 2) + yoffset + 1;	// GA_Top
-			gadgets[a].Width = winwidth - 20 - (cw * 2);	// GA_Width
-			gadgets[a].Height = sfy;	// GA_Height
-			gadgets[a].Flags = GFLG_GADGHCOMP | GFLG_STRINGEXTEND;	// GA_Highlight
-			gadgets[a].Activation = GACT_RELVERIFY | GACT_TOGGLESELECT;	// GA_RelVerify, GA_ToggleSelect
-			if(simple->flags & SRF_LONGINT)
-				gadgets[a].Activation |= GACT_LONGINT;	// STRINGA_LongInt
-			if(simple->flags & SRF_CENTJUST)
-				gadgets[a].Activation |= GACT_STRINGCENTER;	// STRINGA_Justification,GACT_STRINGCENTER
-			if(simple->flags & SRF_RIGHTJUST)
-				gadgets[a].Activation |= GACT_STRINGRIGHT;	// STRINGA_Justification,GACT_STRINGRIGHT
-			gadgets[a].GadgetType = GTYP_STRGADGET;
-			gadgets[a].GadgetID = 65535;	// GA_ID
-			gadgets[a].SpecialInfo = (APTR) sinfo;	// GA_SpecialInfo
-			sinfo->Buffer = strbuf;
-			sinfo->UndoBuffer = Self->LAllocRemember(&key, simple->strlen + 2, MEMF_CLEAR);
-			sinfo->MaxChars = simple->strlen + 1;
-
-			if(simple->flags & SRF_EXTEND)
-				IExec->CopyMem((STR)simple->value, (STR)extend, sizeof(struct StringExtend));
-			else
-			{
-				extend->Font = fnt;
-				extend->Pens[0] = simple->fg;
-				extend->Pens[1] = simple->bg;
-				extend->ActivePens[0] = simple->fg;
-				extend->ActivePens[1] = simple->bg;
-			}
-			sinfo->Extension = extend;
-
-			strgad = a;
-			if(glassgad)
-			{
-				gadgets[a].LeftEdge += 24;
-				gadgets[a].Width -= 24;
-
-				glassgad->LeftEdge = 4 + cw + xoffset;
-				glassgad->TopEdge = gadgets[a].TopEdge - 2;
-				glassgad->Width = 24;
-				glassgad->Height = sfy + 4;
-				glassgad->Flags = GFLG_GADGHCOMP;
-				glassgad->Activation = GACT_RELVERIFY;
-				glassgad->GadgetType = GTYP_BOOLGADGET;
-				glassgad->GadgetID = 65534;
-			}
+			gy += cy + 6;
+			gx = ogx;
 		}
-		else if(simple->gads[b][0])
+		else
 		{
-			if(simple->gads[b][0] == '\n')
-			{
-				gy += cy + 6;
-				gx = ogx - gspace;
-			}
-			else if(a < gnum)
+			if ( simple->gads[b][0] )
 			{
 				gadgets[a].LeftEdge = gx + xoffset;
 				gadgets[a].TopEdge = gy + yoffset;
@@ -386,70 +526,149 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 				gadgets[a].GadgetType = GTYP_BOOLGADGET;
 				gadgets[a].GadgetID = simple->rets[a];
 
-				for(d = 0; simple->gads[b][d]; d++)
-					if(simple->gads[b][d] == '_')
-					{
-						keys[a] = IUtility->ToLower(simple->gads[b][d + 1]);
-						break;
-					}
-				gadptr[a] = simple->gads[b];
+				shortcut = strchr(simple->gads[b], '_');
 
-				if(last)
-					break;
-				if(a == gnum - 1 && simple->strbuf)
-					last = 1;
+				if ( shortcut )
+				{
+					keys[a] = IUtility->ToLower(shortcut[1]);
+				}
+
+				gadptr[a] = simple->gads[b];
 				++a;
 			}
+
+			gx += gspace;
 		}
-		if((gx += gspace) > winwidth)
+	}
+
+	strgad = gnum;
+
+	if ( simple->hi == -1 )
+	{
+		simple->hi = 2;
+	}
+
+	if ( simple->lo == -1 )
+	{
+		simple->lo = 1;
+	}
+
+	if ( simple->fg == -1 )
+	{
+		simple->fg = 1;
+	}
+
+	if ( simple->bg == -1 )
+	{
+		simple->bg = 0;
+	}
+
+	if ( simple->strbuf )
+	{
+		gadgets[strgad].LeftEdge = 10 + cw + xoffset;
+		c = cb + 7 + (lines * cy);
+		gadgets[strgad].TopEdge = c + (((ogy - c) - sfy) / 2) + yoffset + 1;
+		gadgets[strgad].Width = winwidth - 20 - (cw * 2);
+		gadgets[strgad].Height = sfy;
+		gadgets[strgad].Flags = GFLG_GADGHCOMP | GFLG_STRINGEXTEND;
+		gadgets[strgad].Activation = GACT_RELVERIFY | GACT_TOGGLESELECT;
+
+		if ( simple->flags & SRF_LONGINT )
 		{
-			num = a + 1;
-			if(simple->strbuf)
-			{
-				last = 1;
-				++num;
-			}
-			else if(a < num)
-				break;
+			gadgets[strgad].Activation |= GACT_LONGINT;
+		}
+
+		if ( simple->flags & SRF_CENTJUST )
+		{
+			gadgets[strgad].Activation |= GACT_STRINGCENTER;
+		}
+
+		if ( simple->flags & SRF_RIGHTJUST )
+		{
+			gadgets[strgad].Activation |= GACT_STRINGRIGHT;
+		}
+
+		gadgets[strgad].GadgetType = GTYP_STRGADGET;
+		gadgets[strgad].GadgetID = 65535;
+		gadgets[strgad].SpecialInfo = sinfo;
+		sinfo->Buffer = strbuf;
+		sinfo->MaxChars = simple->strlen + 1;
+
+		if ( ( simple->flags & SRF_EXTEND ) && ( simple->value ) )
+		{
+			memcpy(extend, (void *)simple->value, sizeof(*extend));
+		}
+		else
+		{
+			extend->Font = fnt;
+			extend->Pens[0] = simple->fg;
+			extend->Pens[1] = simple->bg;
+			extend->ActivePens[0] = simple->fg;
+			extend->ActivePens[1] = simple->bg;
+		}
+
+		sinfo->Extension = extend;
+
+		if ( glassgad )
+		{
+			gadgets[strgad].LeftEdge += 24;
+			gadgets[strgad].Width -= 24;
+			glassgad->LeftEdge = 4 + cw + xoffset;
+			glassgad->TopEdge = gadgets[strgad].TopEdge - 2;
+			glassgad->Width = 24;
+			glassgad->Height = sfy + 4;
+			glassgad->Flags = GFLG_GADGHCOMP;
+			glassgad->Activation = GACT_RELVERIFY;
+			glassgad->GadgetType = GTYP_BOOLGADGET;
+			glassgad->GadgetID = 65534;
+		}
+
+		if ( gadgets[strgad].Width <= 0 )
+		{
+			goto setup_failed;
 		}
 	}
 
 	for(a = 0; a < num; a++)
+	{
 		gadgets[a].NextGadget = (a < num - 1) ? &gadgets[a + 1] : NULL;
+	}
 
 	contgad->Width = (cw * 10) < 100 ? 100 : cw * 10;
 	contgad->LeftEdge = (newwindow->Width - contgad->Width) / 2;
-	contgad->TopEdge = gy + yoffset;
+	contgad->TopEdge = ogy + yoffset;
 	contgad->Height = cy + 4;
 	contgad->Flags = GFLG_GADGHCOMP;
 	contgad->Activation = GACT_RELVERIFY;
 	contgad->GadgetType = GTYP_BOOLGADGET;
 
 	if(num && (simple->flags & SRF_RECESSHI))
+	{
 		Self->AddGadgetBorders(&key, contgad, 1, simple->hi, simple->lo);
+	}
 
 	if(!(Window = IIntuition->OpenWindow(newwindow)))
 	{
-		Self->LFreeRemember(&key);
-		return (0);
+		goto setup_failed;
 	}
+
+	if ( public_screen )
+	{
+		IIntuition->UnlockPubScreen(NULL, public_screen);
+	}
+
 	rp = Window->RPort;
 	IGraphics->SetFont(rp, fnt);
 
 	if((screen->Flags & 15) == CUSTOMSCREEN)
+	{
 		IIntuition->ModifyIDCMP(Window, IDCMP_GADGETUP | IDCMP_VANILLAKEY | IDCMP_INACTIVEWINDOW | IDCMP_MOUSEBUTTONS);
-
-	if(simple->hi == -1)
-		simple->hi = 2;
-	if(simple->lo == -1)
-		simple->lo = 1;
-	if(simple->fg == -1)
-		simple->fg = 1;
-	if(simple->bg == -1)
-		simple->bg = 0;
+	}
 
 	if(!(simple->flags & SRF_BORDERS))
+	{
 		Self->Do3DBox(rp, 2, 1, Window->Width - 4, Window->Height - 2, simple->hi, simple->lo);
+	}
 
 	IGraphics->SetAPen(rp, simple->bg);
 	IGraphics->RectFill(rp, xoffset + 2, yoffset + 1, xoffset + winwidth - 3, yoffset + winheight - 2);
@@ -457,98 +676,114 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 	IGraphics->SetBPen(rp, simple->bg);
 
 	ty = 7 + cb + yoffset;
-	llen = dl = 0;
-	for(a = 0; a < textlen; a++)
+	dl = 0;
+	text = simple->text;
+
+	do
 	{
-		buf[llen] = text[a];
-		if(text[a] == 10 || llen == sw)
+		next_line = requester_line(text, sw, &llen);
+
+		if ( simple->flags & SRF_NOCENTER )
 		{
-			if(simple->flags & SRF_NOCENTER)
-				IGraphics->Move(rp, Window->BorderLeft + 6, ty);
-			else
-				IGraphics->Move(rp, (Window->Width - (IGraphics->TextLength(rp, buf, llen))) / 2, ty);
-			IGraphics->Text(rp, buf, llen);
-			llen = 0;
-			ty += cy + 1;
-			++dl;
-			if(dl > lines && a < textlen - 1)
-			{
-				dl = 0;
-				if(num)
-					Self->AddGadgets(Window, contgad, &(string_table[STR_CONTINUE]), 1, simple->hi, simple->lo, 1);
-				c = 0;
-				for(;;)
-				{
-					IExec->Wait(1 << Window->UserPort->mp_SigBit);
-					while ((Msg = (struct IntuiMessage *)IExec->GetMsg(Window->UserPort)))
-					{
-						class = Msg->Class;
-						code = Msg->Code;
-						if(class == IDCMP_GADGETUP)
-						{
-							gadgetid = ((struct Gadget *)Msg->IAddress)->GadgetID;
-						}
-						IExec->ReplyMsg((struct Message *)Msg);
-						if(class == IDCMP_INACTIVEWINDOW)
-						{
-							if(((struct IntuitionBase *)(IIntuition->Data.LibBase))->ActiveScreen == screen)
-							{
-								IIntuition->ActivateWindow(Window);
-							}
-						}
-						else if(num)
-						{
-							if(class == IDCMP_VANILLAKEY)
-							{
-								ch = IUtility->ToLower(code);
-								if(ch == '\r' || ch == 'c')
-								{
-									c = 1;
-									Self->SelectGadget(Window, contgad);
-									break;
-								}
-								if(ch == '')
-								{
-									IIntuition->CloseWindow(Window);
-									Self->LFreeRemember(&key);
-									return (0);
-								}
-							}
-							else if(class == IDCMP_GADGETUP)
-							{
-								c = 1;
-								break;
-							}
-						}
-						else if(!num && class == IDCMP_MOUSEBUTTONS && code == SELECTDOWN)
-						{
-							c = 1;
-						}
-					}
-					if(c)
-					{
-						break;
-					}
-				}
-				if(num)
-				{
-					IIntuition->RemoveGList(Window, contgad, 1);
-				}
-				IGraphics->SetAPen(rp, simple->bg);
-				IGraphics->RectFill(rp, xoffset + 2, yoffset + 1, xoffset + winwidth - 3, yoffset + winheight - 2);
-				IGraphics->SetAPen(rp, simple->fg);
-				IGraphics->SetBPen(rp, simple->bg);
-				ty = 7 + cb + yoffset;
-			}
+			IGraphics->Move(rp, Window->BorderLeft + 6, ty);
 		}
 		else
-			++llen;
-	}
+		{
+			IGraphics->Move(rp, (Window->Width - IGraphics->TextLength(rp, text, llen)) / 2, ty);
+		}
+
+		IGraphics->Text(rp, text, llen);
+		text = next_line;
+		ty += cy + 1;
+		++dl;
+
+		if ( ( dl > lines ) && ( *text ) )
+		{
+			dl = 0;
+			if ( num )
+			{
+				continue_label = (char *)library_strings[STR_CONTINUE];
+				Self->AddGadgets(Window, contgad, &continue_label, 1, simple->hi, simple->lo, 1);
+			}
+
+			c = 0;
+			for(;;)
+			{
+				if(!wait_for_requester(Window, simple->flags))
+				{
+					IIntuition->CloseWindow(Window);
+					Self->LFreeRemember(&key);
+					return(0);
+				}
+				while ((Msg = (struct IntuiMessage *)IExec->GetMsg(Window->UserPort)))
+				{
+					class = Msg->Class;
+					code = Msg->Code;
+					if(class == IDCMP_GADGETUP)
+					{
+						gadgetid = ((struct Gadget *)Msg->IAddress)->GadgetID;
+					}
+					IExec->ReplyMsg((struct Message *)Msg);
+					if(class == IDCMP_INACTIVEWINDOW)
+					{
+						if(((struct IntuitionBase *)(IIntuition->Data.LibBase))->ActiveScreen == screen)
+						{
+							IIntuition->ActivateWindow(Window);
+						}
+					}
+					else if(num)
+					{
+						if(class == IDCMP_VANILLAKEY)
+						{
+							ch = IUtility->ToLower(code);
+							if(ch == '\r' || ch == 'c')
+							{
+								c = 1;
+								Self->SelectGadget(Window, contgad);
+								break;
+							}
+							if(ch == '\x1b')
+							{
+								IIntuition->CloseWindow(Window);
+								Self->LFreeRemember(&key);
+								return (0);
+							}
+						}
+						else if(class == IDCMP_GADGETUP)
+						{
+							c = 1;
+							break;
+						}
+					}
+					else if(!num && class == IDCMP_MOUSEBUTTONS && code == SELECTDOWN)
+					{
+						c = 1;
+					}
+				}
+				if(c)
+				{
+					break;
+				}
+			}
+			if(num)
+			{
+				IIntuition->RemoveGList(Window, contgad, 1);
+			}
+			IGraphics->SetAPen(rp, simple->bg);
+			IGraphics->RectFill(rp, xoffset + 2, yoffset + 1, xoffset + winwidth - 3, yoffset + winheight - 2);
+			IGraphics->SetAPen(rp, simple->fg);
+			IGraphics->SetBPen(rp, simple->bg);
+			ty = 7 + cb + yoffset;
+		}
+	} while ( *text );
 
 	if(num)
 	{
 		if(simple->flags & SRF_RECESSHI)
+		{
 			Self->AddGadgetBorders(&key, gadgets, num, simple->hi, simple->lo);
+		}
+
 		Self->AddGadgets(Window, gadgets, gadptr, num, simple->hi, simple->lo, 1);
 	}
 	if(simple->strbuf)
@@ -560,7 +795,10 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 		if(glassgad)
 		{
 			if(simple->flags & SRF_RECESSHI)
+			{
 				Self->AddGadgetBorders(&key, glassgad, 1, simple->hi, simple->lo);
+			}
+
 			Self->AddGadgets(Window, glassgad, NULL, 1, simple->hi, simple->lo, 1);
 			Self->DoGlassImage(rp, glassgad, simple->hi, simple->lo, 0);
 		}
@@ -568,15 +806,19 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 
 	for(;;)
 	{
-		IExec->Wait(1 << Window->UserPort->mp_SigBit);
+		if(!wait_for_requester(Window, simple->flags))
+		{
+			IIntuition->CloseWindow(Window);
+			Self->LFreeRemember(&key);
+			return(0);
+		}
 		while((Msg = (struct IntuiMessage *)IExec->GetMsg(Window->UserPort)))
 		{
 			class = Msg->Class;
 			code = Msg->Code;
 			if(class == IDCMP_GADGETUP)
 			{
-				gad = (struct Gadget *)Msg->IAddress;
-				gadgetid = gad->GadgetID;
+				gadgetid = ((struct Gadget *)Msg->IAddress)->GadgetID;
 			}
 			IExec->ReplyMsg((struct Message *)Msg);
 			switch(class)
@@ -605,64 +847,80 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 				}
 				break;
 			case IDCMP_VANILLAKEY:
+			{
 				ch = IUtility->ToLower(code);
-				if(ch == '' || ch == '\r')
+
+				if ( ( ch == '\x1b' ) || ( ch == '\r' ) )
 				{
-					if(ch == '')
-						a = 0;
-					else
-						a = 1;
-					for(gadgetid = 0; gadgetid < gnum; gadgetid++)
-						if(simple->rets[gadgetid] == a)
-							break;
-					if(simple->rets[gadgetid] != a)
-						break;
+					a = ch == '\r';
+
+					if ( ! gnum )
+					{
+						gadgetid = a;
+
+						if ( ( a ) && ( simple->strbuf ) )
+						{
+							gadgetid = 65535;
+						}
+
+						goto gadget_result;
+					}
+
+					for ( b = 0; ( b < gnum ) && ( simple->rets[b] != a ); ++b )
+					{
+					}
 				}
 				else
 				{
-					for(gadgetid = 0; gadgetid < gnum; gadgetid++)
-						if(ch == keys[gadgetid])
-							break;
-					if(ch != keys[gadgetid])
-						break;
+					for ( b = 0; ( b < gnum ) && ( ch != keys[b] ); ++b )
+					{
+					}
 				}
-				if(gadgetid >= gnum)
-					gadgetid = gnum - 1;
-				if(gadgets[gadgetid].Activation & GACT_TOGGLESELECT)
+
+				if ( b == gnum )
 				{
-					Self->HiliteGad(&gadgets[gadgetid], rp);
-					gadgetid = gad->GadgetID;
+					break;
 				}
-				else
-				{
-					Self->SelectGadget(Window, &gadgets[gadgetid]);
-					gadgetid = simple->rets[gadgetid];
-				}
+
+				Self->SelectGadget(Window, &gadgets[b]);
+				gadgetid = simple->rets[b];
+
+				goto gadget_result;
+			}
+
 			case IDCMP_GADGETUP:
-				if(simple->strbuf && gadgetid == 65534)
+			{
+gadget_result:
+				if ( ( glassgad ) && ( gadgetid == 65534 ) )
 				{
 					struct DOpusFileReq filereq;
-					char dirbuf[256], filebuf[FILEBUF_SIZE], *ptr;
 
+					char filebuf[FILEBUF_SIZE];
+					char dirbuf[256];
+					char *ptr;
+
+					memset(&filereq, 0, sizeof(filereq));
+					filebuf[0] = 0;
 					filereq.dirbuf = dirbuf;
 					filereq.filebuf = filebuf;
 					filereq.window = Window;
 					if(simple->flags & SRF_DIRGLASS)
 					{
 						filereq.flags = DFRF_DIRREQ;
-						filereq.title = "Drawer"; //string_table[STR_SELECT_DIR];
+						filereq.title = library_strings[STR_SELECT_DIR];
 					}
 					else
 					{
 						filereq.flags = 0;
-						filereq.title = "File"; //string_table[STR_SELECT_FILE];
+						filereq.title = library_strings[STR_SELECT_FILE];
 					}
-					filereq.filearraykey = NULL;
 
 					strlcpy(dirbuf, strbuf, sizeof(dirbuf));
 					if(!(simple->flags & SRF_DIRGLASS))
 					{
-						if((ptr = (STR)IDOS->FilePart(dirbuf)) > dirbuf)
+						ptr = (STRPTR)IDOS->FilePart(dirbuf);
+
+						if ( ( ptr ) && ( ptr > dirbuf ) )
 						{
 							strlcpy(filebuf, ptr, sizeof(filebuf));
 							*ptr = 0;
@@ -696,8 +954,19 @@ int _DOpus_DoSimpleRequest(struct DOpusIFace *Self, struct Window *window, struc
 				}
 				Self->LFreeRemember(&key);
 
-				return(gadgetid);
+				return( gadgetid );
+			}
 			}
 		}
 	}
+
+setup_failed:
+	if ( public_screen )
+	{
+		IIntuition->UnlockPubScreen(NULL, public_screen);
+	}
+
+	Self->LFreeRemember(&key);
+
+	return( 0 );
 }

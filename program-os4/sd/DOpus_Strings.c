@@ -310,6 +310,7 @@ static const struct DefaultString default_strings[] =
 	{ STR_DIR_DIR, "_Directory Only" },
 	{ STR_DIR_MESSAGE, "%s directory \"%s\" only\n\n"\
 	"OR directory and all contents?" },
+	{ STR_REXX_REPLIES_PENDING, "Cannot quit while ARexx replies are pending." },
 	{ STR_STRING_COUNT, NULL }
 };
 
@@ -323,7 +324,10 @@ void readstrings( STR file )
 	stringdata.min_version = 4;
 
 	if(!(IDOpus->ReadStringFile(&stringdata, file)))
+	{
 		quit();
+	}
+
 	globstring = stringdata.string_table;
 
 	strlcpy(str_okaystring, globstring[STR_OKAY], sizeof(str_okaystring));
@@ -335,7 +339,11 @@ int getkeyshortcut( STR str )
 	char *c;
 
 	if((c = strchr(str, '_')))
-		return tolower(c[1]);
+	{
+		return tolower((unsigned char)c[1]);
+	}
 	else
+	{
 		return 0;
+	}
 }

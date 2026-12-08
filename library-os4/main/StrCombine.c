@@ -15,6 +15,7 @@
 
 
 #include <string.h>
+#include <limits.h>
 #include <exec/exec.h>
 #include <proto/exec.h>
 #include <dos/dos.h>
@@ -59,15 +60,15 @@
 
 int _DOpus_StrCombine(struct DOpusIFace *Self, char *s1, char *s2, char *s3, int len)
 {
-	int a;
+	size_t attempted_length;
 
-	a = strlen(s2);
-	if(a >= len)
-		a = len - 1;
+	if ( len <= 0 )
+	{
+		return( 0 );
+	}
 
-	strlcpy(s1, s2, a);
-	s1[a] = 0;
+	strlcpy(s1, s2, len);
+	attempted_length = strlcat(s1, s3, len);
 
-	return(strlcat(s1, s3, len));
+	return( attempted_length > INT_MAX ? INT_MAX : (int)attempted_length );
 }
-

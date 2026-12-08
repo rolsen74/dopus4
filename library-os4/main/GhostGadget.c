@@ -61,15 +61,32 @@
 
 void _DOpus_GhostGadget(struct DOpusIFace *Self, struct Gadget *gad, struct RastPort *rp, int xoff, int yoff)
 {
-	ULONG old_drmd = IGraphics->GetDrMd(rp);
-	const UWORD ditherdata[] = { 0x8888, 0x2222 };
+	static UWORD ditherdata[] = { 0x8888, 0x2222 };
+	UWORD *old_pattern;
+	ULONG old_drmd;
+	BYTE old_size;
+	int bottom;
+	int right;
+	int left;
+	int top;
 
+	left = gad->LeftEdge + xoff;
+	top = gad->TopEdge + yoff;
+	right = gad->LeftEdge + gad->Width - 1 - xoff;
+	bottom = gad->TopEdge + gad->Height - 1 - yoff;
+
+	if ( ( left > right ) || ( top > bottom ) )
+	{
+		return;
+	}
+
+	old_drmd = IGraphics->GetDrMd(rp);
+	old_pattern = rp->AreaPtrn;
+	old_size = rp->AreaPtSz;
 	IGraphics->SetDrMd(rp, COMPLEMENT);
-	SetAfPt(rp, (UWORD *)ditherdata, 1);
-	IGraphics->RectFill(rp, gad->LeftEdge+xoff, gad->TopEdge + yoff, gad->LeftEdge+gad->Width-1-xoff, gad->TopEdge+gad->Height-1-yoff);
-	SetAfPt(rp, NULL, 0);
+	SetAfPt(rp, ditherdata, 1);
+	IGraphics->RectFill(rp, left, top, right, bottom);
+	SetAfPt(rp, old_pattern, old_size);
 	IGraphics->SetDrMd(rp, old_drmd);
-
-	return;
 }
 

@@ -17,11 +17,11 @@
 
 #include <interfaces/layers.h>
 #include <proto/exec.h>
-#include <assert.h>
 
 /****************************************************************************/
 
 __attribute__((weak)) struct Library * LayersBase = NULL;
+static struct Library *owned_layers_base;
 
 void __init_layers_base(void) __attribute__((constructor));
 void __exit_layers_base(void) __attribute__((destructor));
@@ -30,16 +30,23 @@ void __exit_layers_base(void) __attribute__((destructor));
 
 void __init_layers_base(void)
 {
-    if (LayersBase != NULL) return; /* Someone was quicker */
-    LayersBase = IExec->OpenLibrary("layers.library", 0L);
-    assert(LayersBase != NULL);
+    if ( LayersBase )
+    {
+        return;
+    }
+
+    owned_layers_base = IExec->OpenLibrary("layers.library", 0L);
+    LayersBase = owned_layers_base;
 }
 
 /****************************************************************************/
 
 void __exit_layers_base(void)
 {
-    if (LayersBase) IExec->CloseLibrary((struct Library *)LayersBase);
+    if ( owned_layers_base )
+    {
+        IExec->CloseLibrary(owned_layers_base);
+    }
 }
 
 /****************************************************************************/

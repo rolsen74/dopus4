@@ -15,6 +15,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <stdint.h>
 
 #include <exec/exec.h>
 #include <proto/exec.h>
@@ -61,43 +62,96 @@
 *
 */
 
-int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *cstuff)
+static void terminate_config_strings(struct Config *config)
 {
-	int a, in, size, pos, bk, gad, mv;
-	uint32 b;
-	USHORT ver, mag;
-	STRPTR cbuf, buf, tbuf;
-	int32 buf_size = 4096, tbuf_size = 256; // cbuf size set to size (below)
-	char buf2[102], buf3[102];
+	int i;
+
+	config->outputcmd[sizeof(config->outputcmd) - 1] = 0;
+	config->output[sizeof(config->output) - 1] = 0;
+	config->language[sizeof(config->language) - 1] = 0;
+	config->pubscreen_name[sizeof(config->pubscreen_name) - 1] = 0;
+	config->startupscript[sizeof(config->startupscript) - 1] = 0;
+	config->toolicon[sizeof(config->toolicon) - 1] = 0;
+	config->projecticon[sizeof(config->projecticon) - 1] = 0;
+	config->drawericon[sizeof(config->drawericon) - 1] = 0;
+	config->defaulttool[sizeof(config->defaulttool) - 1] = 0;
+	config->showpat[sizeof(config->showpat) - 1] = 0;
+	config->hidepat[sizeof(config->hidepat) - 1] = 0;
+	config->showpatparsed[sizeof(config->showpatparsed) - 1] = 0;
+	config->hidepatparsed[sizeof(config->hidepatparsed) - 1] = 0;
+	config->configreturnscript[sizeof(config->configreturnscript) - 1] = 0;
+	config->uniconscript[sizeof(config->uniconscript) - 1] = 0;
+	config->shellstartup[sizeof(config->shellstartup) - 1] = 0;
+
+	for ( i = 0; i < sizeof(config->menutit) / sizeof(config->menutit[0]); ++i )
+	{
+		config->menutit[i][sizeof(config->menutit[i]) - 1] = 0;
+	}
+
+	for ( i = 0; i < NUMFONTS; ++i )
+	{
+		config->fontbufs[i][sizeof(config->fontbufs[i]) - 1] = 0;
+	}
+
+	config->autodirs[0][sizeof(config->autodirs[0]) - 1] = 0;
+	config->autodirs[1][sizeof(config->autodirs[1]) - 1] = 0;
+}
+
+static int read_config(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *cstuff)
+{
+	struct dopusdrive old_drives[OLDDRIVECOUNT];
 	struct dopusfiletype *newtype;
 	struct olddopusfiletype otype;
-	struct dopusgadgetbanks *bank = NULL, *temp;
-	struct Config *config;
+	struct dopusgadgetbanks *bank;
+	struct dopusgadgetbanks *temp;
+	struct dopushotkey *curhotkey;
+	struct dopushotkey *hotkey;
 	struct DOpusRemember *key;
-	struct dopusfunction *tempfunc;
-	struct dopusdrive *driveptr;
-	struct dopushotkey *hotkey, *curhotkey = NULL;
+	struct Config *config;
 
-	if(!(config = cstuff->config))
-		return (-1);
+	const int buf_size = CONFIG_STRING_SIZE;
+	BOOL allocation_failed;
+	int64 file_size;
+	char buf2[102];
+	char buf3[102];
+	STRPTR cbuf;
+	int record;
+	USHORT ver;
+	USHORT mag;
+	STRPTR buf;
+	int size;
+	uint32 b;
+	int pos;
+	int gad;
+	BPTR in;
+	int bk;
+	int mv;
+	int a;
 
-	Self->FreeConfig(cstuff);
-	if(Self->CheckExist(name, &size) >= 0)
-		return (ERROR_OBJECT_NOT_FOUND);
-	size -= sizeof(struct Config);
+	allocation_failed = FALSE;
+	ver = 0;
+	mag = 0;
+	bank = NULL;
+	config = cstuff->config;
+	curhotkey = NULL;
+
 	if(!(in = IDOS->Open(name, MODE_OLDFILE)))
+	{
 		return (IDOS->IoErr());
+	}
 
+	file_size = IDOS->GetFileSize(in);
 	if((IDOS->Read(in, (STRPTR)&ver, 2)) < 2 || (IDOS->Read(in, (STRPTR)&mag, 2)) < 2 || mag != CONFIG_MAGIC || ver == 0xde)
 	{
 		if(mag == CONFIG_MAGIC && ver == 0xde)
 		{
-			struct DOpusSimpleRequest req;
+			struct DOpusSimpleRequest req = {0};
+
 			STRPTR gads[2];
 			int rets[1];
 
-			req.text = string_table[STR_CONFIG_TOO_OLD];
-			gads[0] = string_table[STR_CONTINUE];
+			req.text = (char *)library_strings[STR_CONFIG_TOO_OLD];
+			gads[0] = (char *)library_strings[STR_CONTINUE];
 			gads[1] = NULL;
 			rets[0] = 0;
 			req.gads = gads;
@@ -109,18 +163,65 @@ int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *
 			req.strbuf = NULL;
 			req.flags = SRF_BORDERS;
 			req.font = ((struct GfxBase *)(IGraphics->Data.LibBase))->DefaultFont;
-			req.title = string_table[STR_REQUEST];
+			req.title = (char *)library_strings[STR_REQUEST];
 
 			Self->DoSimpleRequest(NULL, &req);
 		}
 		IDOS->Close(in);
 		return (ERROR_NOT_CONFIG);
 	}
-	IDOS->ChangeFilePosition(in, 0, OFFSET_BEGINNING);
-	if((IDOS->Read(in, (STRPTR)config, sizeof(struct Config))) < sizeof(struct Config))
+	if(file_size <= (int64)sizeof(*config) || file_size > INT32_MAX ||
+	   IDOS->ChangeFilePosition(in, 0, OFFSET_BEGINNING) == -1)
 	{
 		IDOS->Close(in);
-		return (IDOS->IoErr());
+		return (ERROR_NOT_CONFIG);
+	}
+	size = file_size - sizeof(*config);
+	if ( ( IDOS->Read(in, config, sizeof(*config)) != (LONG)sizeof(*config) ) ||
+	     ( config->version != ver ) || ( config->magic != mag ) )
+	{
+		memset(config, 0, sizeof(*config));
+		IDOS->Close(in);
+		return (ERROR_NOT_CONFIG);
+	}
+
+	terminate_config_strings(config);
+
+	if(config->version < CONFIG_LESS_DODRIVES)
+	{
+		memcpy(old_drives, config->drive, sizeof(old_drives));
+	}
+
+	for ( a = 0; a < DRIVECOUNT; ++a )
+	{
+		config->drive[a].function = NULL;
+		config->drive[a].name[sizeof(config->drive[a].name) - 1] = 0;
+	}
+	for(a = 0; a < MENUCOUNT; a++)
+	{
+		config->menu[a].function = NULL;
+		if(config->version <= CONFIG_NEW_FUNCTIONS)
+		{
+			memcpy(buf2, &config->menu[a], 16);
+			buf2[16] = 0;
+			config->menu[a].name = getstringcopy(buf2);
+
+			if(!config->menu[a].name)
+			{
+				allocation_failed = TRUE;
+			}
+
+			memset(config->menu[a].pad2, 0, sizeof(config->menu[a].pad2));
+		}
+		else
+		{
+			config->menu[a].name = NULL;
+		}
+	}
+	if(allocation_failed)
+	{
+		IDOS->Close(in);
+		return (ERROR_NO_FREE_STORE);
 	}
 	if(config->version < CONFIG_CHANGE_DISPLAY)
 	{
@@ -179,9 +280,15 @@ int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *
 		for(a = 0; a < 2; a++)
 		{
 			for(b = 0; b < 5; b++)
+			{
 				config->displaypos[a][b] = b;
+			}
+
 			for(b = 5; b < 16; b++)
+			{
 				config->displaypos[a][b] = -1;
+			}
+
 			config->displaylength[a][DISPLAY_NAME] = 32 * 8;
 			config->displaylength[a][DISPLAY_COMMENT] = 40 * 8;
 			config->displaylength[a][DISPLAY_FILETYPE] = 16 * 8;
@@ -192,12 +299,18 @@ int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *
 		}
 		config->sortflags = 0;
 		config->scrclktype = SCRCLOCK_MEMORY | SCRCLOCK_DATE | SCRCLOCK_TIME;
+
 		if(config->icontype == 3)
+		{
 			config->icontype = ICON_NOWINDOW;
+		}
 		else
+		{
 			config->icontype = 0;
+		}
+
 		config->icontype |= ICON_MEMORY | ICON_DATE | ICON_TIME;
-		config->showfree = 1 << config->showfree;
+		config->showfree = (unsigned char)config->showfree < 8 ? 1U << (unsigned char)config->showfree : 0;
 		config->hotkeyqual = config->hotkeycode & 0xff;
 		config->hotkeycode >>= 8;
 		config->stringfgcol = 1;
@@ -209,48 +322,59 @@ int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *
 	{
 		for(a = 0, b = 0; a < 16; a++)
 		{
-			config->new_palette[b++] = (((config->Palette[a] >> 8) & 0xf) << 28) | 0x0fffffff;
-			config->new_palette[b++] = (((config->Palette[a] >> 4) & 0xf) << 28) | 0x0fffffff;
-			config->new_palette[b++] = ((config->Palette[a] & 0xf) << 28) | 0x0fffffff;
+			config->new_palette[b++] = (((config->Palette[a] >> 8) & 0xfU) << 28) | 0x0fffffff;
+			config->new_palette[b++] = (((config->Palette[a] >> 4) & 0xfU) << 28) | 0x0fffffff;
+			config->new_palette[b++] = ((config->Palette[a] & 0xfU) << 28) | 0x0fffffff;
 		}
 	}
 	if(config->version <= CONFIG_CHANGE_BUFCOUNT)
 	{
 		config->bufcount /= 2;
+
 		if(config->bufcount < 1)
+		{
 			config->bufcount = 1;
+		}
 	}
 	if(config->version < CONFIG_LESS_DODRIVES)
 	{
-		if(!(tempfunc = doAllocVec(sizeof(struct dopusfunction) * DRIVECOUNT, MEMF_CLEAR)))
-		{
-			IDOS->Close(in);
-			return (ERROR_NO_FREE_STORE);
-		}
-		driveptr = (struct dopusdrive *)config->drive;
+		memset(config->drive, 0, sizeof(config->drive));
 		for(a = 0; a < OLDDRIVECOUNT; a++)
 		{
-			strlcpy(tempfunc[a].name, driveptr[a].name, sizeof(tempfunc[0].name));
-			tempfunc[a].key = driveptr[a].key;
-			tempfunc[a].qual = driveptr[a].qual;
-			tempfunc[a].fpen = driveptr[a].fpen;
-			tempfunc[a].bpen = driveptr[a].bpen;
-			tempfunc[a].function = (STRPTR)getstringcopy(driveptr[a].path);
+			old_drives[a].name[sizeof(old_drives[a].name) - 1] = 0;
+			old_drives[a].path[sizeof(old_drives[a].path) - 1] = 0;
+			strlcpy(config->drive[a].name, old_drives[a].name, sizeof(config->drive[a].name));
+			config->drive[a].key = old_drives[a].key;
+			config->drive[a].qual = old_drives[a].qual;
+			config->drive[a].fpen = old_drives[a].fpen;
+			config->drive[a].bpen = old_drives[a].bpen;
+			if(config->version <= OLD_CONFIG_VERSION)
+			{
+				config->drive[a].function = getstringcopy(old_drives[a].path);
+				if(!config->drive[a].function)
+				{
+					IDOS->Close(in);
+					return (ERROR_NO_FREE_STORE);
+				}
+			}
 		}
 		for(a = OLDDRIVECOUNT; a < DRIVECOUNT; a++)
-			tempfunc[a].fpen = 3;
-		IExec->CopyMem((STRPTR)tempfunc, (STRPTR)driveptr, sizeof(struct dopusfunction) * DRIVECOUNT);
-		IExec->FreeVec(tempfunc);
+		{
+			config->drive[a].fpen = 3;
+		}
 	}
 	if(config->version <= CONFIG_CHANGE_DOSREQ)
 	{
 		config->errorflags ^= 1;
 		config->hotkeyflags = 0;
 		config->pad3 = config->pad4 = config->pad8 = 0;
+
 		for(a = 0; a < 2; a++)
+		{
 			config->pad7[a] = 0;
-		for(a = 0; a < 224; a++)
-			config->morepadding[a] = 0;
+		}
+
+		memset(config->morepadding, 0, sizeof(config->morepadding));
 		for(a = 0; a < 2; a++)
 		{
 			config->scrollborders[a].MinX = ~0;
@@ -260,121 +384,176 @@ int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *
 		}
 		config->generalscreenflags = 2;
 	}
-	if(config->version <= CONFIG_NEW_FUNCTIONS)
+	if(config->version <= CONFIG_CHANGE_ARROWS)
 	{
-		for(a = 0; a < MENUCOUNT; a++)
+		for(a = 0; a < 3; a++)
 		{
-			strlcpy(buf2, (STRPTR)&config->menu[a], sizeof(buf2));
-			config->menu[a].name = (STRPTR)getstringcopy(buf2);
-			config->menu[a].pad2[0] = 0;
-			config->menu[a].pad2[1] = 0;
-			config->menu[a].pad2[2] = 0;
+			config->arrowsize[a] = 8;
 		}
 	}
-	if(config->version <= CONFIG_CHANGE_ARROWS)
-		for(a = 0; a < 3; a++)
-			config->arrowsize[a] = 8;
+
 	if(config->version <= CONFIG_CHANGE_EXTERN)
 	{
-		for(a = 0; a < 397; a++)
-			config->pad9a[a] = 0;
+		memset(config->pad9a, 0, sizeof(config->pad9a));
 		config->loadexternal = 0;
 	}
 	key = NULL;
-	if(!(cbuf = (STRPTR)Self->LAllocRemember(&key, size, MEMF_CLEAR)) || !(buf = (STRPTR)Self->LAllocRemember(&key, buf_size, MEMF_CLEAR)) || !(tbuf = (STRPTR)Self->LAllocRemember(&key, tbuf_size, MEMF_CLEAR)))
+	if(!(cbuf = (STRPTR)Self->LAllocRemember(&key, size, MEMF_CLEAR)) || !(buf = (STRPTR)Self->LAllocRemember(&key, buf_size, MEMF_CLEAR)))
 	{
 		IDOS->Close(in);
 		Self->LFreeRemember(&key);
 		return (ERROR_NO_FREE_STORE);
 	}
-	IDOS->Read(in, cbuf, size);
+	if(IDOS->Read(in, cbuf, size) != size)
+	{
+		IDOS->Close(in);
+		goto invalid;
+	}
 	IDOS->Close(in);
-	for(a = 0; a < MENUCOUNT; a++)
-	{
-		config->menu[a].function = NULL;
-		if(config->version > CONFIG_NEW_FUNCTIONS)
-			config->menu[a].name = NULL;
-	}
-	if(config->version > OLD_CONFIG_VERSION)
-	{
-		for(a = 0; a < DRIVECOUNT; a++)
-			config->drive[a].function = NULL;
-	}
 
 	pos = 0;
 	for(a = 0; a < MENUCOUNT; a++)
 	{
-		pos = readline(cbuf, pos, buf, size);
-		if(buf[0])
-			Self->AssignMenu(cstuff, a, (STRPTR)-1, buf);
+		pos = read_config_string(cbuf, size, pos, buf, buf_size);
+
 		if(pos == -1)
-			goto endthis;
+		{
+			goto invalid;
+		}
+
+		if(buf[0])
+		{
+			Self->AssignMenu(cstuff, a, (STRPTR)-1, buf);
+		}
+
+		if(buf[0] && !config->menu[a].function)
+		{
+			goto no_memory;
+		}
 	}
 	if(config->version > CONFIG_NEW_FUNCTIONS)
 	{
 		for(a = 0; a < MENUCOUNT; a++)
 		{
-			pos = readline(cbuf, pos, buf, size);
-			if(buf[0])
-				Self->AssignMenu(cstuff, a, buf, (STRPTR)-1);
+			pos = read_config_string(cbuf, size, pos, buf, buf_size);
+
 			if(pos == -1)
-				goto endthis;
+			{
+				goto invalid;
+			}
+
+			if(buf[0])
+			{
+				Self->AssignMenu(cstuff, a, buf, (STRPTR)-1);
+			}
+
+			if(buf[0] && !config->menu[a].name)
+			{
+				goto no_memory;
+			}
 		}
 	}
 	if(config->version > OLD_CONFIG_VERSION)
 	{
 		for(a = 0; a < DRIVECOUNT; a++)
 		{
-			pos = readline(cbuf, pos, buf, size);
-			if(buf[0])
-				AssignDrive(cstuff, a, (STRPTR)-1, buf);
+			pos = read_config_string(cbuf, size, pos, buf, buf_size);
+
 			if(pos == -1)
-				goto endthis;
+			{
+				goto invalid;
+			}
+
+			if(buf[0])
+			{
+				AssignDrive(cstuff, a, (STRPTR)-1, buf);
+			}
+
+			if(buf[0] && !config->drive[a].function)
+			{
+				goto no_memory;
+			}
 		}
 	}
 	else
 	{
 		for(a = 0; a < ARCHIVECOUNT; a++)
-			pos = readline(cbuf, pos, buf, size);
+		{
+			if((pos = read_config_string(cbuf, size, pos, buf, buf_size)) == -1)
+			{
+				goto invalid;
+			}
+		}
 	}
 	bk = -1;
 
-	for(;;)
+	while(pos < size)
 	{
-		if(pos >= size || pos == -1)
-			break;
+		if(size - pos < 2)
+		{
+			goto invalid;
+		}
+
 		if(cbuf[pos] == 5 && cbuf[pos + 1] == 'H')
 		{
 			pos += 2;
-			if((pos + sizeof(struct dopushotkey)) >= size)
-				break;
-			if((hotkey = doAllocVec(sizeof(struct dopushotkey), MEMF_CLEAR)))
+
+			if((size_t)(size - pos) < sizeof(struct dopushotkey))
 			{
-				IExec->CopyMem((STRPTR)&cbuf[pos], (STRPTR)hotkey, sizeof(struct dopushotkey));
-				hotkey->func.function = NULL;
-				hotkey->next = NULL;
+				goto invalid;
 			}
+
+			record = pos;
 			pos += sizeof(struct dopushotkey);
-			if((pos = readline(cbuf, pos, buf, size)) == -1)
-				break;
-			if(hotkey)
+
+			if((pos = read_config_string(cbuf, size, pos, buf, buf_size)) == -1)
 			{
-				hotkey->func.function = (STRPTR)getstringcopy(buf);
-				if(curhotkey)
-					curhotkey->next = hotkey;
-				else
-					cstuff->firsthotkey = hotkey;
-				curhotkey = hotkey;
+				goto invalid;
+			}
+
+			hotkey = doAllocVec(sizeof(*hotkey), MEMF_CLEAR);
+
+			if(!hotkey)
+			{
+				goto no_memory;
+			}
+
+			memcpy(hotkey, cbuf + record, sizeof(*hotkey));
+			hotkey->name[sizeof(hotkey->name) - 1] = 0;
+			hotkey->func.name[sizeof(hotkey->func.name) - 1] = 0;
+			hotkey->next = NULL;
+			hotkey->func.function = getstringcopy(buf);
+
+			if(curhotkey)
+			{
+				curhotkey->next = hotkey;
+			}
+			else
+			{
+				cstuff->firsthotkey = hotkey;
+			}
+
+			curhotkey = hotkey;
+
+			if(!hotkey->func.function)
+			{
+				goto no_memory;
 			}
 		}
 		else if(cbuf[pos] == 6 && cbuf[pos + 1] == 'F')
 		{
 			pos += 2;
-			if((pos + sizeof(struct wr_dopusfiletype)) >= size)
-				break;
+
+			if((size_t)(size - pos) < sizeof(struct wr_dopusfiletype))
+			{
+				goto invalid;
+			}
+
 			if((newtype = (struct dopusfiletype *) Self->LAllocRemember(&cstuff->typekey, sizeof(struct dopusfiletype), MEMF_CLEAR)))
 			{
 				IExec->CopyMem((STRPTR)&cbuf[pos], (STRPTR)newtype, sizeof(struct wr_dopusfiletype));
+				newtype->type[sizeof(newtype->type) - 1] = 0;
+				newtype->typeid[sizeof(newtype->typeid) - 1] = 0;
 				if(config->version <= CONFIG_CHANGE_FTYPE)
 				{
 					newtype->type[31] = 0;
@@ -382,48 +561,99 @@ int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *
 				}
 				pos += sizeof(struct wr_dopusfiletype);
 				newtype->recognition = NULL;
-				for(a = 0; a < FILETYPE_FUNCNUM; a++)
-					newtype->function[a] = NULL;
-				if((pos =
-				    readline(cbuf, pos, buf, size)) == -1)
-					break;
-				if((newtype->recognition = Self->LAllocRemember(&cstuff->typekey, strlen(buf) + 1, 0)))
-					strlcpy((STRPTR)newtype->recognition, buf, strlen(buf) + 1);
+
 				for(a = 0; a < FILETYPE_FUNCNUM; a++)
 				{
-					if((pos = readline(cbuf, pos, buf, size)) == -1)
-						break;
+					newtype->function[a] = NULL;
+				}
+
+				if((pos = read_config_string(cbuf, size, pos, buf, buf_size)) == -1)
+				{
+					goto invalid;
+				}
+
+				if((newtype->recognition = Self->LAllocRemember(&cstuff->typekey, strlen(buf) + 1, 0)))
+				{
+					strlcpy((STRPTR)newtype->recognition, buf, strlen(buf) + 1);
+				}
+				else
+				{
+					goto no_memory;
+				}
+
+				for(a = 0; a < FILETYPE_FUNCNUM; a++)
+				{
+					newtype->actionstring[a][sizeof(newtype->actionstring[a]) - 1] = 0;
+
+					if((pos = read_config_string(cbuf, size, pos, buf, buf_size)) == -1)
+					{
+						goto invalid;
+					}
+
 					if((newtype->function[a] = Self->LAllocRemember(&cstuff->typekey, strlen(buf) + 1, 0)))
+					{
 						strlcpy(newtype->function[a], buf, strlen(buf) + 1);
+					}
+					else
+					{
+						goto no_memory;
+					}
 				}
 				newtype->iconpath = NULL;
 				if(config->version > CONFIG_CHANGE_FILETYPE)
 				{
-					pos = readline(cbuf, pos, buf, size);
+					pos = read_config_string(cbuf, size, pos, buf, buf_size);
+
+					if(pos == -1)
+					{
+						goto invalid;
+					}
+
 					if(buf[0] && (newtype->iconpath = Self->LAllocRemember(&cstuff->typekey, strlen(buf) + 1, 0)))
+					{
 						strlcpy(newtype->iconpath, buf, strlen(buf) + 1);
+					}
+					else if(buf[0])
+					{
+						goto no_memory;
+					}
 				}
 				linkinnewfiletype(cstuff, newtype);
+			}
+			else
+			{
+				goto no_memory;
 			}
 		}
 		else if(cbuf[pos] == 1 && cbuf[pos + 1] == 'F')
 		{
 			pos += 2;
-			if((pos + sizeof(struct olddopusfiletype)) >= size)
-				break;
+
+			if((size_t)(size - pos) < sizeof(struct olddopusfiletype))
+			{
+				goto invalid;
+			}
+
 			if((newtype = (struct dopusfiletype *)Self->LAllocRemember(&cstuff->typekey, sizeof(struct dopusfiletype), MEMF_CLEAR)))
 			{
 				IExec->CopyMem((STRPTR)&cbuf[pos], (STRPTR)&otype, sizeof(struct olddopusfiletype));
+				otype.type[sizeof(otype.type) - 1] = 0;
+				otype.filepat[sizeof(otype.filepat) - 1] = 0;
+				otype.recogchars[sizeof(otype.recogchars) - 1] = 0;
 				pos += sizeof(struct olddopusfiletype);
 				strlcpy(newtype->type, otype.type, 32);
 				newtype->type[31] = 0;
 				newtype->typeid[0] = 0;
+
 				for(a = 0; a < FILETYPE_FUNCNUM; a++)
+				{
 					newtype->function[a] = NULL;
+				}
+
 				for(a = 0; a < 4; a++)
 				{
-					strlcpy(newtype->actionstring[a], otype.actionstring[a], 39);
-					newtype->actionstring[a][39] = 0;
+					otype.actionstring[a][sizeof(otype.actionstring[a]) - 1] = 0;
+					strlcpy(newtype->actionstring[a], otype.actionstring[a], sizeof(newtype->actionstring[a]));
 					newtype->which[a] = otype.which[a];
 					newtype->stack[a] = otype.stack[a];
 					newtype->pri[a] = otype.pri[a];
@@ -436,14 +666,27 @@ int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *
 				}
 				for(a = 0; a < 4; a++)
 				{
-					if((pos = readline(cbuf, pos, buf, size)) == -1)
-						break;
+					if((pos = read_config_string(cbuf, size, pos, buf, buf_size)) == -1)
+					{
+						goto invalid;
+					}
+
 					if((newtype->function[a] = Self->LAllocRemember(&cstuff->typekey, strlen(buf) + 1, MEMF_CLEAR)))
+					{
 						strlcpy(newtype->function[a], buf, strlen(buf) + 1);
+					}
+					else
+					{
+						goto no_memory;
+					}
 				}
 				buf[0] = 0;
+
 				if(otype.filepat[0])
-					snprintf(buf, size, "%lc%s%lc", FTYC_MATCHNAME, otype.filepat, ((otype.recogchars[0]) ? ((otype.and) ? FTYC_AND : FTYC_OR) : FTYC_ENDSECTION));
+				{
+					snprintf(buf, buf_size, "%c%s%c", FTYC_MATCHNAME, otype.filepat, ((otype.recogchars[0]) ? ((otype.and) ? FTYC_AND : FTYC_OR) : FTYC_ENDSECTION));
+				}
+
 				if(otype.recogchars[0])
 				{
 					b = mv = 0;
@@ -454,41 +697,72 @@ int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *
 							buf2[b] = 0;
 							if(mv == 0)
 							{
-								if((IDOS->HexToLong(buf2, &b)) > 0)
+								unsigned long offset;
+
+								if((IDOS->HexToLong(buf2, &offset)) > 0)
 								{
-									snprintf(buf3, sizeof(buf3), "%lc%ld%lc", FTYC_MOVETO, b, FTYC_ENDSECTION);
+									snprintf(buf3, sizeof(buf3), "%c%lu%c", FTYC_MOVETO, offset, FTYC_ENDSECTION);
 									strlcat(buf, buf3, buf_size);
 								}
 								mv = 1;
 							}
 							else
 							{
-								snprintf(buf3, sizeof(buf3), "%lc$%s%lc", FTYC_MATCH, buf2, FTYC_AND);
-								strlcat(buf, buf3, buf_size);
+								strlcat(buf, (char[]){ FTYC_MATCH, '$', 0 }, buf_size);
+								strlcat(buf, buf2, buf_size);
+								strlcat(buf, (char[]){ FTYC_AND, 0 }, buf_size);
 								mv = 0;
 							}
 							if(!otype.recogchars[a])
+							{
 								break;
+							}
+
 							b = 0;
 						}
 						else
 						{
 							if(mv == 1 && otype.recogchars[a] == '.')
 							{
+								if(b >= sizeof(buf2) - 2)
+								{
+									goto invalid;
+								}
+
 								buf2[b++] = '?';
 								buf2[b++] = '?';
 							}
-							else
+							else if(b < sizeof(buf2) - 1)
+							{
 								buf2[b++] = otype.recogchars[a];
+							}
+							else
+							{
+								goto invalid;
+							}
 						}
 					}
 					b = strlen(buf);
-					if(buf[b - 1] == (char)FTYC_AND)
+
+					if(b && buf[b - 1] == (char)FTYC_AND)
+					{
 						buf[b - 1] = 0;
+					}
 				}
 				if((newtype->recognition = Self->LAllocRemember(&cstuff->typekey, strlen(buf) + 1, MEMF_CLEAR)))
+				{
 					strlcpy((STRPTR)newtype->recognition, buf, strlen(buf) + 1);
+				}
+				else
+				{
+					goto no_memory;
+				}
+
 				linkinnewfiletype(cstuff, newtype);
+			}
+			else
+			{
+				goto no_memory;
 			}
 		}
 		else if((cbuf[pos] == 2 || cbuf[pos] == 3) && cbuf[pos + 1] == 'G')
@@ -504,15 +778,28 @@ int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *
 				b = sizeof(struct newdopusfunction) * GADCOUNT;
 			}
 			pos += 2;
-			if((pos + b) >= size)
-				break;
+
+			if(b > (uint32)(size - pos))
+			{
+				goto invalid;
+			}
+
 			++bk;
+
 			if(!(temp = doAllocVec(sizeof(struct dopusgadgetbanks), MEMF_CLEAR)))
-				goto endthis;
+			{
+				goto no_memory;
+			}
+
 			if(!cstuff->firstbank)
+			{
 				cstuff->firstbank = temp;
+			}
 			else
+			{
 				bank->next = temp;
+			}
+
 			bank = temp;
 			if(a)
 			{
@@ -531,56 +818,98 @@ int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *
 			for(gad = 0; gad < GADCOUNT; gad++)
 			{
 				bank->gadgets[gad].function = NULL;
-				buf[0] = 0;
-				if(pos > -1)
+
+				if(config->version > CONFIG_NEW_FUNCTIONS)
 				{
-					pos = readline(cbuf, pos, buf, size);
-					Self->AssignGadget(cstuff, bk, gad, (STRPTR)-1, buf);
+					bank->gadgets[gad].name = NULL;
+				}
+				else
+				{
+					memcpy(buf2, &bank->gadgets[gad], 16);
+					buf2[16] = 0;
+					bank->gadgets[gad].name = getstringcopy(buf2);
+					memset(bank->gadgets[gad].pad2, 0, sizeof(bank->gadgets[gad].pad2));
+
+					if(!bank->gadgets[gad].name)
+					{
+						allocation_failed = TRUE;
+					}
 				}
 			}
+			if(allocation_failed)
+			{
+				goto no_memory;
+			}
+
+			for(gad = 0; gad < GADCOUNT; gad++)
+			{
+				if((pos = read_config_string(cbuf, size, pos, buf, buf_size)) == -1)
+				{
+					goto invalid;
+				}
+
+				Self->AssignGadget(cstuff, bk, gad, (STRPTR)-1, buf);
+
+				if(buf[0] && !bank->gadgets[gad].function)
+				{
+					goto no_memory;
+				}
+			}
+
 			if(config->version > CONFIG_NEW_FUNCTIONS)
 			{
 				for(gad = 0; gad < GADCOUNT; gad++)
 				{
-					bank->gadgets[gad].name = NULL;
-					buf[0] = 0;
-					if(pos > -1)
+					if((pos = read_config_string(cbuf, size, pos, buf, buf_size)) == -1)
 					{
-						pos = readline(cbuf, pos, buf, size);
-						Self->AssignGadget(cstuff, bk, gad, buf, (STRPTR)-1);
+						goto invalid;
+					}
+
+					Self->AssignGadget(cstuff, bk, gad, buf, (STRPTR)-1);
+
+					if(buf[0] && !bank->gadgets[gad].name)
+					{
+						goto no_memory;
 					}
 				}
 			}
-			else
-			{
-				for(gad = 0; gad < GADCOUNT; gad++)
-				{
-					strlcpy(buf, (STRPTR)&bank->gadgets[gad], buf_size);
-					bank->gadgets[gad].name = (STRPTR)getstringcopy(buf);
-					bank->gadgets[gad].pad2[0] = 0;
-					bank->gadgets[gad].pad2[1] = 0;
-					bank->gadgets[gad].pad2[2] = 0;
-				}
-			}
-			if(pos == -1)
-				break;
+		}
+		else
+		{
+			goto invalid;
 		}
 	}
-      endthis:
+
 	Self->LFreeRemember(&key);
 
 	if(config->version < CONFIG_USERAW0_HOTKEY)
 	{
 		for(a = 0; a < MENUCOUNT; a++)
+		{
 			if(config->menu[a].key == 0)
+			{
 				config->menu[a].key = 0xff;
+			}
+		}
+
 		for(a = 0; a < DRIVECOUNT; a++)
+		{
 			if(config->drive[a].key == 0)
+			{
 				config->drive[a].key = 0xff;
+			}
+		}
+
 		for(bank = cstuff->firstbank; bank; bank = bank->next)
+		{
 			for(a = 0; a < GADCOUNT; a++)
+			{
 				if(bank->gadgets[a].key == 0)
+				{
 					bank->gadgets[a].key = 0xff;
+				}
+			}
+		}
 
 		strlcpy(config->autodirs[1], config->autodirs[0] + 30, sizeof(config->autodirs[1]));
 	}
@@ -588,5 +917,55 @@ int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *
 	cstuff->curbank = cstuff->firstbank;
 	config->hiddenbit = 0; // Hiddenbit option disabled
 	return (1);
+
+no_memory:
+	Self->LFreeRemember(&key);
+	return( ERROR_NO_FREE_STORE );
+
+invalid:
+	Self->LFreeRemember(&key);
+	return( ERROR_NOT_CONFIG );
+}
+
+int _DOpus_ReadConfig(struct DOpusIFace *Self, STRPTR name, struct ConfigStuff *cstuff)
+{
+	struct Config *destination;
+	struct ConfigStuff staged;
+	struct Config *temporary;
+
+	int result;
+
+	if ( ( ! name ) || ( ! name[0] ) || ( ! cstuff ) || ( ! cstuff->config ) )
+	{
+		return( ERROR_NOT_CONFIG );
+	}
+
+	temporary = doAllocVec(sizeof(*temporary), MEMF_CLEAR);
+
+	if ( ! temporary )
+	{
+		return( ERROR_NO_FREE_STORE );
+	}
+
+	memset(&staged, 0, sizeof(staged));
+	staged.config = temporary;
+	result = read_config(Self, name, &staged);
+
+	if ( result == 1 )
+	{
+		destination = cstuff->config;
+		Self->FreeConfig(cstuff);
+		*destination = *temporary;
+		*cstuff = staged;
+		cstuff->config = destination;
+	}
+	else
+	{
+		Self->FreeConfig(&staged);
+	}
+
+	IExec->FreeVec(temporary);
+
+	return( result );
 }
 

@@ -1,34 +1,38 @@
 
 /*
-** 
+**
 ** Directory Opus 4
 ** Original GPL release version 4.12
 ** Copyright 1993-2000 Jonathan Potter
-** 
+**
 ** This program is free software; you can redistribute it and/or
 ** modify it under the terms of the GNU General Public License
 ** as published by the Free Software Foundation; either version 2
 ** of the License, or (at your option) any later version.
-** 
+**
 ** This program is distributed in the hope that it will be useful,
 ** but WITHOUT ANY WARRANTY; without even the implied warranty of
 ** MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 ** GNU General Public License for more details.
-** 
+**
 ** You should have received a copy of the GNU General Public License
 ** along with this program; if not, write to the Free Software
 ** Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-** 
+**
 ** All users of Directory Opus 4 distributed under the GPL may be entitled
 ** to upgrade to the latest versions of Directory Opus at a reduced price.
 ** Please see http://www.gpsoft.com.au for more information.
-** 
+**
 ** The release of Directory Opus 4 under the GPL in NO WAY affects
 ** the existing commercial status of Directory Opus 5.
-** 
+**
 */
 
-#include "DOpus4.h"
+// --
+
+#include "GlobalData.h"
+
+// --
 
 #ifndef SAMPLETYPE_Stereo
 #define SAMPLETYPE_Stereo SVX_STEREO
@@ -38,64 +42,92 @@
 #define RAWKEY_Q   0x10
 #define RAWKEY_X   0x32
 
-PTR audio_memory_pool; /* Memory pool for 8SVX player */
+static PTR audio_memory_pool; /* Memory pool for 8SVX player */
 
-static struct MsgPort *audio_port[2];	/* 8SVX Sound player Ports */
+static struct MsgPort * audio_port[2]; /* 8SVX Sound player Ports */
 
-static struct IOAudio *audio_req1[2];	/* Audio IO Request block #1 */
-static struct IOAudio *audio_req2[2];	/* Audio IO Request block #2 */
+static struct IOAudio * audio_requests[2][2];
+static int				audio_pending[2][2];
+static int				audio_device_open[2];
 
-static STR audiodata;	/* Audio data to play */
-static S64 audio_size;	/* Size of audio data */
+static STR audiodata;  /* Audio data to play */
+static S64 audio_size; /* Size of audio data */
 
-//struct Library *AHIBase;
-struct Device *AHIBase;
-struct AHIIFace *IAHI;
-static struct MsgPort *AHImp;
-static struct AHIRequest *AHIio;
-static S8 AHIDevice = -1;
-static struct AHIAudioCtrl *actrl;
+// struct Library *AHIBase;
+struct Device *				 AHIBase;
+struct AHIIFace *			 IAHI;
+static struct MsgPort *		 AHImp;
+static struct AHIRequest *	 AHIio;
+static S8					 AHIDevice = -1;
+static struct AHIAudioCtrl * actrl;
+static S8					 AHIsignal = -1;
 
-
-int doplay8svx(STR fname, int loop)
+int
+doplay8svx ( STR fname, int loop )
 {
-	Object *o;
-	S8 sig;
+	Object * o;
+	S8		 sig;
 
-	if((o = IDataTypes->NewDTObject(fname, DTA_GroupID, GID_SOUND, TAG_END)))
+	if ( ! IDataTypes )
 	{
-		if((sig = IExec->AllocSignal(-1)) != -1)
-		{
-			IIntuition->SetAttrs(o, SDTA_SignalTask, IExec->FindTask(NULL), SDTA_SignalBit, 1L << sig, DTA_Repeat, loop ? TRUE : FALSE, TAG_END);
-			IDataTypes->DoDTMethod(o, NULL, NULL, DTM_TRIGGER, NULL, STM_PLAY, NULL);
-			IExec->Wait((1L << sig) | SIGBREAKF_CTRL_C);
-			IExec->FreeSignal(sig);
-		}
-		IDataTypes->DisposeDTObject(o);
+		return ( 0 );
 	}
-	else
+
+	o = IDataTypes->NewDTObject ( fname, DTA_GroupID, GID_SOUND, TAG_END );
+
+	if ( ! o )
 	{
-		return 0;
+		return ( 0 );
 	}
-		
-	return 1;
+
+	sig = IExec->AllocSignal ( -1 );
+
+	if ( sig == -1 )
+	{
+		IDataTypes->DisposeDTObject ( o );
+
+		return ( 0 );
+	}
+
+	IIntuition->SetAttrs ( o, SDTA_SignalTask, IExec->FindTask ( NULL ), SDTA_SignalBit, 1UL << sig, DTA_Repeat,
+						   loop ? TRUE : FALSE, TAG_END );
+	IDataTypes->DoDTMethod ( o, NULL, NULL, DTM_TRIGGER, NULL, STM_PLAY, NULL );
+	IExec->Wait ( ( 1UL << sig ) | SIGBREAKF_CTRL_C );
+	IDataTypes->DisposeDTObject ( o );
+	IExec->FreeSignal ( sig );
+
+	return ( 1 );
 }
 
-void drawrecaround(struct RastPort *r, S32 x, S32 y, S32 x1, S32 y1, int width, int height)
+void
+drawrecaround ( struct RastPort * r, S32 x, S32 y, S32 x1, S32 y1, int width, int height )
 {
 	U8 o;
 
-	o = IGraphics->GetAPen(r);
-	IGraphics->SetAPen(r, 0);
-	if(x > 0)
-		IGraphics->RectFill(r, 0, 0, x - 1, height - 1);
-	if(x1 < width)
-		IGraphics->RectFill(r, x1, 0, width - 1, height - 1);
-	if(y > 0)
-		IGraphics->RectFill(r, 0, 0, width - 1, y - 1);
-	if(y1 < height)
-		IGraphics->RectFill(r, 0, y1, width - 1, height - 1);
-	IGraphics->SetAPen(r, o);
+	o = IGraphics->GetAPen ( r );
+	IGraphics->SetAPen ( r, 0 );
+
+	if ( x > 0 )
+	{
+		IGraphics->RectFill ( r, 0, 0, x - 1, height - 1 );
+	}
+
+	if ( x1 < width )
+	{
+		IGraphics->RectFill ( r, x1, 0, width - 1, height - 1 );
+	}
+
+	if ( y > 0 )
+	{
+		IGraphics->RectFill ( r, 0, 0, width - 1, y - 1 );
+	}
+
+	if ( y1 < height )
+	{
+		IGraphics->RectFill ( r, 0, y1, width - 1, height - 1 );
+	}
+
+	IGraphics->SetAPen ( r, o );
 }
 
 /******************************************************************************
@@ -104,22 +136,21 @@ void drawrecaround(struct RastPort *r, S32 x, S32 y, S32 x1, S32 y1, int width, 
 
 /* Open the device for low-level usage */
 
-S32 OpenAHI(void)
+S32
+OpenAHI ( void )
 {
-//	if((AHImp = IExec->CreateMsgPort()))
-	if((AHImp = IExec->AllocSysObject(ASOT_PORT, NULL)))
+	//	if((AHImp = IExec->CreateMsgPort()))
+	if ( ( AHImp = IExec->AllocSysObject ( ASOT_PORT, NULL ) ) )
 	{
-//		if((AHIio = (struct AHIRequest *)IExec->CreateIORequest(AHImp, sizeof(struct AHIRequest))))
-		if((AHIio = IExec->AllocSysObjectTags(ASOT_IOREQUEST,
-		                             ASOIOR_ReplyPort, AHImp,
-		                             ASOIOR_Size, sizeof(struct AHIRequest),
-		                             TAG_END)))
+		//		if((AHIio = (struct AHIRequest *)IExec->CreateIORequest(AHImp, sizeof(struct AHIRequest))))
+		if ( ( AHIio = IExec->AllocSysObjectTags ( ASOT_IOREQUEST, ASOIOR_ReplyPort, AHImp, ASOIOR_Size,
+												   sizeof ( struct AHIRequest ), TAG_END ) ) )
 		{
 			AHIio->ahir_Version = 4;
-			if(!(AHIDevice = IExec->OpenDevice(AHINAME, AHI_NO_UNIT, (struct IORequest *)AHIio, 0)))
+			if ( ! ( AHIDevice = IExec->OpenDevice ( AHINAME, AHI_NO_UNIT, (struct IORequest *)AHIio, 0 ) ) )
 			{
 				AHIBase = (struct Device *)AHIio->ahir_Std.io_Device;
-				if((IAHI = (struct AHIIFace *)IExec->GetInterface((struct Library *)AHIBase, "main", 1, NULL)))
+				if ( ( IAHI = (struct AHIIFace *)IExec->GetInterface ( (struct Library *)AHIBase, "main", 1, NULL ) ) )
 				{
 					return TRUE;
 				}
@@ -129,500 +160,701 @@ S32 OpenAHI(void)
 	return FALSE;
 }
 
-
 /******************************************************************************
 **** CloseAHI *****************************************************************
 ******************************************************************************/
 
 /* Close the device */
 
-void CloseAHI(void)
+void
+CloseAHI ( void )
 {
-	IAHI->AHI_FreeAudio(actrl);
-	actrl = NULL;
-	if(!AHIDevice)
-		IExec->CloseDevice((struct IORequest *)AHIio);
+	if ( actrl )
+	{
+		IAHI->AHI_ControlAudio ( actrl, AHIC_Play, FALSE, TAG_DONE );
+		IAHI->AHI_FreeAudio ( actrl );
+		actrl = NULL;
+	}
+
+	if ( AHIsignal >= 0 )
+	{
+		IExec->FreeSignal ( AHIsignal );
+		AHIsignal = -1;
+	}
+
+	if ( IAHI )
+	{
+		IExec->DropInterface ( (struct Interface *)IAHI );
+		IAHI = NULL;
+	}
+
+	if ( AHIDevice == 0 )
+	{
+		IExec->CloseDevice ( (struct IORequest *)AHIio );
+	}
+
 	AHIDevice = -1;
-//	IExec->DeleteIORequest((struct IORequest *)AHIio);
-	IExec->FreeSysObject(ASOT_IOREQUEST, AHIio);
-	AHIio = NULL;
-//	IExec->DeleteMsgPort(AHImp);
-	IExec->FreeSysObject(ASOT_PORT, AHImp);
-	AHImp = NULL;
-	IExec->DropInterface((struct Interface *)IAHI);
-	IAHI = NULL;
+	AHIBase	  = NULL;
+
+	if ( AHIio )
+	{
+		IExec->FreeSysObject ( ASOT_IOREQUEST, AHIio );
+		AHIio = NULL;
+	}
+
+	if ( AHImp )
+	{
+		IExec->FreeSysObject ( ASOT_PORT, AHImp );
+		AHImp = NULL;
+	}
 }
 
-S8 AHIsignal = -1;
-static int AHIloops;
+static int ahi_channels_started;
 
-U32 AHISoundFunc(struct AHIAudioCtrl *actrl, struct AHISoundMessage *smsg)
+static ULONG
+AHISoundFunc ( struct Hook * hook UNUSED, APTR audio, APTR message )
 {
-	if(AHIloops)
+	struct AHIAudioCtrl *	 control;
+	struct AHISoundMessage * smsg;
+
+	int channel;
+
+	control = audio;
+	smsg	= message;
+
+	channel = 1 << smsg->ahism_Channel;
+
+	if ( ahi_channels_started & channel )
 	{
-		IAHI->AHI_SetSound(smsg->ahism_Channel, AHI_NOSOUND, 0, 0, actrl, 0);
-		IExec->Signal(actrl->ahiac_UserData, 1L << AHIsignal);
+		IAHI->AHI_SetSound ( smsg->ahism_Channel, AHI_NOSOUND, 0, 0, control, 0 );
+
+		if ( smsg->ahism_Channel == 0 )
+		{
+			IExec->Signal ( control->ahiac_UserData, 1UL << AHIsignal );
+		}
 	}
 	else
 	{
-		AHIloops++;
+		ahi_channels_started |= channel;
 	}
-	return 0;
+
+	return ( 0 );
 }
 
 static struct Hook AHISoundHook;
 
-int doplay8svxold(STR fname, int loop)
+int
+doplay8svxold ( STR fname, int loop )
 {
-	struct VoiceHeader *vhdr = NULL;
-	STR p8data, psample = NULL, ry, compressbuf;
-	U32 size, class, rsize, chan = 0, pan = Unity / 2, waitbits, sigs;
-	U16 code;
-	ChunkHeader *p8chunk;
-	U32 a, b, stereo, *vxcheck, finish, playsize = 0;
-	struct IOAudio *audioptr[2];
-	U8 *playdata[2];
+	struct TagItem		 right_channel[8];
+	struct MsgPort *	 window_port;
+	struct AHISampleInfo sample;
+	struct IOAudio *	 original;
+	struct VoiceHeader	 voice;
+	struct IOAudio *	 request;
+	ChunkHeader			 chunk;
 
-	if(!(audio_memory_pool = IExec->AllocSysObjectTags(ASOT_MEMPOOL, ASOPOOL_MFlags, MEMF_CLEAR, ASOPOOL_Puddle, 16384, ASOPOOL_Threshold, 4096, TAG_DONE)))
+	static U8 audiochannels[2][4] = { { 9, 1, 8, 4 }, { 6, 2, 4, 8 } };
+	U32		  channel_result;
+	STR		  sample_data;
+	int		  have_header;
+	U32		  form_size;
+	U32		  form_type;
+	U32		  frequency;
+	U32		  remaining;
+	U32		  waitbits;
+	U32		  channels;
+	U32		  form_id;
+	U32		  signals;
+	STR		  decoded;
+	int		  channel;
+	U32		  stereo;
+	U32		  volume;
+	U32		  amount;
+	U32		  offset;
+	STR		  cursor;
+	int		  result;
+	U32		  class;
+	U32		  size;
+	int		  slot;
+	U16		  code;
+	U32		  pan;
+	STR		  end;
+
+	audio_memory_pool = IExec->AllocSysObjectTags ( ASOT_MEMPOOL, ASOPOOL_MFlags, MEMF_CLEAR, ASOPOOL_Puddle, 16384,
+													ASOPOOL_Threshold, 4096, TAG_DONE );
+
+	if ( ! audio_memory_pool )
 	{
-		return(-2);
+		return ( -2 );
 	}
 
 	status_flags &= ~STATUS_AUDIOLED;
+	result = readfile ( fname, &audiodata, &audio_size );
 
-	if((a = readfile(fname, (char **)&audiodata, &audio_size)))
+	if ( result )
 	{
-		if(a == -1)
-			return (0);
-		return (-2);
+		return ( result == -1 ? 0 : -2 );
 	}
-	vxcheck = (U32 *)audiodata;
-	if(audio_size < 12 || vxcheck[0] != ID_FORM || vxcheck[2] != ID_8SVX) // Raw data
+
+	size		= audio_size;
+	sample_data = audiodata;
+	frequency	= 10000;
+	volume		= Unity;
+	pan			= Unity / 2;
+	channels	= 0;
+	have_header = FALSE;
+
+	if ( audio_size >= 12 )
 	{
-		size = audio_size;
-		psample = p8data = audiodata;
-	}
-	else // 8SVX sample
-	{
-		p8data = audiodata + 12;
-		size = 0;
-		while(p8data < audiodata + vxcheck[1])
+		memcpy ( &form_id, audiodata, sizeof ( form_id ) );
+		memcpy ( &form_type, audiodata + 8, sizeof ( form_type ) );
+
+		if ( ( form_id == ID_FORM ) && ( form_type == ID_8SVX ) )
 		{
-			p8chunk = (ChunkHeader *) p8data;
-			p8data += sizeof(ChunkHeader);
-			switch (p8chunk->ckID)
+			memcpy ( &form_size, audiodata + 4, sizeof ( form_size ) );
+
+			if ( ( form_size < 4 ) || ( form_size > audio_size - 8 ) )
 			{
-			case ID_VHDR:
-				vhdr = (struct VoiceHeader *)p8data;
-				break;
-			case ID_BODY:
-				psample = p8data;
-				size = p8chunk->ckSize;
-				break;
-			case ID_CHAN:
-				chan = *((U32 *) p8data);
-				break;
-			case ID_PAN:
-				pan = *((U32 *) p8data);
-				break;
+				return ( -3 );
 			}
-			p8data += p8chunk->ckSize;
-			if(p8chunk->ckSize & 1)
-				++p8data;
+
+			cursor		= audiodata + 12;
+			end			= audiodata + 8 + form_size;
+			sample_data = NULL;
+			size		= 0;
+
+			while ( cursor < end )
+			{
+				if ( end - cursor < (int)sizeof ( chunk ) )
+				{
+					return ( -3 );
+				}
+
+				memcpy ( &chunk, cursor, sizeof ( chunk ) );
+				cursor += sizeof ( chunk );
+				remaining = end - cursor;
+
+				if ( ( chunk.ckSize > remaining ) || ( ( chunk.ckSize == remaining ) && ( chunk.ckSize & 1 ) ) )
+				{
+					return ( -3 );
+				}
+
+				switch ( chunk.ckID )
+				{
+					case ID_VHDR:
+					{
+						if ( chunk.ckSize < sizeof ( voice ) )
+						{
+							return ( -3 );
+						}
+
+						memcpy ( &voice, cursor, sizeof ( voice ) );
+						have_header = TRUE;
+						break;
+					}
+
+					case ID_BODY:
+					{
+						sample_data = cursor;
+						size		= chunk.ckSize;
+						break;
+					}
+
+					case ID_CHAN:
+					{
+						if ( chunk.ckSize < sizeof ( channels ) )
+						{
+							return ( -3 );
+						}
+
+						memcpy ( &channels, cursor, sizeof ( channels ) );
+						break;
+					}
+
+					case ID_PAN:
+					{
+						if ( chunk.ckSize < sizeof ( pan ) )
+						{
+							return ( -3 );
+						}
+
+						memcpy ( &pan, cursor, sizeof ( pan ) );
+						break;
+					}
+				}
+
+				cursor += chunk.ckSize + ( chunk.ckSize & 1 );
+			}
+
+			if ( ( ! have_header ) || ( ! sample_data ) || ( ! voice.vh_SamplesPerSec ) || ( pan > Unity ) )
+			{
+				return ( -3 );
+			}
+
+			frequency = voice.vh_SamplesPerSec;
+			volume	  = voice.vh_Volume;
+
+			if ( voice.vh_Compression == CMP_FIBDELTA )
+			{
+				if ( ( size <= 2 ) || ( size - 2 > INT_MAX / 2 ) )
+				{
+					return ( -4 );
+				}
+
+				size -= 2;
+				decoded = IExec->AllocPooled ( audio_memory_pool, size * 2 );
+
+				if ( ! decoded )
+				{
+					return ( -2 );
+				}
+
+				DUnpack ( sample_data + 2, size, decoded, sample_data[1] );
+				sample_data = decoded;
+				size *= 2;
+			}
+			else if ( voice.vh_Compression != CMP_NONE )
+			{
+				return ( -4 );
+			}
 		}
 	}
 
-	if(size > vxcheck[1])
+	if ( ! size )
 	{
-		size /= 2;
-		chan = 0;
+		return ( -4 );
 	}
 
-	if(vhdr)
+	stereo = 0;
+
+	if ( channels == SAMPLETYPE_Stereo )
 	{
-		if(vhdr->vh_Compression == CMP_FIBDELTA)
+		if ( size & 1 )
 		{
-			size -= 2;
-			if(!(compressbuf = IExec->AllocPooled(audio_memory_pool, size * 2)))
-				return (-2);
-			DUnpack(psample + 2, size, compressbuf, psample[1]);
-			psample = compressbuf;
-			size *= 2;
+			return ( -3 );
 		}
-	}
 
-	if(chan == SAMPLETYPE_Stereo)
-	{
 		size /= 2;
 		stereo = size;
 	}
-	else
+
+	window_port = Window ? Window->UserPort : NULL;
+	waitbits	= SIGBREAKF_CTRL_C;
+
+	if ( window_port )
 	{
-		stereo = 0;
+		waitbits |= 1UL << window_port->mp_SigBit;
 	}
 
-	if(OpenAHI())
+	if ( OpenAHI () )
 	{
 		AHISoundHook.h_Entry = AHISoundFunc;
-		if((actrl = IAHI->AHI_AllocAudio(AHIA_AudioID, AHI_DEFAULT_ID, AHIA_MixFreq, AHI_DEFAULT_FREQ, AHIA_Channels, stereo ? 2 : 1, AHIA_Sounds, stereo ? 2 : 1, loop ? TAG_IGNORE : AHIA_SoundFunc, (Tag)&AHISoundHook, AHIA_UserData, (Tag) IExec->FindTask(NULL), TAG_DONE)))
+		actrl = IAHI->AHI_AllocAudio ( AHIA_AudioID, AHI_DEFAULT_ID, AHIA_MixFreq, AHI_DEFAULT_FREQ, AHIA_Channels,
+									   stereo ? 2 : 1, AHIA_Sounds, stereo ? 2 : 1, loop ? TAG_IGNORE : AHIA_SoundFunc,
+									   (Tag)&AHISoundHook, AHIA_UserData, (Tag)IExec->FindTask ( NULL ), TAG_DONE );
+
+		if ( actrl )
 		{
-			struct AHISampleInfo sample = { AHIST_M8S, psample, size };
-			U16 snd0, snd1 = 1;
+			sample.ahisi_Type	 = AHIST_M8S;
+			sample.ahisi_Address = sample_data;
+			sample.ahisi_Length	 = size;
+			channel_result		 = IAHI->AHI_LoadSound ( 0, AHIST_SAMPLE, &sample, actrl );
 
-			snd0 = IAHI->AHI_LoadSound(0, AHIST_SAMPLE, &sample, actrl);
-			if(stereo)
+			if ( ( stereo ) && ( channel_result == AHIE_OK ) )
 			{
-				sample.ahisi_Address = psample + stereo;
-				snd1 = IAHI->AHI_LoadSound(1, AHIST_SAMPLE, &sample, actrl);
+				sample.ahisi_Address = sample_data + stereo;
+				channel_result		 = IAHI->AHI_LoadSound ( 1, AHIST_SAMPLE, &sample, actrl );
 			}
-			if((snd0 != AHI_NOSOUND) && (snd1 != AHI_NOSOUND))
+
+			if ( ( channel_result == AHIE_OK ) && ( ( loop ) || ( ( AHIsignal = IExec->AllocSignal ( -1 ) ) >= 0 ) ) )
 			{
-				if((AHIsignal = IExec->AllocSignal(-1)) != -1)
+				ahi_channels_started = 0;
+				right_channel[0]	 = (struct TagItem){ AHIP_BeginChannel, 1 };
+				right_channel[1]	 = (struct TagItem){ AHIP_Freq, frequency };
+				right_channel[2]	 = (struct TagItem){ AHIP_Vol, volume };
+				right_channel[3]	 = (struct TagItem){ AHIP_Pan, Unity };
+				right_channel[4]	 = (struct TagItem){ AHIP_Sound, 1 };
+				right_channel[5]	 = (struct TagItem){ loop ? AHIP_LoopSound : TAG_IGNORE, 1 };
+				right_channel[6]	 = (struct TagItem){ AHIP_EndChannel, 0 };
+				right_channel[7]	 = (struct TagItem){ TAG_END, 0 };
+				channel_result		 = IAHI->AHI_ControlAudio ( actrl, AHIC_Play, TRUE, TAG_END );
+
+				if ( channel_result == AHIE_OK )
 				{
-					struct TagItem ahitags2[] =
-					{
-						{ AHIP_BeginChannel, 1 },
-						{ AHIP_Freq, vhdr ? vhdr->vh_SamplesPerSec : 10000 },
-						{ AHIP_Vol, vhdr ? vhdr->vh_Volume : Unity },
-						{ AHIP_Pan, 0L },
-						{ AHIP_Sound, 1 },
-						{ AHIP_EndChannel, 0L },
-						{ TAG_END, 0 }
-					};
-
-					IAHI->AHI_ControlAudio(actrl, AHIC_Play, TRUE, TAG_END);
-
-					IAHI->AHI_Play(actrl, AHIP_BeginChannel, 0, AHIP_Freq, vhdr ? vhdr->vh_SamplesPerSec : 10000, AHIP_Vol, vhdr ? vhdr->vh_Volume : Unity, AHIP_Pan, stereo ? Unity : pan, AHIP_Sound, 0, AHIP_EndChannel, NULL, stereo ? TAG_MORE : TAG_END, (Tag) ahitags2);
+					IAHI->AHI_Play ( actrl, AHIP_BeginChannel, 0, AHIP_Freq, frequency, AHIP_Vol, volume, AHIP_Pan,
+									 stereo ? 0 : Unity - pan, AHIP_Sound, 0, loop ? AHIP_LoopSound : TAG_IGNORE, 0,
+									 AHIP_EndChannel, NULL, stereo ? TAG_MORE : TAG_END, (Tag)right_channel );
 				}
-				else
+
+				if ( ( channel_result == AHIE_OK ) && ( ! loop ) )
 				{
-					CloseAHI();
+					waitbits |= 1UL << AHIsignal;
 				}
 			}
 			else
 			{
-				CloseAHI();
+				channel_result = 1;
+			}
+
+			if ( channel_result != AHIE_OK )
+			{
+				CloseAHI ();
+			}
+		}
+	}
+
+	if ( ! actrl )
+	{
+		CloseAHI ();
+
+		for ( channel = 0; channel < 2; ++channel )
+		{
+			audio_port[channel]		   = IExec->AllocSysObject ( ASOT_PORT, NULL );
+			original				   = IExec->AllocPooled ( audio_memory_pool, sizeof ( struct IOAudio ) );
+			audio_requests[channel][0] = original;
+
+			if ( ( ! audio_port[channel] ) || ( ! original ) )
+			{
+				return ( -2 );
+			}
+
+			original->ioa_Request.io_Message.mn_ReplyPort	= audio_port[channel];
+			original->ioa_Request.io_Message.mn_Length		= sizeof ( struct IOAudio );
+			original->ioa_Request.io_Message.mn_Node.ln_Pri = 75;
+			original->ioa_Data								= audiochannels[channel];
+			original->ioa_Length							= sizeof ( audiochannels[channel] );
+
+			if ( IExec->OpenDevice ( "audio.device", 0, (struct IORequest *)original, 0 ) )
+			{
+				return ( -6 );
+			}
+
+			audio_device_open[channel]		 = TRUE;
+			original->ioa_Request.io_Command = CMD_WRITE;
+			original->ioa_Request.io_Flags	 = ADIOF_PERVOL;
+			original->ioa_Volume			 = 64 * ( channel ? Unity - pan : pan ) / Unity;
+			original->ioa_Period			 = data_colorclock / frequency;
+			original->ioa_Cycles			 = 1;
+			request							 = IExec->AllocPooled ( audio_memory_pool, sizeof ( struct IOAudio ) );
+			audio_requests[channel][1]		 = request;
+
+			if ( ! request )
+			{
+				return ( -2 );
+			}
+
+			*request = *original;
+
+			for ( slot = 0; slot < 2; ++slot )
+			{
+				request			  = audio_requests[channel][slot];
+				request->ioa_Data = IExec->AllocPooled ( audio_memory_pool, 12800 );
+
+				if ( ! request->ioa_Data )
+				{
+					return ( -2 );
+				}
+			}
+
+			waitbits |= 1UL << audio_port[channel]->mp_SigBit;
+		}
+	}
+
+	offset = 0;
+
+	for ( ;; )
+	{
+		if ( ! actrl )
+		{
+			for ( slot = 0; slot < 2; ++slot )
+			{
+				if ( ( audio_pending[0][slot] ) || ( audio_pending[1][slot] ) )
+				{
+					continue;
+				}
+
+				if ( offset == size )
+				{
+					if ( ! loop )
+					{
+						if ( ( ! audio_pending[0][1 - slot] ) && ( ! audio_pending[1][1 - slot] ) )
+						{
+							return ( 1 );
+						}
+
+						break;
+					}
+
+					offset = 0;
+				}
+
+				amount = size - offset;
+
+				if ( amount > 12800 )
+				{
+					amount = 12800;
+				}
+
+				for ( channel = 0; channel < 2; ++channel )
+				{
+					request = audio_requests[channel][slot];
+					IExec->CopyMem ( sample_data + offset + channel * stereo, request->ioa_Data, amount );
+					request->ioa_Length			 = amount;
+					audio_pending[channel][slot] = TRUE;
+					IExec->BeginIO ( (struct IORequest *)request );
+				}
+
+				offset += amount;
+			}
+		}
+
+		signals = IExec->Wait ( waitbits );
+
+		if ( signals & SIGBREAKF_CTRL_C )
+		{
+			return ( -1 );
+		}
+
+		if ( ( window_port ) && ( signals & ( 1UL << window_port->mp_SigBit ) ) )
+		{
+			while ( getintuimsg () )
+			{
+				class = IMsg->Class;
+				code  = IMsg->Code;
+				IExec->ReplyMsg ( (struct Message *)IMsg );
+
+				if ( ( ( class == IDCMP_MOUSEBUTTONS ) && ( code == MENUDOWN ) )
+					 || ( ( class == IDCMP_RAWKEY ) && ( code == RAWKEY_ESC ) ) )
+				{
+					return ( -1 );
+				}
+
+				if ( ( ( class == IDCMP_MOUSEBUTTONS ) && ( code == SELECTDOWN ) )
+					 || ( ( class == IDCMP_RAWKEY ) && ( ( code == RAWKEY_Q ) || ( code == RAWKEY_X ) ) ) )
+				{
+					return ( 1 );
+				}
+			}
+		}
+
+		if ( actrl )
+		{
+			if ( ( ! loop ) && ( signals & ( 1UL << AHIsignal ) ) )
+			{
+				return ( 1 );
 			}
 		}
 		else
 		{
-			CloseAHI();
-		}
-	}
-	else
-	{
-		CloseAHI();
-	}
-	if(actrl == NULL)
-	{
-		static U8 audiochannels[2][4] = { {8 + 1, 1, 8, 4}, {4 + 2, 2, 4, 8} };
-
-		for(a = 0; a < 2; a++)
-		{
-			if(!(audio_req1[a] = IExec->AllocPooled(audio_memory_pool, sizeof(struct IOAudio))) ||
-			   !(audio_req2[a] = IExec->AllocPooled(audio_memory_pool, sizeof(struct IOAudio))) ||
-//			   !(audio_port[a] = IExec->CreatePort(NULL, 0)))
-			   !(audio_port[a] = IExec->AllocSysObject(ASOT_PORT, NULL)))
+			for ( channel = 0; channel < 2; ++channel )
 			{
-				return (-2);
-			}
-		}
-
-		for(a = 0; a < 2; a++)
-		{
-			audio_req1[a]->ioa_Request.io_Message.mn_ReplyPort = audio_port[a];
-			audio_req1[a]->ioa_Request.io_Message.mn_Node.ln_Pri = 75;
-			audio_req1[a]->ioa_Data = audiochannels[a];
-			audio_req1[a]->ioa_Length = sizeof(audiochannels[a]);
-			if(IExec->OpenDevice("audio.device", 0, (struct IORequest *)audio_req1[a], 0))
-				return (-6);
-		}
-
-		playsize = (size < 25600) ? size : 25600;
-		for(a = 0; a < 2; a++)
-		{
-			if(!(playdata[a] = IExec->AllocPooled(audio_memory_pool, playsize)))
-			{
-				return (-2);
-			}
-		}
-
-		for(a = 0; a < 2; a++)
-		{
-			audio_req1[a]->ioa_Request.io_Command = CMD_WRITE;
-			audio_req1[a]->ioa_Request.io_Flags = ADIOF_PERVOL;
-			audio_req1[a]->ioa_Volume = 64 * (a ? Unity - pan : pan) / Unity;
-			audio_req1[a]->ioa_Period = data_colorclock / (vhdr ? vhdr->vh_SamplesPerSec : 10000);
-			audio_req1[a]->ioa_Cycles = 1;
-			IExec->CopyMem((STR)audio_req1[a], (STR)audio_req2[a], sizeof(struct IOAudio));
-			audio_req1[a]->ioa_Data = (U8 *) playdata[a];
-			audio_req2[a]->ioa_Data = (U8 *) playdata[a] + playsize / 2;
-			audioptr[a] = audio_req2[a];
-		}
-	}
-
-	waitbits = 1 << Window->UserPort->mp_SigBit;
-	if(actrl == NULL)
-		waitbits |= 1 << audio_port[0]->mp_SigBit | 1 << audio_port[1]->mp_SigBit;
-	else if(!loop)
-		waitbits |= 1 << AHIsignal;
-
-	{
-		ry = psample;
-		rsize = size;
-		finish = 0;
-		FOREVER
-		{
-			if(actrl == NULL)
-			{
-				size = rsize;
-				psample = ry;
-				for(a = 0; a < 2; a++)
+				for ( slot = 0; slot < 2; ++slot )
 				{
-					IExec->CopyMem(psample + (a * stereo), (STR)playdata[a], playsize);
-					audio_req1[a]->ioa_Length = audio_req2[a]->ioa_Length = playsize / 2;
-					audioptr[a] = audio_req2[a];
-				}
-				psample += playsize;
-				size -= playsize;
-				for(a = 0; a < 2; a++)
-					IExec->BeginIO((struct IORequest *)audio_req1[a]);
-				for(a = 0; a < 2; a++)
-					IExec->BeginIO((struct IORequest *)audio_req2[a]);
-				a = 0;
-			}
-			FOREVER
-			{
-				sigs = IExec->Wait(waitbits);
-				while(getintuimsg())
-				{
-					class = IMsg->Class;
-					code = IMsg->Code;
-					IExec->ReplyMsg((struct Message *)IMsg);
-					if(class == IDCMP_MOUSEBUTTONS)
+					request = audio_requests[channel][slot];
+
+					if ( ( audio_pending[channel][slot] ) && ( IExec->CheckIO ( (struct IORequest *)request ) ) )
 					{
-						if(code == SELECTDOWN)
-							return (1);
-						else if(code == MENUDOWN)
-							return (-1);
-					}
-					else if(class == IDCMP_RAWKEY)
-					{
-						if(code == RAWKEY_ESC)
-							return (-1);
-						else if(code == RAWKEY_Q || code == RAWKEY_X)
-							return (1);
-					}
-				}
-				if(actrl == NULL)
-				{
-					for(b = 0; b < 2; b++)
-					{
-						if(IExec->GetMsg(audio_port[b]) && !(a & (1 << b)))
+						result						 = IExec->WaitIO ( (struct IORequest *)request );
+						audio_pending[channel][slot] = FALSE;
+
+						if ( result )
 						{
-							if(size > 0)
-							{
-								if(audioptr[b] == audio_req1[b])
-									audioptr[b] = audio_req2[b];
-								else
-									audioptr[b] = audio_req1[b];
-								audioptr[b]->ioa_Length = (size < (playsize / 2)? size : (playsize / 2));
-								IExec->CopyMem(psample + (b * stereo), (STR)audioptr[b]->ioa_Data, audioptr[b]->ioa_Length);
-							}
-							a |= 1 << b;
+							return ( -6 );
 						}
 					}
-					if(a == 3)
-					{
-						if(size <= 0)
-						{
-							if(finish)
-							{
-								finish = 0;
-								break;
-							}
-							finish = 1;
-						}
-						else
-						{
-							size -= audioptr[0]->ioa_Length;
-							psample += playsize / 2;
-							for(b = 0; b < 2; b++)
-								IExec->BeginIO((struct IORequest *)audioptr[b]);
-						}
-						a = 0;
-					}
-				}
-				else if(sigs & (1 << AHIsignal))
-				{
-					break;
 				}
 			}
-			if(!loop)
-				return (1);
 		}
 	}
 }
 
-void kill8svx(void)
+void
+kill8svx ( void )
 {
-	int a;
+	struct IORequest * request;
 
-	if(actrl)
+	int channel;
+	int slot;
+
+	CloseAHI ();
+
+	for ( channel = 0; channel < 2; ++channel )
 	{
-		IAHI->AHI_ControlAudio(actrl, AHIC_Play, FALSE, TAG_DONE);
-		IExec->FreeSignal(AHIsignal);
-		CloseAHI();
-	}
-	else
-	{
-		for(a = 0; a < 2; a++)
+		for ( slot = 0; slot < 2; ++slot )
 		{
-			if(audio_req2[a] && audio_req2[a]->ioa_Request.io_Device)
+			if ( audio_pending[channel][slot] )
 			{
-				audio_req2[a]->ioa_Request.io_Command = CMD_FLUSH;
-				IExec->DoIO((struct IORequest *)audio_req2[a]);
-			}
-			if(audio_req1[a] && audio_req1[a]->ioa_Request.io_Device)
-			{
-				audio_req1[a]->ioa_Request.io_Command = CMD_FLUSH;
-				IExec->DoIO((struct IORequest *)audio_req1[a]);
-				IExec->CloseDevice((struct IORequest *)audio_req1[a]);
-			}
-			audio_req1[a] = NULL;
-			audio_req2[a] = NULL;
-		}
-		for(a = 0; a < 2; a++)
-		{
-			if(audio_port[a])
-			{
-				while(IExec->GetMsg(audio_port[a]));
-//				IExec->DeletePort(audio_port[a]);
-				IExec->FreeSysObject(ASOT_PORT, audio_port[a]);
-				audio_port[a] = NULL;
+				request = (struct IORequest *)audio_requests[channel][slot];
+
+				if ( ! IExec->CheckIO ( request ) )
+				{
+					IExec->AbortIO ( request );
+				}
+
+				IExec->WaitIO ( request );
+				audio_pending[channel][slot] = FALSE;
 			}
 		}
-	}
-	if(audiodata && audio_size)
-		IExec->FreeVec(audiodata);
-	IExec->FreeSysObject(ASOT_MEMPOOL, audio_memory_pool);
-	audiodata = NULL;
-}
 
-void handle8svxerror(int res)
-{
-	switch (res)
+		if ( audio_device_open[channel] )
+		{
+			IExec->CloseDevice ( (struct IORequest *)audio_requests[channel][0] );
+			audio_device_open[channel] = FALSE;
+		}
+
+		audio_requests[channel][0] = NULL;
+		audio_requests[channel][1] = NULL;
+
+		if ( audio_port[channel] )
+		{
+			IExec->FreeSysObject ( ASOT_PORT, audio_port[channel] );
+			audio_port[channel] = NULL;
+		}
+	}
+
+	if ( audiodata )
 	{
-	case 0:
-		doerror(-1);
-		break;
-	case -2:
-		doerror(ERROR_NO_FREE_STORE);
-		break;
-	case -3:
-	case -4:
-		dostatustext(globstring[STR_ERROR_IN_IFF]);
-		break;
-	case -6:
-		dostatustext(globstring[STR_CANT_ALLOCATE_AUDIO]);
-		break;
+		IExec->FreeVec ( audiodata );
+		audiodata = NULL;
+	}
+
+	if ( audio_memory_pool )
+	{
+		IExec->FreeSysObject ( ASOT_MEMPOOL, audio_memory_pool );
+		audio_memory_pool = NULL;
 	}
 }
 
-void dosound(int type)
+void
+handle8svxerror ( int res )
 {
-	if(type)
+	switch ( res )
+	{
+		case 0:
+			doerror ( -1 );
+			break;
+		case -2:
+			doerror ( ERROR_NO_FREE_STORE );
+			break;
+		case -3:
+		case -4:
+			dostatustext ( globstring[STR_ERROR_IN_IFF] );
+			break;
+		case -6:
+			dostatustext ( globstring[STR_CANT_ALLOCATE_AUDIO] );
+			break;
+	}
+}
+
+void
+dosound ( int type )
+{
+	if ( type )
 	{
 		struct IOAudio audio;
-		static U8 achannels[8] = { 1 + 2, 1 + 4, 2 + 8, 4 + 8, 1, 2, 4, 8 };
-		int a;
 
-		if(OpenAHI())
+		static U8	   achannels[8] = { 1 + 2, 1 + 4, 2 + 8, 4 + 8, 1, 2, 4, 8 };
+		int			   a;
+
+		if ( OpenAHI () )
 		{
-			if((actrl = IAHI->AHI_AllocAudio(AHIA_AudioID, AHI_DEFAULT_ID, AHIA_MixFreq, AHI_DEFAULT_FREQ, AHIA_Channels, 1, AHIA_Sounds, 1, TAG_DONE)))
+			if ( ( actrl = IAHI->AHI_AllocAudio ( AHIA_AudioID, AHI_DEFAULT_ID, AHIA_MixFreq, AHI_DEFAULT_FREQ, AHIA_Channels, 1,
+												  AHIA_Sounds, 1, TAG_DONE ) ) )
 			{
 				struct AHISampleInfo sample = { AHIST_M8S, beepwave, 16 };
 
-				if(IAHI->AHI_LoadSound(0, AHIST_SAMPLE, &sample, actrl) != AHI_NOSOUND)
+				if ( IAHI->AHI_LoadSound ( 0, AHIST_SAMPLE, &sample, actrl ) == AHIE_OK )
 				{
-					IAHI->AHI_ControlAudio(actrl, AHIC_Play, TRUE, TAG_END);
+					IAHI->AHI_ControlAudio ( actrl, AHIC_Play, TRUE, TAG_END );
 
-					for(a = 0; a < 11; a++)
+					for ( a = 0; a < 11; a++ )
 					{
-						IAHI->AHI_Play(actrl, AHIP_BeginChannel, 0, AHIP_Freq, (a % 2) ? 6000 : 9000, AHIP_Vol, 0x10000L, AHIP_Pan, 0x8000L, AHIP_Sound, 0, AHIP_EndChannel, NULL, TAG_END);
-						IDOS->Delay(6);
+						IAHI->AHI_Play ( actrl, AHIP_BeginChannel, 0, AHIP_Freq, ( a % 2 ) ? 6000 : 9000, AHIP_Vol, 0x10000L,
+										 AHIP_Pan, 0x8000L, AHIP_Sound, 0, AHIP_EndChannel, NULL, TAG_END );
+						IDOS->Delay ( 6 );
 					}
 
-					IAHI->AHI_ControlAudio(actrl, AHIC_Play, FALSE, TAG_DONE);
+					IAHI->AHI_ControlAudio ( actrl, AHIC_Play, FALSE, TAG_DONE );
 
-					CloseAHI();
+					CloseAHI ();
 
 					return;
 				}
 				else
 				{
-					CloseAHI();
+					CloseAHI ();
 				}
 			}
 			else
 			{
-				CloseAHI();
+				CloseAHI ();
 			}
 		}
 		else
 		{
-			CloseAHI();
+			CloseAHI ();
 		}
-		audio.ioa_Request.io_Message.mn_ReplyPort = general_port;
+		memset ( &audio, 0, sizeof ( audio ) );
+		audio.ioa_Request.io_Message.mn_ReplyPort	= general_port;
+		audio.ioa_Request.io_Message.mn_Length		= sizeof ( audio );
 		audio.ioa_Request.io_Message.mn_Node.ln_Pri = 90;
-		audio.ioa_Data = achannels;
-		audio.ioa_Length = sizeof(achannels);
-		if(IExec->OpenDevice("audio.device", 0, (struct IORequest *)&audio, 0) == 0)
+		audio.ioa_Data								= achannels;
+		audio.ioa_Length							= sizeof ( achannels );
+		if ( IExec->OpenDevice ( "audio.device", 0, (struct IORequest *)&audio, 0 ) == 0 )
 		{
 			audio.ioa_Request.io_Command = CMD_WRITE;
-			audio.ioa_Request.io_Flags = ADIOF_PERVOL;
-			audio.ioa_Volume = 64;
-			audio.ioa_Data = (U8 *) beepwave;
-			audio.ioa_Length = 16;
-			audio.ioa_Cycles = 60;
+			audio.ioa_Request.io_Flags	 = ADIOF_PERVOL;
+			audio.ioa_Volume			 = 64;
+			audio.ioa_Data				 = (U8 *)beepwave;
+			audio.ioa_Length			 = 16;
+			audio.ioa_Cycles			 = 60;
 
-			for(a = 0; a < 11; a++)
+			for ( a = 0; a < 11; a++ )
 			{
-				audio.ioa_Period = (a % 2) ? 600 : 400;
-				IExec->BeginIO((struct IORequest *)&audio);
-				IExec->WaitIO((struct IORequest *)&audio);
+				audio.ioa_Period = ( a % 2 ) ? 600 : 400;
+				IExec->BeginIO ( (struct IORequest *)&audio );
+				IExec->WaitIO ( (struct IORequest *)&audio );
 			}
 
-			IExec->CloseDevice((struct IORequest *)&audio);
+			IExec->CloseDevice ( (struct IORequest *)&audio );
 		}
 		else
 		{
-			dostatustext(globstring[STR_CANT_ALLOCATE_AUDIO]);
+			dostatustext ( globstring[STR_CANT_ALLOCATE_AUDIO] );
 		}
 	}
 	else
 	{
-		IIntuition->DisplayBeep(NULL);
+		IIntuition->DisplayBeep ( NULL );
 	}
 }
 
 static char codetodelta[16] = { -34, -21, -13, -8, -5, -3, -2, -1, 0, 1, 2, 3, 5, 8, 13, 21 };
 
-char DUnpack(STR source, int n, STR dest, char x)
+char
+DUnpack ( STR source, int n, STR dest, char x )
 {
 	unsigned char d;
-	int i, lim;
+	int			  lim;
+	int			  i;
 
 	lim = n << 1;
-	for(i = 0; i < lim; ++i)
+	for ( i = 0; i < lim; ++i )
 	{
 		d = source[i >> 1];
-		if(i & 1)
+
+		if ( i & 1 )
+		{
 			d &= 0xf;
+		}
 		else
+		{
 			d >>= 4;
+		}
+
 		x += codetodelta[d];
 		dest[i] = x;
 	}
-	return (x);
+	return ( x );
 }

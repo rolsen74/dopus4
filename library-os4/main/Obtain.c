@@ -54,5 +54,5 @@
 
 ULONG _DOpus_Obtain(struct DOpusIFace *Self)
 {
-	return(0);
+	return( __atomic_add_fetch(&Self->Data.RefCount, 1, __ATOMIC_RELAXED) );
 }

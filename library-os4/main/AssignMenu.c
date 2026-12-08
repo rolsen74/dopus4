@@ -59,25 +59,16 @@
 *
 */
 
-void _DOpus_AssignMenu(struct DOpusIFace *Self, struct ConfigStuff *cstuff, int men, char *name, char *func)
+int _DOpus_AssignMenu(struct DOpusIFace *Self, struct ConfigStuff *cstuff, int men, char *name, char *func)
 {
-	struct Config *config;
+	struct newdopusfunction *item;
 
-	if(!(config = cstuff->config))
-		return;
-	if(name != (STR)-1)
+	if ( ( ! cstuff ) || ( ! cstuff->config ) || ( men < 0 ) || ( men >= MENUCOUNT ) )
 	{
-		freestring(config->menu[men].name);
-		config->menu[men].name = NULL;
-		if(name && name[0])
-			config->menu[men].name = (STR)getstringcopy(name);
+		return( 0 );
 	}
-	if(func != (STR)-1)
-	{
-		freestring(config->menu[men].function);
-		config->menu[men].function = NULL;
-		if(func && func[0])
-			config->menu[men].function = (STR)getstringcopy(func);
-	}
+
+	item = &cstuff->config->menu[men];
+
+	return( assign_config_strings(&item->name, &item->function, name, func) );
 }
-

@@ -29,36 +29,70 @@ the existing commercial status of Directory Opus 5.
 
 #include "config.h"
 
+static const char clipboard_path[] = "T:configopus.clip";
+
+static int read_help_file(CONST_STRPTR name)
+{
+	char path[sizeof(currenthelpname)];
+	BPTR file;
+	int size;
+
+	if ( ( ! IDOpus->FindSystemFile(name, path, sizeof(path), SYSFILE_DATA) ) ||
+	     ( IDOpus->CheckExist(path, &size) >= 0 ) ||
+	     ( size <= 0 ) )
+	{
+		return( 0 );
+	}
+
+	file = IDOS->Open(path, MODE_OLDFILE);
+
+	if ( ! file )
+	{
+		return( 0 );
+	}
+
+	helpbuffer = IDOpus->LAllocRemember(&helpkey, (ULONG)size + 1, MEMF_CLEAR);
+
+	if ( ( ! helpbuffer ) || ( IDOS->Read(file, helpbuffer, size) != size ) )
+	{
+		IDOS->Close(file);
+		IDOpus->LFreeRemember(&helpkey);
+		helpbuffer = NULL;
+
+		return( 0 );
+	}
+
+	IDOS->Close(file);
+	helpsize = size;
+
+	return( 1 );
+}
+
 void readhelp()
 {
-	BPTR in;
-	char helpname[40], helpfilename[256];
-	ULONG id;
-
+	char name[40];
 
 	IDOpus->LFreeRemember(&helpkey);
 	helpbuffer = NULL;
 	helpsize = 0;
 
-	snprintf(helpname, sizeof(helpname), "CO_%s.HLP", config->language);
-	if(!config->language[0] || !(IDOpus->FindSystemFile(helpname, helpfilename, 256, SYSFILE_DATA)))
-		IDOpus->FindSystemFile("ConfigOpus.HLP", helpfilename, 256, SYSFILE_DATA);
-
-	if(IDOpus->CheckExist(helpfilename, &helpsize) >= 0)
-		return;
-	if((in = IDOS->Open(helpfilename, MODE_OLDFILE)))
+	if ( config->language[0] )
 	{
-		IDOS->Read(in, &id, 4);
-		IDOS->ChangeFilePosition(in, 0, OFFSET_BEGINNING);
-		if((helpbuffer = IDOpus->LAllocRemember(&helpkey, helpsize + 1, MEMF_CLEAR)))
-			IDOS->Read(in, helpbuffer, helpsize);
-		IDOS->Close(in);
+		snprintf(name, sizeof(name), "CO_%s.HLP", config->language);
+
+		if ( read_help_file(name) )
+		{
+			return;
+		}
 	}
+
+	read_help_file("ConfigOpus.HLP");
 }
 
 void makehelpname(STRPTR path)
 {
-	int a, b;
+	int a;
+	int b;
 
 	if(path == (STR)-1)
 	{
@@ -80,10 +114,16 @@ void makehelpname(STRPTR path)
 
 void doconfighelp()
 {
-	int a, test = 1;
+	int test;
+	int a;
+
+	test = 1;
 
 	if(!helpbuffer)
+	{
 		return;
+	}
+
 	for(a = 0; a < helpsize; a++)
 	{
 		if(helpbuffer[a] == 0)
@@ -96,33 +136,54 @@ void doconfighelp()
 				return;
 			}
 			if(test)
+			{
 				test = 0;
+			}
 			else
+			{
 				test = 1;
+			}
 		}
 		else if(test == 1)
 		{
 			if(strcasecmp(&helpbuffer[a], currenthelpname) == 0)
+			{
 				test = -1;
+			}
 			else
+			{
 				++test;
+			}
 		}
 	}
 }
 
 void dohelpmsg(STRPTR text)
 {
-	struct Window *wind;
-	char **helpbuf, *buf;
-	int size, lines, a, b, pos;
 	struct DOpusListView *view;
+	struct DOpusRemember *key;
+	struct Window *wind;
+
+	USHORT gadgetid;
+	char **helpbuf;
 	ULONG class;
-	USHORT gadgetid = 0;
-	struct DOpusRemember *key = NULL;
+	char *buf;
+	int lines;
+	int size;
+	int pos;
+	int a;
+	int b;
+
+	gadgetid = 0;
+	key = NULL;
 
 	size = strlen(text);
+
 	if(!(buf = IDOpus->LAllocRemember(&key, size + 1, MEMF_CLEAR)))
+	{
 		return;
+	}
+
 	for(a = 0, lines = 0; a < size; a++)
 	{
 		if(text[a] == '\n')
@@ -131,7 +192,9 @@ void dohelpmsg(STRPTR text)
 			++lines;
 		}
 		else
+		{
 			buf[a] = text[a];
+		}
 	}
 	if(!(helpbuf = IDOpus->LAllocRemember(&key, (lines + 2) * 4, MEMF_CLEAR)))
 	{
@@ -143,13 +206,20 @@ void dohelpmsg(STRPTR text)
 		if(pos == 0)
 		{
 			helpbuf[(b++)] = &buf[a];
+
 			if(b > lines)
+			{
 				break;
+			}
 		}
 		if(buf[a] == 0)
+		{
 			pos = 0;
+		}
 		else
+		{
 			++pos;
+		}
 	}
 
 	setup_list_window(&requestwin, &helplist, &helpcancelgad, 1);
@@ -174,11 +244,18 @@ void dohelpmsg(STRPTR text)
 					if((view = IDOpus->ListViewIDCMP(&helplist, IMsg)) == (struct DOpusListView *)-1)
 					{
 						class = IMsg->Class;
+
 						if(class == IDCMP_GADGETUP)
+						{
 							gadgetid = ((struct Gadget *)IMsg->IAddress)->GadgetID;
+						}
+
 						IExec->ReplyMsg((struct Message *)IMsg);
+
 						if(class == IDCMP_GADGETUP && gadgetid == 0)
+						{
 							goto endhelp;
+						}
 					}
 				}
 			}
@@ -192,78 +269,183 @@ void dohelpmsg(STRPTR text)
 
 void load_clips()
 {
-	struct Clip clip, *curclip = NULL, *newclip;
-	char *funcbuf;
-	int file;
+	struct Clip record;
+	struct Clip *clip;
+	struct Clip *tail;
 
-	if(!(file = IDOS->Open("t:configopus.clip", MODE_OLDFILE)))
-		return;
+	int64 remaining;
+	char *function;
+	LONG length;
+	BPTR file;
 
-	for(;;)
+	file = IDOS->Open(clipboard_path, MODE_OLDFILE);
+
+	if ( ! file )
 	{
-		if((IDOS->Read(file, (STR)&clip, sizeof(struct Clip))) < sizeof(struct Clip))
-			break;
-		if(clip.func.function && (funcbuf = IDOpus->LAllocRemember(&clipkey, (int)clip.func.function, 0)))
+		return;
+	}
+
+	tail = NULL;
+	remaining = IDOS->GetFileSize(file);
+
+	while ( ( remaining >= (int64)sizeof(record) ) &&
+	        ( IDOS->Read(file, &record, sizeof(record)) == (LONG)sizeof(record) ) )
+	{
+		remaining -= sizeof(record);
+		length = (LONG)(ULONG)record.func.function;
+		function = NULL;
+
+		if ( ( length < 0 ) || ( length > remaining ) )
 		{
-			if((IDOS->Read(file, funcbuf, (int)clip.func.function)) < (int)clip.func.function)
+			break;
+		}
+
+		if ( length )
+		{
+			function = IDOpus->LAllocRemember(&clipkey, length, 0);
+
+			if ( ( ! function ) ||
+			     ( IDOS->Read(file, function, length) != length ) ||
+			     ( function[length - 1] ) )
+			{
 				break;
+			}
+
+			remaining -= length;
+		}
+
+		clip = IDOpus->LAllocRemember(&clipkey, sizeof(*clip), 0);
+
+		if ( ! clip )
+		{
+			break;
+		}
+
+		record.next = NULL;
+		record.name[sizeof(record.name) - 1] = 0;
+		record.func.function = function;
+		*clip = record;
+
+		if ( tail )
+		{
+			tail->next = clip;
 		}
 		else
-			funcbuf = NULL;
-		clip.func.function = funcbuf;
-		if((newclip = IDOpus->LAllocRemember(&clipkey, sizeof(struct Clip), 0)))
 		{
-			IExec->CopyMem((STR)&clip, (STR)newclip, sizeof(struct Clip));
-			if(curclip)
-				curclip->next = newclip;
-			else
-				firstclip = newclip;
-			curclip = newclip;
-			++clipcount;
+			firstclip = clip;
 		}
+
+		tail = clip;
+		++clipcount;
 	}
 
 	IDOS->Close(file);
 }
 
-void save_clips()
+static int write_clips(const char *path)
 {
-	int file;
+	struct Clip record;
 	struct Clip *clip;
-	char *function;
 
-	if(!(file = IDOS->Open("t:configopus.clip", MODE_NEWFILE)))
-		return;
+	LONG length;
+	LONG error;
+	BPTR file;
 
-	clip = firstclip;
-	while(clip)
+	file = IDOS->Open(path, MODE_NEWFILE);
+
+	if ( ! file )
 	{
-		if((function = clip->func.function))
-			clip->func.function = (STR)strlen(function) + 1;
-		if((IDOS->Write(file, (STR)clip, sizeof(struct Clip))) < sizeof(struct Clip))
-			break;
-		if(function && ((IDOS->Write(file, (STR)function, (int)clip->func.function)) < (int)clip->func.function))
-			break;
-		clip = clip->next;
+		return( 0 );
 	}
 
-	IDOS->Close(file);
+	error = 0;
+
+	for ( clip = firstclip; clip; clip = clip->next )
+	{
+		length = 0;
+
+		if ( clip->func.function )
+		{
+			length = strlen(clip->func.function) + 1;
+		}
+
+		record = *clip;
+		record.next = NULL;
+		record.func.function = (STR)(ULONG)length;
+
+		if ( ( IDOS->Write(file, &record, sizeof(record)) != (LONG)sizeof(record) ) ||
+		     ( ( length ) && ( IDOS->Write(file, clip->func.function, length) != length ) ) )
+		{
+			error = IDOS->IoErr();
+
+			if ( ! error )
+			{
+				error = ERROR_DISK_FULL;
+			}
+
+			break;
+		}
+	}
+
+	if ( ( ! IDOS->Close(file) ) && ( ! error ) )
+	{
+		error = IDOS->IoErr();
+
+		if ( ! error )
+		{
+			error = ERROR_DISK_FULL;
+		}
+	}
+
+	IDOS->SetIoErr(error);
+
+	return( error == 0 );
+}
+
+void save_clips(void)
+{
+	save_staged_file(clipboard_path, write_clips);
 }
 
 int readfile(STRPTR name, STRPTR *buf, int *size)
 {
-	int in;
+	BPTR file;
 
-	if(IDOpus->CheckExist(name, size) >= 0 || !(in = IDOS->Open(name, MODE_OLDFILE)))
-		return (-1);
-	if(!(*buf = doAllocVec(*size, MEMF_CLEAR)))
+	*buf = NULL;
+
+	if ( ( IDOpus->CheckExist(name, size) >= 0 ) || ( *size < 0 ) )
 	{
-		IDOS->Close(in);
-		return (-2);
+		return( -1 );
 	}
-	IDOS->Read(in, *buf, *size);
-	IDOS->Close(in);
-	return (0);
+
+	file = IDOS->Open(name, MODE_OLDFILE);
+
+	if ( ! file )
+	{
+		return( -1 );
+	}
+
+	*buf = doAllocVec(*size, MEMF_CLEAR);
+
+	if ( ! *buf )
+	{
+		IDOS->Close(file);
+
+		return( -2 );
+	}
+
+	if ( IDOS->Read(file, *buf, *size) != *size )
+	{
+		IExec->FreeVec(*buf);
+		*buf = NULL;
+		IDOS->Close(file);
+
+		return( -1 );
+	}
+
+	IDOS->Close(file);
+
+	return( 0 );
 }
 
 void init_strings()
@@ -314,11 +496,17 @@ void init_strings()
 	neatstuffmenu.MenuName = cfg_string[STR_MENUNAME_NEATSTUFF];
 
 	for(a = 0; a < 3; a++)
+	{
 		fileclasstype[a] = cfg_string[STR_FILECLASS_DEFINE + a];
+	}
+
 	fileclasstype[3] = cfg_string[STR_FILECLASS_DUPLICATE];
 
 	for(a = 0; a < 9; a++)
+	{
 		fontplacenames[a] = cfg_string[STR_FONTPLACE_CLOCK + a];
+	}
+
 	fontplacenames[a++] = cfg_string[STR_FONTPLACE_SCREEN];
 	fontplacenames[a++] = cfg_string[STR_FONTPLACE_STATUS];
 	fontplacenames[a++] = cfg_string[STR_FONTPLACE_TEXTVIEWER];
@@ -328,7 +516,10 @@ void init_strings()
 	iconlistview.title = cfg_string[STR_ICONLIST_TITLE];
 
 	for(a = 0; a < 6; a++)
+	{
 		formatnames[a] = cfg_string[STR_FORMAT_NAME + a];
+	}
+
 	if(network)
 	{
 		formatnames[6] = cfg_string[STR_FORMAT_OWNER];
@@ -337,13 +528,20 @@ void init_strings()
 		formatnames[9] = NULL;
 	}
 	else
+	{
 		formatnames[6] = NULL;
+	}
 
 	for(a = 0; a < 3; a++)
+	{
 		icontypes[a] = cfg_string[STR_ICONS_DRAWER + a];
+	}
 
 	for(a = 0; a < 8; a++)
+	{
 		mainmenugads[a] = cfg_string[STR_MAINMENU_GADGETS + a];
+	}
+
 	mainmenugads[8] = (STR)"";
 	mainmenugads[9] = (STR)"";
 	mainmenugads[10] = cfg_string[STR_MENU_SAVE];
@@ -361,19 +559,33 @@ void init_strings()
 	listviewgads2[3] = NULL;
 
 	operationgads[0] = cfg_string[STR_MENU_COPY];
+
 	for(a = 0; a < 7; a++)
+	{
 		operationgads[a + 1] = cfg_string[STR_OPERATION_DATEFORMAT + a];
+	}
+
 	for(a = 8; a < 11; a++)
+	{
 		operationgads[a] = (STR)"";
+	}
+
 	operationgads[11] = cfg_string[STR_OKAY];
 	operationgads[12] = cfg_string[STR_CANCEL];
 	operationgads[13] = NULL;
 
 	for(a = 0; a < 3; a++)
+	{
 		systemgads[a] = cfg_string[STR_SYSTEM_AMIGADOS + a];
+	}
+
 	systemgads[3] = cfg_string[STR_HOTKEY];
+
 	for(a = 3; a < 8; a++)
+	{
 		systemgads[a + 1] = cfg_string[STR_SYSTEM_AMIGADOS + a];
+	}
+
 	systemgads[9] = (STR)"";
 	systemgads[10] = (STR)"";
 	systemgads[11] = cfg_string[STR_OKAY];
@@ -382,29 +594,50 @@ void init_strings()
 
 	gadgetgads[0] = cfg_string[STR_NEXT_BANK];
 	gadgetgads[1] = cfg_string[STR_NEW_BANK];
+
 	for(a = 0; a < 6; a++)
+	{
 		gadgetgads[a + 2] = cfg_string[STR_GADGET_COPYBANK + a];
+	}
+
 	gadgetgads[8] = cfg_string[STR_OKAY];
 	gadgetgads[9] = cfg_string[STR_CANCEL];
 	gadgetgads[10] = NULL;
 
 	for(a = 0; a < 16; a++)
+	{
 		gadflaglist[a] = cfg_string[STR_FLAG_AUTOICONIFY + a];
+	}
+
 	gadflaglist[16] = NULL;
 
 	editfuncgads[0] = cfg_string[STR_OKAY];
+
 	for(a = 1; a < 4; a++)
+	{
 		editfuncgads[a] = (STR)"";
+	}
+
 	editfuncgads[4] = cfg_string[STR_CANCEL];
 	editfuncgads[5] = NULL;
 
 	for(a = 0; a < 5; a++)
+	{
 		editfuncgads2[a] = cfg_string[STR_EDIT_NAME + a];
+	}
+
 	editfuncgads2[5] = cfg_string[STR_OPERATION_DELETE];
+
 	for(a = 5; a < 8; a++)
+	{
 		editfuncgads2[a + 1] = cfg_string[STR_EDIT_NAME + a];
+	}
+
 	for(a = 9; a < 12; a++)
+	{
 		editfuncgads2[a] = (STR)-1;
+	}
+
 	editfuncgads2[12] = (STR)"{}";
 	editfuncgads2[13] = cfg_string[STR_EDIT_ACTION];
 	editfuncgads2[14] = cfg_string[STR_EDIT_CLASS];
@@ -422,16 +655,25 @@ void init_strings()
 	editclassgads[9] = NULL;
 
 	for(a = 0; a < 8; a++)
+	{
 		menugadgets[a] = cfg_string[STR_MENU_COPYMENU + a];
+	}
+
 	menugadgets[8] = cfg_string[STR_OKAY];
 	menugadgets[9] = cfg_string[STR_CANCEL];
 	menugadgets[10] = NULL;
 
 	drivegadgets[0] = cfg_string[STR_DRIVES_GETDRIVES];
+
 	for(a = 0; a < 3; a++)
+	{
 		drivegadgets[a + 1] = cfg_string[STR_GADGET_COPYBANK + a];
-	for(a = 0; a < 5; a++)
+	}
+
+	for ( a = 0; a < 4; a++ )
+	{
 		drivegadgets[a + 4] = cfg_string[STR_DRIVES_SORTBANK + a];
+	}
 	drivegadgets[8] = cfg_string[STR_OKAY];
 	drivegadgets[9] = cfg_string[STR_CANCEL];
 	drivegadgets[10] = NULL;
@@ -455,30 +697,50 @@ void init_strings()
 	hotkeysgadgets[10] = NULL;
 
 	screengadgets[0] = cfg_string[STR_COLOR_ARROWS];
+
 	for(a = 0; a < 2; a++)
+	{
 		screengadgets[a + 1] = cfg_string[STR_SCREEN_COLORS + a];
+	}
+
 	screengadgets[3] = cfg_string[STR_SCREEN_GENERAL];
 	screengadgets[4] = cfg_string[STR_SCREEN_PALETTE];
 	screengadgets[5] = cfg_string[STR_SCREEN_SCREENMODE];
 	screengadgets[6] = cfg_string[STR_SCREEN_SLIDERS];
+
 	for(a = 7; a < 11; a++)
+	{
 		screengadgets[a] = (STR)"";
+	}
+
 	screengadgets[11] = cfg_string[STR_OKAY];
 	screengadgets[12] = cfg_string[STR_CANCEL];
 	screengadgets[13] = NULL;
 
 	for(a = 0; a < 3; a++)
+	{
 		palettegadgets[a] = (STR)-1;
+	}
+
 	for(a = 0; a < 3; a++)
+	{
 		palettegadgets[a + 3] = cfg_string[STR_PALETTE_RED + a];
+	}
+
 	palettegadgets[6] = NULL;
 
 	for(a = 0; a < 15; a++)
+	{
 		coloursgadgets[a] = cfg_string[STR_COLOR_STATUS + a];
+	}
+
 	coloursgadgets[15] = NULL;
 
 	for(a = 0; a < 4; a++)
+	{
 		screenmodegadgets[a] = cfg_string[STR_SCREENMODE_WIDTH + a];
+	}
+
 	screenmodegadgets[4] = cfg_string[STR_SCREENMODE_DEFAULT];
 	screenmodegadgets[5] = cfg_string[STR_SCREENMODE_HALFHEIGHT];
 	screenmodegadgets[6] = NULL;
@@ -500,11 +762,16 @@ void init_strings()
 	hotkeygadgets[2] = NULL;
 
 	for(a = 0; a < 3; a++)
+	{
 		arrowgadtxt[a] = cfg_string[STR_ARROWS_INSIDE + a];
+	}
+
 	arrowgadtxt[3] = NULL;
 
 	for(a = 0; a < 3; a++)
+	{
 		arrowtypetxt[a] = cfg_string[STR_ARROWTYPE_UPDOWN + a];
+	}
 
 	filetypeactiongadgets[0] = cfg_string[STR_NEW];
 	filetypeactiongadgets[1] = (STR)"";
@@ -512,8 +779,12 @@ void init_strings()
 	filetypeactiongadgets[3] = (STR)"";
 	filetypeactiongadgets[4] = cfg_string[STR_OPERATION_DELETE];
 	filetypeactiongadgets[5] = cfg_string[STR_OKAY];
+
 	for(a = 6; a < 9; a++)
+	{
 		filetypeactiongadgets[a] = (STR)"";
+	}
+
 	filetypeactiongadgets[9] = cfg_string[STR_CANCEL];
 	filetypeactiongadgets[10] = NULL;
 
@@ -529,38 +800,63 @@ void init_strings()
 	windownames[1] = cfg_string[STR_RIGHT_WINDOW];
 
 	for(a = 0; a < 3; a++)
+	{
 		separatenames[a] = cfg_string[STR_SEP_MIX_FILES + a];
+	}
 
-	for(a = 0; a < 98; a++)
+	for ( a = 0; a < CONFIG_COMMAND_COUNT; a++ )
+	{
 		commandlist[a] = cfg_string[func_list_items[a]];
-	commandlist[98] = NULL;
+	}
+
+	commandlist[CONFIG_COMMAND_COUNT] = NULL;
 
 	for(a = 0; a < 16; a++)
+	{
 		arglist[a] = cfg_string[STR_COMMANDSEQ_DESTINATION + a];
+	}
+
 	arglist[16] = cfg_string[STR_COMMANDSEQ_VARIABLE];
 	arglist[17] = NULL;
 
 	for(a = 0; a < 11; a++)
+	{
 		classopslist[a] = cfg_string[STR_CLASSOPS_AND + a];
+	}
+
 	classopslist[11] = cfg_string[STR_CLASSOPS_MATCHI];
 	classopslist[12] = NULL;
 
 	for(a = 0; a < 4; a++)
+	{
 		palettenames[a] = cfg_string[STR_PALETTE_RESET + a];
+	}
+
 	for(a = 0; a < 9; a++)
+	{
 		palettenames[a + 4] = cfg_string[STR_PALETTE_TINT + a];
+	}
+
 	palettenames[13] = NULL;
 
 	for(a = 0; a < 3; a++)
+	{
 		snprintf(functypelist[a], FUNCTYPE_SIZE, "   %-11s %s", cfg_string[STR_FTYPE_ACTION], cfg_string[STR_FTYPE_CLICKMCLICK + a]);
+	}
+
 	for(a = 0; a < 10; a++)
+	{
 		snprintf(functypelist[a + 3], FUNCTYPE_SIZE, "   %-11s %s", cfg_string[STR_FTYPE_COMMAND], ftype_funcs[a]);
+	}
 
 	fileview_types[0] = cfg_string[STR_FILEVIEW_HEX];
 	fileview_types[1] = cfg_string[STR_FILEVIEW_DEC];
 
 	for(a = 0; a < 5; a++)
+	{
 		functypestr[a] = cfg_string[STR_FUNCTION_COMMAND + a];
+	}
+
 	functypestr[5] = (STR)"----";
 
 	left_right_cycle[0] = cfg_string[STR_SYS_STARTUP_LEFT];
@@ -583,7 +879,9 @@ void setup_list_window(struct NewWindow *win, struct DOpusListView *list, struct
 
 	if(gadget)
 	{
-		int gspace, goffset, a;
+		int goffset;
+		int gspace;
+		int a;
 
 		gspace = (win->Width - screen->WBorLeft - screen->WBorRight) / count;
 		goffset = ((gspace - gadget->Width) / 2) + screen->WBorLeft;

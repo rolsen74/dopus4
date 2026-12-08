@@ -14,6 +14,7 @@
  */
 
 
+#include <stdint.h>
 #include <exec/exec.h>
 #include <proto/exec.h>
 #include <dos/dos.h>
@@ -24,6 +25,8 @@
 #include <dopus/stringdata.h>
 #include <proto/dopus.h>
 #include <stdarg.h>
+
+#include "remember_pool.h"
 
 /****** dopus/main/LAllocRemember ******************************************
 *
@@ -56,43 +59,78 @@
 *
 */
 
-struct DOpusPool
-{
-	APTR fast;
-	APTR chip;
-};
-
 void * _DOpus_LAllocRemember(struct DOpusIFace *Self, struct DOpusRemember **key, ULONG size, ULONG type)
 {
-	APTR *pool;
-	ULONG *mem;
+	struct RememberEntry *entry;
+	struct RememberPool *pool;
 
-	if(*key == NULL)
+	ULONG allocation_size;
+	ULONG flags;
+
+	if ( ( ! key ) || ( size > UINT32_MAX - sizeof(*entry) ) )
 	{
-		*key = IExec->AllocVecTags(sizeof(struct DOpusPool),
-		                           AVT_Type, MEMF_SHARED,
-		                           AVT_ClearWithValue, 0, TAG_END);
-		if(*key == NULL)
-		{
-			return (0);
-		}
+		return( NULL );
 	}
-	pool = &((struct DOpusPool *)*key)->fast;
 
-	if(*pool == NULL)
-		*pool = IExec->AllocSysObjectTags(ASOT_MEMPOOL, ASOPOOL_MFlags, type | MEMF_CLEAR, ASOPOOL_Puddle, 1024, ASOPOOL_Threshold, 1024, TAG_DONE);
+	allocation_size = size + sizeof(*entry);
+	flags = type | MEMF_CLEAR;
 
-	size += sizeof(ULONG);
-
-	if(*pool)
+	for ( pool = (struct RememberPool *)*key; pool; pool = pool->next )
 	{
-		if((mem = IExec->AllocPooled(*pool, size)))
+		if ( pool->flags == flags )
 		{
-			mem[0] = size;
-			return(mem+1);
+			break;
 		}
 	}
 
-	return(0);
+	if ( pool )
+	{
+		entry = IExec->AllocPooled(pool->handle, allocation_size);
+	}
+	else
+	{
+		pool = IExec->AllocVecTags(sizeof(*pool), AVT_Type, MEMF_SHARED, TAG_END);
+
+		if ( ! pool )
+		{
+			return( NULL );
+		}
+
+		pool->handle = IExec->AllocSysObjectTags(ASOT_MEMPOOL,
+		                                         ASOPOOL_MFlags, flags,
+		                                         ASOPOOL_Puddle, 1024,
+		                                         ASOPOOL_Threshold, 1024,
+		                                         TAG_END);
+
+		if ( ! pool->handle )
+		{
+			IExec->FreeVec(pool);
+
+			return( NULL );
+		}
+
+		entry = IExec->AllocPooled(pool->handle, allocation_size);
+
+		if ( ! entry )
+		{
+			IExec->FreeSysObject(ASOT_MEMPOOL, pool->handle);
+			IExec->FreeVec(pool);
+
+			return( NULL );
+		}
+
+		pool->flags = flags;
+		pool->next = (struct RememberPool *)*key;
+		*key = (struct DOpusRemember *)pool;
+	}
+
+	if ( ! entry )
+	{
+		return( NULL );
+	}
+
+	entry->pool = pool;
+	entry->size = allocation_size;
+
+	return( entry + 1 );
 }
-

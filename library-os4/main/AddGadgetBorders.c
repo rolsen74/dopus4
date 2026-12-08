@@ -60,33 +60,33 @@
 
 void _DOpus_AddGadgetBorders(struct DOpusIFace *Self, struct DOpusRemember **key, struct Gadget *gadget, int count, int shine, int shadow)
 {
-	struct Border *selborder, *unselborder;
-	int width, height;
+	struct Border *unselborder;
+	struct Border *selborder;
+
+	int height;
+	int width;
+
+	if ( ( ! key ) || ( ! gadget ) || ( count <= 0 ) )
+	{
+		return;
+	}
 
 	width = gadget->Width;
 	height = gadget->Height;
 
 	Self->CreateGadgetBorders(key, gadget->Width, gadget->Height, &selborder, &unselborder, 0, shine, shadow);
 
-	while(gadget && count)
+	while ( ( gadget ) && ( count > 0 ) )
 	{
-		if(gadget->Width==width && gadget->Height==height && (gadget->GadgetType==GTYP_BOOLGADGET || gadget->GadgetType&GTYP_SYSGADGET))
+		if ( ( unselborder ) && ( gadget->Width == width ) && ( gadget->Height == height ) &&
+			( ! ( gadget->Flags & GFLG_GADGIMAGE ) ) &&
+			( ( gadget->GadgetType == GTYP_BOOLGADGET ) || ( gadget->GadgetType & GTYP_SYSGADGET ) ) )
 		{
-			if(unselborder)
-			{
-				gadget->Flags |= GFLG_GADGHIMAGE;
-				gadget->Flags &= ~GFLG_GADGHCOMP;
-				gadget->GadgetRender = unselborder;
-				gadget->SelectRender = selborder;
-			}
-			else
-			{
-				gadget->Flags &= ~GFLG_GADGHIMAGE;
-				gadget->Flags |= GFLG_GADGHCOMP;
-				gadget->GadgetRender = NULL;
-				gadget->SelectRender = NULL;
-			}
+			gadget->Flags = (gadget->Flags & ~GFLG_GADGHIGHBITS) | GFLG_GADGHIMAGE;
+			gadget->GadgetRender = unselborder;
+			gadget->SelectRender = selborder;
 		}
+
 		gadget = gadget->NextGadget;
 		--count;
 	}

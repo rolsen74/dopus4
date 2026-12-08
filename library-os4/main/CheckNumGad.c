@@ -15,6 +15,9 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <errno.h>
 
 #include <exec/exec.h>
 #include <proto/dos.h>
@@ -27,8 +30,6 @@
 #include <dopus/stringdata.h>
 #include <proto/dopus.h>
 #include <stdarg.h>
-
-#include "extras.h"
 
 /****** dopus/main/CheckNumGad ******************************************
 *
@@ -65,21 +66,57 @@
 int _DOpus_CheckNumGad(struct DOpusIFace *Self, struct Gadget *gad, struct Window *win, int min, int max)
 {
 	struct StringInfo *sinfo;
-	int a, b;
+
+	char formatted[sizeof("-2147483648")];
+	BOOL corrected;
+	long parsed;
+	char *end;
 
 	sinfo = (struct StringInfo *)gad->SpecialInfo;
-	a = b = atoi((STR)sinfo->Buffer);
-	if(a < min)
-		a = min;
-	else if(a > max)
-		a = max;
-//	LSprintf((STR)sinfo->Buffer, "%ld", a);
-	snprintf((STR)sinfo->Buffer, sinfo->MaxChars, "%d", a);
-	if(a != b)
+	errno = 0;
+	parsed = strtol(sinfo->Buffer, &end, 10);
+	corrected = errno == ERANGE;
+
+	if ( end == sinfo->Buffer )
 	{
-		if(win)
-			Self->RefreshStrGad(gad, win);
-		return(1);
+		parsed = 0;
+		corrected = TRUE;
 	}
-	return(0);
+	else
+	{
+		while ( isspace((unsigned char)*end) )
+		{
+			end++;
+		}
+
+		corrected = corrected || *end;
+	}
+
+	if ( parsed < min )
+	{
+		parsed = min;
+		corrected = TRUE;
+	}
+	else if ( parsed > max )
+	{
+		parsed = max;
+		corrected = TRUE;
+	}
+
+	if ( snprintf(formatted, sizeof(formatted), "%ld", parsed) >= sinfo->MaxChars )
+	{
+		return( 1 );
+	}
+
+	if ( strcmp(sinfo->Buffer, formatted) != 0 )
+	{
+		strlcpy(sinfo->Buffer, formatted, sinfo->MaxChars);
+
+		if ( win )
+		{
+			Self->RefreshStrGad(gad, win);
+		}
+	}
+
+	return( corrected );
 }

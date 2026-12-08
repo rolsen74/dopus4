@@ -67,12 +67,23 @@ const static char *pathlists[7] = { "Workbench", "Initial CLI", "Shell Process",
 
 int _DOpus_SearchPathList(struct DOpusIFace *Self, char *name, char *buffer, int size)
 {
-	struct Process *proc, *myproc;
 	struct CommandLineInterface *cli;
+	struct Process *myproc;
 	struct PathList *wext;
-	BPTR lock, lock1;
+	struct Process *proc;
+
+	BPTR lock1;
 	APTR wsave;
-	int a, pass = 0;
+	BPTR lock;
+	int pass;
+	int a;
+
+	if ( ( ! name ) || ( ! name[0] ) || ( ! buffer ) || ( size <= 0 ) )
+	{
+		return( 0 );
+	}
+
+	pass = 0;
 
 	myproc = (struct Process *)IExec->FindTask(0);
 	wsave = IDOS->SetProcWindow((APTR)-1L);
@@ -81,15 +92,15 @@ int _DOpus_SearchPathList(struct DOpusIFace *Self, char *name, char *buffer, int
 	{
 		IDOS->UnLock(lock);
 		IDOS->SetProcWindow(wsave);
-		strlcpy(buffer, name, size);
-		return(1);
+
+		return( strlcpy(buffer, name, size) < (size_t)size );
 	}
     
 	IExec->Forbid();
 	proc = myproc;
 	for(a = 0; a < 8; a++)
 	{
-		if(proc)
+		if ( ( proc ) && ( proc->pr_Task.tc_Node.ln_Type == NT_PROCESS ) )
 		{
 			if((cli = (struct CommandLineInterface *)BADDR(proc->pr_CLI)))
 			{
@@ -97,10 +108,13 @@ int _DOpus_SearchPathList(struct DOpusIFace *Self, char *name, char *buffer, int
 				{
 					if ((lock1 = IDOS->DupLock(wext->pathLock)))
 					{
-						IDOS->NameFromLock(lock1, buffer, size);
+						BOOL got_path;
+
+						got_path = IDOS->NameFromLock(lock1, buffer, size);
 						IDOS->UnLock(lock1);
-						IDOS->AddPart(buffer, name, size);
-						if((lock = IDOS->Lock(buffer, ACCESS_READ)))
+
+						if ( ( got_path ) && ( IDOS->AddPart(buffer, name, size) ) &&
+						     ( lock = IDOS->Lock(buffer, ACCESS_READ) ) )
 						{
 							pass = 1;
 							IDOS->UnLock(lock);
@@ -111,9 +125,14 @@ int _DOpus_SearchPathList(struct DOpusIFace *Self, char *name, char *buffer, int
 			}
 		}
 		if(pass)
+		{
 			break;
+		}
+
 		if(a < 7)
-			proc = (struct Process *)IExec->FindTask((STR)pathlists[a]);
+		{
+			proc = (struct Process *)IExec->FindTask(pathlists[a]);
+		}
 	}
 	IExec->Permit();
 	IDOS->SetProcWindow(wsave);

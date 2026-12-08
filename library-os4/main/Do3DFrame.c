@@ -65,24 +65,53 @@
 
 void _DOpus_Do3DFrame(struct DOpusIFace *Self, struct RastPort *rp, int x, int y, int w, int h, char *title, int hi, int lo)
 {
-	char of,ob;
-	int a,l;
+	struct TextExtent extent;
 
-	of = rp->FgPen;
-	ob = rp->BgPen;
+	ULONG foreground;
+	ULONG background;
+	int title_width;
+	int available;
+	size_t length;
+	int margin;
+
+	if ( ( ! rp ) || ( w < 8 ) || ( h < 4 ) )
+	{
+		return;
+	}
+
+	foreground = IGraphics->GetAPen(rp);
+	background = IGraphics->GetBPen(rp);
 	Self->Do3DBox(rp, x + 2, y + 1, w - 4, h - 2, lo, hi);
 	Self->Do3DBox(rp, x + 4, y + 2, w - 8, h - 4, hi, lo);
-	IGraphics->SetAPen(rp, of);
-	IGraphics->SetBPen(rp, ob);
-	if(title)
+	IGraphics->SetAPen(rp, foreground);
+
+	if ( ( ! title ) || ( ! rp->Font ) )
 	{
-		a = strlen(title);
-		x += ((w - (l = (IGraphics->TextLength(rp, title, a)))) / 2);
-		IGraphics->SetAPen(rp, ob);
-		IGraphics->RectFill(rp, x - rp->Font->tf_XSize / 2, y + 2 - rp->Font->tf_Baseline, x + l + rp->Font->tf_XSize / 2, y + 2 - rp->Font->tf_Baseline + rp->Font->tf_YSize);
-		IGraphics->SetAPen(rp, of);
-		IGraphics->Move(rp, x, y + 2);
-		IGraphics->Text(rp, title, a);
+		return;
 	}
-	return;
+
+	margin = rp->Font->tf_XSize / 2;
+	available = w - 2 * margin;
+
+	if ( available <= 0 )
+	{
+		return;
+	}
+
+	length = strnlen(title, 0xffff);
+	length = IGraphics->TextFit(rp, title, length, &extent, NULL, 1, available, rp->Font->tf_YSize);
+
+	if ( ! length )
+	{
+		return;
+	}
+
+	title_width = extent.te_Extent.MaxX - extent.te_Extent.MinX + 1;
+	x += (w - title_width) / 2;
+	IGraphics->SetAPen(rp, background);
+	IGraphics->RectFill(rp, x - margin, y + 2 - rp->Font->tf_Baseline,
+		x + title_width + margin - 1, y + 2 - rp->Font->tf_Baseline + rp->Font->tf_YSize);
+	IGraphics->SetAPen(rp, foreground);
+	IGraphics->Move(rp, x - extent.te_Extent.MinX, y + 2);
+	IGraphics->Text(rp, title, length);
 }

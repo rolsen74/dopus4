@@ -65,8 +65,28 @@
 void _DOpus_ObjectText(struct DOpusIFace *Self, struct RequesterBase *reqbase, int16 left, int16 top, int16 width, int16 height, char *text, uint16 textpos)
 {
 	struct RastPort *rp;
-	int16 x = 0, y = 0, text_width, text_height, cx, cy, len, got_uscore = -1, uscoreok = 1;
-	char *ptr, textbuf[82];
+
+	int16 text_height;
+	int16 text_width;
+	int16 got_uscore;
+	char textbuf[82];
+	int16 uscoreok;
+	int16 len;
+	char *ptr;
+	int16 cx;
+	int16 cy;
+	int16 x;
+	int16 y;
+
+	x = 0;
+	y = 0;
+	got_uscore = -1;
+	uscoreok = 1;
+
+	if ( ( ! reqbase ) || ( ! reqbase->rb_window ) || ( ! text ) )
+	{
+		return;
+	}
 
 	rp = reqbase->rb_window->RPort;
 
@@ -87,11 +107,13 @@ void _DOpus_ObjectText(struct DOpusIFace *Self, struct RequesterBase *reqbase, i
 			--len;
 		}
 		else
+		{
 			textbuf[len] = *ptr;
+		}
 	}
 	textbuf[len] = 0;
 
-	text_width = len*rp->Font->tf_XSize;
+	text_width = IGraphics->TextLength(rp, textbuf, len);
 	text_height = rp->Font->tf_YSize;
 
 	cx = left + ((width - text_width) / 2);

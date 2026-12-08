@@ -60,42 +60,55 @@
 *
 */
 
-void _DOpus_AssignGadget(struct DOpusIFace *Self, struct ConfigStuff *cstuff, int bk, int gad, char *name, char *func)
+int _DOpus_AssignGadget(struct DOpusIFace *Self, struct ConfigStuff *cstuff, int bk, int gad, char *name, char *func)
 {
-	struct dopusgadgetbanks *bank, *temp;
-	int a;
+	struct dopusgadgetbanks **link;
+	struct dopusgadgetbanks *bank;
+	struct newdopusfunction *item;
 
-	bank = cstuff->firstbank;
-	for(a = 0; a < bk; a++)
+	if ( ( ! cstuff ) || ( bk < 0 ) || ( gad < 0 ) || ( gad >= GADCOUNT ) )
 	{
-		if(!bank || !bank->next)
-			break;
-		bank = bank->next;
-	}
-	if(a < bk || !bank)
-	{
-		if(!(temp = doAllocVec(sizeof(struct dopusgadgetbanks), MEMF_CLEAR)))
-			return;
-		if(bank)
-			bank->next = temp;
-		else
-			cstuff->firstbank = temp;
-		bank = temp;
+		return( 0 );
 	}
 
-	if(name != (STR)-1)
+	link = &cstuff->firstbank;
+
+	while ( ( *link ) && ( bk > 0 ) )
 	{
-		freestring(bank->gadgets[gad].name);
-		bank->gadgets[gad].name = NULL;
-		if(name && name[0])
-			bank->gadgets[gad].name = (STR)getstringcopy(name);
+		link = &(*link)->next;
+		--bk;
 	}
-	if(func != (STR)-1)
+
+	if ( bk )
 	{
-		freestring(bank->gadgets[gad].function);
-		bank->gadgets[gad].function = NULL;
-		if(func && func[0])
-			bank->gadgets[gad].function = (STR)getstringcopy(func);
+		return( 0 );
 	}
+
+	bank = *link;
+
+	if ( ! bank )
+	{
+		bank = doAllocVec(sizeof(*bank), MEMF_CLEAR);
+
+		if ( ! bank )
+		{
+			return( 0 );
+		}
+	}
+
+	item = &bank->gadgets[gad];
+
+	if ( ! assign_config_strings(&item->name, &item->function, name, func) )
+	{
+		if ( ! *link )
+		{
+			IExec->FreeVec(bank);
+		}
+
+		return( 0 );
+	}
+
+	*link = bank;
+
+	return( 1 );
 }
-

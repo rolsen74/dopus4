@@ -56,6 +56,8 @@
 
 void _DOpus_SetBusyPointer(struct DOpusIFace *Self, struct Window *window)
 {
-	IIntuition->SetWindowPointer(window, WA_BusyPointer, 1, TAG_DONE, 0);
-	return;
+	if ( window )
+	{
+		IIntuition->SetWindowPointer(window, WA_BusyPointer, TRUE, TAG_DONE);
+	}
 }

@@ -58,24 +58,20 @@
 *
 */
 
-int _DOpus_DefaultConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
+static int build_default_config(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 {
-	int a, b, h, i;
-	struct Config *config;
 	struct dopusgadgetbanks *firstbank;
 	struct dopusfiletype *type;
-	char name[256];
+	struct Config *config;
 
-	if(!(config = cstuff->config))
-	{
-		return (0);
-	}
-	Self->FreeConfig(cstuff);
+	int a;
+	int b;
+	int h;
+	int i;
 
-	if((Self->FindSystemFile("DirectoryOpus.DefCFG", name, 256, SYSFILE_DATA)) && (Self->ReadConfig(name, cstuff)) == 1)
-	{
-		return (1);
-	}
+	config = cstuff->config;
+	config->version = CONFIG_VERSION;
+	config->magic = CONFIG_MAGIC;
 
 	/* Operation */
 	config->copyflags = COPY_DATE | COPY_PROT | COPY_NOTE;
@@ -207,7 +203,7 @@ int _DOpus_DefaultConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 
 	config->generalscreenflags = SCR_GENERAL_TITLESTATUS | SCR_GENERAL_TINYGADS | SCR_GENERAL_INDICATERMB | SCR_GENERAL_REQDRAG | SCR_GENERAL_WINBORDERS | SCR_GENERAL_NEWLOOKPROP | SCR_GENERAL_GADSLIDERS;
 
-	IExec->CopyMem((STR)defaultpalette, (STR)config->new_palette, sizeof(defaultpalette));
+	IExec->CopyMem(defaultpalette, config->new_palette, sizeof(defaultpalette));
 
 	config->screenmode = MODE_WORKBENCHUSE;
 	config->scrdepth = 3;
@@ -246,15 +242,24 @@ int _DOpus_DefaultConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 	/* Buttons */
 	for(i = 0; i < 42; i++)
 	{
-		Self->AssignGadget(cstuff, 0, i, (STR)defgads[i], (STR)deffuncs[i]);
+		if ( ! Self->AssignGadget(cstuff, 0, i, (STRPTR)defgads[i], (STRPTR)deffuncs[i]) )
+		{
+			return( 0 );
+		}
 	}
 	for(i = 0; i < 42; i++)
 	{
-		Self->AssignGadget(cstuff, 0, i + 42, (STR)revgads[i], (STR)revfuncs[i]);
+		if ( ! Self->AssignGadget(cstuff, 0, i + 42, (STRPTR)revgads[i], (STRPTR)revfuncs[i]) )
+		{
+			return( 0 );
+		}
 	}
 	for(i = 78; i < GADCOUNT; i++)
 	{
-		Self->AssignGadget(cstuff, 0, i, NULL, NULL);
+		if ( ! Self->AssignGadget(cstuff, 0, i, NULL, NULL) )
+		{
+			return( 0 );
+		}
 	}
 
 	if((firstbank = cstuff->firstbank))
@@ -309,14 +314,20 @@ int _DOpus_DefaultConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 
 	for(i = 0; i < 7; i++)
 	{
-		Self->AssignMenu(cstuff, i, (STR)defmenus1[i], (STR)deffuncs1[i]);
+		if ( ! Self->AssignMenu(cstuff, i, (STRPTR)defmenus1[i], (STRPTR)deffuncs1[i]) )
+		{
+			return( 0 );
+		}
 		config->menu[i].key = defmenkeys1[i];
 		config->menu[i].qual = defmenqual1[i];
 	}
 	for(i = 20; i < 24; i++)
 	{
 		h = i - 20;
-		Self->AssignMenu(cstuff, i, (STR)defmenus2[h], (STR)deffuncs2[h]);
+		if ( ! Self->AssignMenu(cstuff, i, (STRPTR)defmenus2[h], (STRPTR)deffuncs2[h]) )
+		{
+			return( 0 );
+		}
 		config->menu[i].key = defmenkeys2[h];
 		config->menu[i].qual = defmenqual2[h];
 	}
@@ -327,7 +338,10 @@ int _DOpus_DefaultConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 	}
 
 	/* Drives */
-	Self->GetDevices(cstuff);
+	if ( ! Self->GetDevices(cstuff) )
+	{
+		return( 0 );
+	}
 
 	for(i = 0; i < DRIVECOUNT; i++)
 	{
@@ -338,33 +352,98 @@ int _DOpus_DefaultConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 	}
 
 	/* Filetypes */
-	for(i = 0; i < 5; i++)
+	for ( i = 0; i < 5; ++i )
 	{
-		if((type = (struct dopusfiletype *)Self->LAllocRemember(&cstuff->typekey, sizeof(struct dopusfiletype), MEMF_CLEAR)))
+		type = Self->LAllocRemember(&cstuff->typekey, sizeof(*type), MEMF_CLEAR);
+
+		if ( ! type )
 		{
-			strlcpy(type->type, deftype_type[i], sizeof(type->type));
-			strlcpy(type->typeid, deftype_typeid[i], sizeof(type->typeid));
-			if((type->recognition = Self->LAllocRemember(&cstuff->typekey, strlen(deftype_recog[i]) + 1, 0)))
-			{
-				strlcpy(type->recognition, deftype_recog[i], strlen(deftype_recog[i] + 1));
-			}
-			for(a = 0; a < 4; a++)
-			{
-				if(deftype_funcs[i][a])
-				{
-					b = deftype_funcpos[i][a];
-					strlcpy(type->actionstring[b], deftype_action[i][a], sizeof(type->actionstring[0]));
-					type->which[b] = deftype_which[i][a];
-					type->delay[b] = deftype_delay[i][a];
-					type->stack[b] = 8192; //4000;
-					if((type->function[b] = Self->LAllocRemember(&cstuff->typekey, strlen(deftype_funcs[i][a]) + 1, 0)))
-					{
-						strlcpy(type->function[b], deftype_funcs[i][a], strlen(deftype_funcs[i][a] + 1));
-					}
-				}
-			}
-			linkinnewfiletype(cstuff, type);
+			return( 0 );
 		}
+
+		strlcpy(type->type, deftype_type[i], sizeof(type->type));
+		strlcpy(type->typeid, deftype_typeid[i], sizeof(type->typeid));
+		type->recognition = Self->LAllocRemember(&cstuff->typekey, strlen(deftype_recog[i]) + 1, 0);
+
+		if ( ! type->recognition )
+		{
+			return( 0 );
+		}
+
+		strcpy(type->recognition, deftype_recog[i]);
+
+		for ( a = 0; a < 4; ++a )
+		{
+			if ( deftype_funcs[i][a] )
+			{
+				b = deftype_funcpos[i][a];
+				strlcpy(type->actionstring[b], deftype_action[i][a], sizeof(type->actionstring[0]));
+				type->which[b] = deftype_which[i][a];
+				type->delay[b] = deftype_delay[i][a];
+				type->stack[b] = 8192;
+				type->function[b] = Self->LAllocRemember(&cstuff->typekey, strlen(deftype_funcs[i][a]) + 1, 0);
+
+				if ( ! type->function[b] )
+				{
+					return( 0 );
+				}
+
+				strcpy(type->function[b], deftype_funcs[i][a]);
+			}
+		}
+
+		linkinnewfiletype(cstuff, type);
 	}
-	return (1);
+
+	return( 1 );
+}
+
+int _DOpus_DefaultConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
+{
+	struct Config *destination;
+	struct ConfigStuff staged;
+	struct Config *temporary;
+
+	char path[256];
+	int result;
+
+	if ( ( ! cstuff ) || ( ! cstuff->config ) )
+	{
+		return( 0 );
+	}
+
+	if ( ( Self->FindSystemFile("DirectoryOpus.DefCFG", path, sizeof(path), SYSFILE_DATA) ) &&
+	     ( Self->ReadConfig(path, cstuff) == 1 ) )
+	{
+		return( 1 );
+	}
+
+	temporary = doAllocVec(sizeof(*temporary), MEMF_CLEAR);
+
+	if ( ! temporary )
+	{
+		return( 0 );
+	}
+
+	memset(&staged, 0, sizeof(staged));
+	staged.config = temporary;
+	Self->FreeConfig(&staged);
+	result = build_default_config(Self, &staged);
+
+	if ( result )
+	{
+		destination = cstuff->config;
+		Self->FreeConfig(cstuff);
+		*destination = *temporary;
+		*cstuff = staged;
+		cstuff->config = destination;
+	}
+	else
+	{
+		Self->FreeConfig(&staged);
+	}
+
+	IExec->FreeVec(temporary);
+
+	return( result );
 }

@@ -59,16 +59,18 @@
 *
 */
 
-extern USHORT glass_image1[];
-extern USHORT glass_image2[];
+extern const USHORT glass_image1[];
+extern const USHORT glass_image2[];
 
 void _DOpus_DoGlassImage(struct DOpusIFace *Self, struct RastPort *rp, struct Gadget *gadget, int shine, int shadow, int type)
 {
-	int x, y;
-	char op, om;
+	ULONG op;
+	UBYTE om;
+	int x;
+	int y;
 
 	om = rp->DrawMode;
-	op = rp->FgPen;
+	op = IGraphics->GetAPen(rp);
 	IGraphics->SetDrMd(rp, JAM1);
 
 	if(type == 0)
@@ -77,9 +79,9 @@ void _DOpus_DoGlassImage(struct DOpusIFace *Self, struct RastPort *rp, struct Ga
 		y = gadget->TopEdge + ((gadget->Height - 8) / 2);
 
 		IGraphics->SetAPen(rp, shine);
-		IGraphics->BltTemplate((UBYTE *)glass_image2, 0, 2, rp, x, y, 16, 8);
+		IGraphics->BltTemplate((CONST PLANEPTR)glass_image2, 0, 2, rp, x, y, 16, 8);
 		IGraphics->SetAPen(rp, shadow);
-		IGraphics->BltTemplate((UBYTE *)glass_image1, 0, 2, rp, x, y, 16, 8);
+		IGraphics->BltTemplate((CONST PLANEPTR)glass_image1, 0, 2, rp, x, y, 16, 8);
 	}
 
 	IGraphics->SetAPen(rp, op);

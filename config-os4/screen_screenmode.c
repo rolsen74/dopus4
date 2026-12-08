@@ -31,124 +31,204 @@ the existing commercial status of Directory Opus 5.
 
 int initscreenmodes()
 {
-	int count, minw, minh, depth, oldcount = 0;
-	struct Screen scrbuf, *wbscreen;
-	char buf[256], namebuf[180];
-	struct DimensionInfo *dimension;
-	DisplayInfoHandle *handle;
-	struct List *pubscreenlist;
+	struct DimensionInfo dimensionInfo;
 	struct PubScreenNode *pubscreen;
+	struct Screen *workbenchScreen;
+	struct List *pubscreenlist;
+	struct NameInfo nameInfo;
+
+	DisplayInfoHandle handle;
+	int workbenchMaxDepth;
+	int workbenchHeight;
+	int workbenchWidth;
+	int workbenchDepth;
+	int physicalCount;
+	char namebuf[180];
 	uint32 modeid;
+	int height;
+	int count;
+	int width;
+	int depth;
+	int added;
 
-	dimension = (struct DimensionInfo *)buf;
 	count = 0;
-	depth = 8;
+	workbenchWidth = 0;
+	workbenchHeight = 0;
+	workbenchDepth = 0;
+	workbenchMaxDepth = 8;
+	workbenchScreen = IIntuition->LockPubScreen("Workbench");
 
-	if((wbscreen = IIntuition->LockPubScreen("Workbench")))
+	if ( workbenchScreen )
 	{
-		modeid = IGraphics->GetVPModeID(&(wbscreen->ViewPort));
-		if((handle = IGraphics->FindDisplayInfo(modeid)))
+		workbenchWidth = workbenchScreen->Width;
+		workbenchHeight = workbenchScreen->Height;
+		workbenchDepth = IGraphics->GetBitMapAttr(workbenchScreen->RastPort.BitMap, BMA_DEPTH);
+		modeid = IGraphics->GetVPModeID(&workbenchScreen->ViewPort);
+		handle = IGraphics->FindDisplayInfo(modeid);
+
+		if ( ( handle ) && ( IGraphics->GetDisplayInfoData(handle, &dimensionInfo, sizeof(dimensionInfo), DTAG_DIMS, modeid) >= offsetof(struct DimensionInfo, MaxDepth) + sizeof(dimensionInfo.MaxDepth) ) )
 		{
-			IGraphics->GetDisplayInfoData(handle, buf, 256, DTAG_DIMS, 0);
-			depth = dimension->MaxDepth;
+			workbenchMaxDepth = dimensionInfo.MaxDepth;
 		}
-		IIntuition->UnlockPubScreen(NULL, wbscreen);
+
+		IIntuition->UnlockPubScreen(NULL, workbenchScreen);
 	}
-	IDOpus->GetWBScreen(&scrbuf);
 
 	modeid = INVALID_ID;
-	while((modeid = IGraphics->NextDisplayInfo(modeid)) != INVALID_ID)
-	{
-		if(!IGraphics->ModeNotAvailable(modeid) && (handle = IGraphics->FindDisplayInfo(modeid)) && (IGraphics->GetDisplayInfoData(handle, namebuf, 180, DTAG_NAME, 0)) && (IGraphics->GetDisplayInfoData(handle, buf, 256, DTAG_DIMS, 0)))
-		{
-			minw = dimension->Nominal.MaxX + 1;
-			minh = dimension->Nominal.MaxY + 1;
 
-			if((dimension->Nominal.MaxX >= 639) && (dimension->Nominal.MaxY >= 479))
-				count += addscreenmode(((struct NameInfo *)namebuf)->Name, minw, minh, minw, minh, minw, minh, dimension->MaxDepth, modeid);
+	while ( (modeid = IGraphics->NextDisplayInfo(modeid)) != INVALID_ID )
+	{
+		handle = IGraphics->FindDisplayInfo(modeid);
+
+		if ( ( ! IGraphics->ModeNotAvailable(modeid) ) && ( handle ) &&
+		     ( IGraphics->GetDisplayInfoData(handle, &nameInfo, sizeof(nameInfo), DTAG_NAME, modeid) >= offsetof(struct NameInfo, Name) + sizeof(nameInfo.Name) ) &&
+		     ( IGraphics->GetDisplayInfoData(handle, &dimensionInfo, sizeof(dimensionInfo), DTAG_DIMS, modeid) >= offsetof(struct DimensionInfo, Nominal) + sizeof(dimensionInfo.Nominal) ) )
+		{
+			width = dimensionInfo.Nominal.MaxX + 1;
+			height = dimensionInfo.Nominal.MaxY + 1;
+
+			if ( ( width >= 640 ) && ( height >= 480 ) && ( dimensionInfo.MaxDepth >= 2 ) )
+			{
+				added = addscreenmode(nameInfo.Name, width, height, width, height, width, height, dimensionInfo.MaxDepth, modeid);
+
+				if ( added < 0 )
+				{
+					return( -1 );
+				}
+
+				count += added;
+			}
 		}
 	}
 
 	sortscreenmodes(count, 0);
-	oldcount = count;
+	physicalCount = count;
+	pubscreenlist = IIntuition->LockPubScreenList();
 
-	if((pubscreenlist = IIntuition->LockPubScreenList()))
+	if ( pubscreenlist )
 	{
 		pubscreen = (struct PubScreenNode *)pubscreenlist->lh_Head;
-		while(pubscreen->psn_Node.ln_Succ)
+
+		while ( pubscreen->psn_Node.ln_Succ )
 		{
-			if(strncasecmp(pubscreen->psn_Node.ln_Name, "Workbench", 10) != 0 && strncasecmp(pubscreen->psn_Node.ln_Name, "DOPUS.", 6) != 0 && pubscreen->psn_Screen->Width >= 640 && pubscreen->psn_Screen->Height >= 480 && pubscreen->psn_Screen->RastPort.BitMap->Depth > 1)
+			width = pubscreen->psn_Screen->Width;
+			height = pubscreen->psn_Screen->Height;
+			depth = IGraphics->GetBitMapAttr(pubscreen->psn_Screen->RastPort.BitMap, BMA_DEPTH);
+
+			if ( ( width >= 640 ) && ( height >= 480 ) && ( depth >= 2 ) &&
+			     ( strcasecmp(pubscreen->psn_Node.ln_Name, "Workbench") != 0 ) &&
+			     ( strncasecmp(pubscreen->psn_Node.ln_Name, "DOPUS.", 6) != 0 ) &&
+			     ( strlen(pubscreen->psn_Node.ln_Name) < sizeof(config->pubscreen_name) ) )
 			{
-
 				snprintf(namebuf, sizeof(namebuf), "%s:%s", pubscreen->psn_Node.ln_Name, cfg_string[STR_SCREEN_MODE_USE]);
-				count += addscreenmode(namebuf, 640, 480, pubscreen->psn_Screen->Width, pubscreen->psn_Screen->Height, pubscreen->psn_Screen->Width, pubscreen->psn_Screen->Height, pubscreen->psn_Screen->RastPort.BitMap->Depth, MODE_PUBLICSCREENUSE);
 
+				added = addscreenmode(namebuf, 640, 480, width, height, width, height, depth, MODE_PUBLICSCREENUSE);
+
+				if ( added < 0 )
+				{
+					IIntuition->UnlockPubScreenList();
+
+					return( -1 );
+				}
+
+				if ( added )
+				{
+					strlcpy(screenmode->publicScreenName, pubscreen->psn_Node.ln_Name, sizeof(screenmode->publicScreenName));
+					++count;
+				}
 			}
+
 			pubscreen = (struct PubScreenNode *)pubscreen->psn_Node.ln_Succ;
 		}
+
 		IIntuition->UnlockPubScreenList();
 	}
 
-	count += addscreenmode(cfg_string[STR_MODE_WORKBENCH_USE], 640, 480, scrbuf.Width, scrbuf.Height, scrbuf.Width, scrbuf.Height, scrbuf.RastPort.BitMap->Depth, MODE_WORKBENCHUSE);
-	count += addscreenmode(cfg_string[STR_MODE_WORKBENCH_CLONE], scrbuf.Width, scrbuf.Height, 0, 0, 0, 0, depth, MODE_WORKBENCHCLONE);
+	if ( ( workbenchWidth >= 640 ) && ( workbenchHeight >= 480 ) && ( workbenchDepth >= 2 ) )
+	{
+		added = addscreenmode(cfg_string[STR_MODE_WORKBENCH_USE], 640, 480, workbenchWidth, workbenchHeight, workbenchWidth, workbenchHeight, workbenchDepth, MODE_WORKBENCHUSE);
 
-	if(count > oldcount)
-		sortscreenmodes(count - oldcount, oldcount);
-	return (count);
+		if ( added < 0 )
+		{
+			return( -1 );
+		}
+
+		count += added;
+	}
+
+	if ( ( workbenchWidth ) && ( workbenchHeight ) && ( workbenchMaxDepth >= 2 ) )
+	{
+		added = addscreenmode(cfg_string[STR_MODE_WORKBENCH_CLONE], workbenchWidth, workbenchHeight, 0, 0, 0, 0, workbenchMaxDepth, MODE_WORKBENCHCLONE);
+
+		if ( added < 0 )
+		{
+			return( -1 );
+		}
+
+		count += added;
+	}
+
+	sortscreenmodes(count - physicalCount, physicalCount);
+
+	return( count );
 }
 
 int addscreenmode(STRPTR name, UWORD minw, UWORD minh, UWORD maxw, UWORD maxh, UWORD defw, UWORD defh, UWORD depth, uint32 mode)
 {
-	struct ScreenMode *scrmode;
+	struct ScreenMode *lastMode;
+	struct ScreenMode *newMode;
 
-	screenmode = firstmode;
-	while(screenmode)
+	lastMode = firstmode;
+
+	while ( lastMode )
 	{
-		if(strncasecmp(screenmode->name, name, sizeof(screenmode->name)) == 0)
-			return (0);
-		if(!screenmode->next)
+		if ( strncasecmp(lastMode->name, name, sizeof(lastMode->name)) == 0 )
+		{
+			return( 0 );
+		}
+
+		if ( ! lastMode->next )
+		{
 			break;
-		screenmode = screenmode->next;
+		}
+
+		lastMode = lastMode->next;
 	}
 
-	if((scrmode = IDOpus->LAllocRemember(&screenkey, sizeof(struct ScreenMode), MEMF_CLEAR)))
+	newMode = IDOpus->LAllocRemember(&screenkey, sizeof(*newMode), MEMF_CLEAR);
+
+	if ( ! newMode )
 	{
-		if(screenmode)
-			screenmode->next = scrmode;
-		else
-			firstmode = scrmode;
-
-		strlcpy(scrmode->name, name, sizeof(scrmode->name));
-		scrmode->minw = minw;
-		scrmode->minh = minh;
-
-		if(maxw == 0)
-			scrmode->maxw = minw;
-		else
-			scrmode->maxw = maxw;
-		if(maxh == 0)
-			scrmode->maxh = minh;
-		else
-			scrmode->maxh = maxh;
-		if(defw == 0)
-			scrmode->defw = minw;
-		else
-			scrmode->defw = defw;
-		if(defh == 0)
-			scrmode->defh = minh;
-		else
-			scrmode->defh = defh;
-		scrmode->maxdepth = (depth > 8) ? 8 : depth;
-		scrmode->mode = mode;
-
-		return (1);
+		return( -1 );
 	}
-	return (0);
+
+	if ( lastMode )
+	{
+		lastMode->next = newMode;
+	}
+	else
+	{
+		firstmode = newMode;
+	}
+
+	strlcpy(newMode->name, name, sizeof(newMode->name));
+	newMode->minw = minw;
+	newMode->minh = minh;
+	newMode->maxw = maxw ? maxw : minw;
+	newMode->maxh = maxh ? maxh : minh;
+	newMode->defw = defw ? defw : minw;
+	newMode->defh = defh ? defh : minh;
+	newMode->maxdepth = depth > 8 ? 8 : depth;
+	newMode->mode = mode;
+	screenmode = newMode;
+
+	return( 1 );
 }
 
 struct ScreenMode *showdisplaydesc()
 {
 	struct ScreenMode *mode;
+
 	char modebuf[80] = { 0, };
 
 	IGraphics->SetAPen(rp, screen_pens[0].pen);
@@ -169,58 +249,75 @@ struct ScreenMode *showdisplaydesc()
 	snprintf(modebuf, sizeof(modebuf), "%16s: %d", cfg_string[STR_MAXIMUM_COLORS], (1 << mode->maxdepth));
 	IDOpus->UScoreText(rp, modebuf, x_off + 240, y_off + 171, -1);
 
-	return (mode);
+	return( mode );
 }
 
 void fixmodegads(struct ScreenMode *mode)
 {
-	snprintf(screenwidth_buf, sizeof(screenwidth_buf), "%d", config->scrw);
-	snprintf(screenheight_buf, sizeof(screenheight_buf), "%d", config->scrh);
+	int height;
+	int depth;
+	int width;
 
-	if(config->scrdepth < 2)
-		config->scrdepth += 2;
-	if(config->scrdepth > ((mode) ? mode->maxdepth : 8))
-		config->scrdepth = ((mode) ? mode->maxdepth : 8);
-	config->scrdepth = 8;
-
-	snprintf(screendepth_buf, sizeof(screendepth_buf), "%d", (1 << config->scrdepth));
-
-	if(mode && !(screenmodegads[SCREENMODE_WIDTH - 300].Flags & GFLG_DISABLED))
+	if ( ! mode )
 	{
-		if(!(IDOpus->CheckNumGad(&screenmodegads[SCREENMODE_WIDTH - 300], Window, mode->minw, mode->maxw)))
-			IDOpus->RefreshStrGad(&screenmodegads[SCREENMODE_WIDTH - 300], Window);
+		return;
 	}
 
-	if(mode && !(screenmodegads[SCREENMODE_HEIGHT - 300].Flags & GFLG_DISABLED))
+	depth = config->scrdepth;
+
+	if ( depth < 2 )
 	{
-		if(!(IDOpus->CheckNumGad(&screenmodegads[SCREENMODE_HEIGHT - 300], Window, mode->minh, mode->maxh)))
-			IDOpus->RefreshStrGad(&screenmodegads[SCREENMODE_HEIGHT - 300], Window);
+		depth = 2;
+	}
+	else if ( depth > mode->maxdepth )
+	{
+		depth = mode->maxdepth;
 	}
 
-	IDOpus->EnableGadget(&screenmodegads[SCREENMODE_DEPTH - 300], rp, 0, 0);
+	width = screenmodegads[SCREENMODE_WIDTH - 300].Flags & GFLG_DISABLED ? mode->defw : config->scrw;
+	height = screenmodegads[SCREENMODE_HEIGHT - 300].Flags & GFLG_DISABLED ? mode->defh : config->scrh;
+	snprintf(screenwidth_buf, sizeof(screenwidth_buf), "%d", width);
+	snprintf(screenheight_buf, sizeof(screenheight_buf), "%d", height);
+	snprintf(screendepth_buf, sizeof(screendepth_buf), "%d", 1 << depth);
+
+	if ( ( screenmodegads[SCREENMODE_WIDTH - 300].Flags & GFLG_DISABLED ) ||
+	     ( ! IDOpus->CheckNumGad(&screenmodegads[SCREENMODE_WIDTH - 300], Window, mode->minw, mode->maxw) ) )
+	{
+		IDOpus->RefreshStrGad(&screenmodegads[SCREENMODE_WIDTH - 300], Window);
+	}
+
+	if ( ( screenmodegads[SCREENMODE_HEIGHT - 300].Flags & GFLG_DISABLED ) ||
+	     ( ! IDOpus->CheckNumGad(&screenmodegads[SCREENMODE_HEIGHT - 300], Window, mode->minh, mode->maxh) ) )
+	{
+		IDOpus->RefreshStrGad(&screenmodegads[SCREENMODE_HEIGHT - 300], Window);
+	}
+
 	IDOpus->RefreshStrGad(&screenmodegads[SCREENMODE_DEPTH - 300], Window);
 
-	if(mode)
+	if ( mode->maxdepth == 2 )
 	{
-		if(mode->maxdepth == 2)
-		{
-			IDOpus->DisableGadget(&screenmodegads[SCREENMODE_DEPTH - 300], rp, 0, 0);
-			IDOpus->FixSliderBody(Window, &screenmodegads[SCREENMODE_SLIDER - 300], 1, 1, 0);
-		}
-		else
-		{
-			IDOpus->FixSliderBody(Window, &screenmodegads[SCREENMODE_SLIDER - 300], mode->maxdepth - 1, 1, 0);
-		}
+		IDOpus->DisableGadget(&screenmodegads[SCREENMODE_DEPTH - 300], rp, 0, 0);
+		IDOpus->DisableGadget(&screenmodegads[SCREENMODE_SLIDER - 300], rp, 0, 0);
+	}
+	else
+	{
+		IDOpus->EnableGadget(&screenmodegads[SCREENMODE_DEPTH - 300], rp, 0, 0);
+		IDOpus->EnableGadget(&screenmodegads[SCREENMODE_SLIDER - 300], rp, 0, 0);
 	}
 
-	IDOpus->FixSliderPot(Window, &screenmodegads[SCREENMODE_SLIDER - 300], config->scrdepth - 2, mode->maxdepth - 1, 1, 2);
+	IDOpus->FixSliderBody(Window, &screenmodegads[SCREENMODE_SLIDER - 300], mode->maxdepth - 1, 1, 0);
+	IDOpus->FixSliderPot(Window, &screenmodegads[SCREENMODE_SLIDER - 300], depth - 2, mode->maxdepth - 1, 1, 2);
 }
 
 void fixdefaultgads(struct ScreenMode *mode)
 {
-	if(config->screenflags & SCRFLAGS_DEFWIDTH || mode->mode == MODE_WORKBENCHCLONE || mode->mode == MODE_PUBLICSCREENCLONE)
+	if ( ! mode )
 	{
-		config->screenflags |= SCRFLAGS_DEFWIDTH;
+		return;
+	}
+
+	if ( ( config->screenflags & SCRFLAGS_DEFWIDTH ) || ( mode->mode == MODE_WORKBENCHCLONE ) || ( mode->mode == MODE_PUBLICSCREENCLONE ) )
+	{
 		screenmodegads[SCREENMODE_DEFWIDTH - 300].Flags |= GFLG_SELECTED;
 		IDOpus->DisableGadget(&screenmodegads[SCREENMODE_WIDTH - 300], rp, 0, 0);
 	}
@@ -230,9 +327,8 @@ void fixdefaultgads(struct ScreenMode *mode)
 		IDOpus->EnableGadget(&screenmodegads[SCREENMODE_WIDTH - 300], rp, 0, 0);
 	}
 
-	if(config->screenflags & SCRFLAGS_DEFHEIGHT || mode->mode == MODE_WORKBENCHCLONE || mode->mode == MODE_PUBLICSCREENCLONE)
+	if ( ( config->screenflags & SCRFLAGS_DEFHEIGHT ) || ( mode->mode == MODE_WORKBENCHCLONE ) || ( mode->mode == MODE_PUBLICSCREENCLONE ) )
 	{
-		config->screenflags |= SCRFLAGS_DEFHEIGHT;
 		screenmodegads[SCREENMODE_DEFHEIGHT - 300].Flags |= GFLG_SELECTED;
 		IDOpus->DisableGadget(&screenmodegads[SCREENMODE_HEIGHT - 300], rp, 0, 0);
 	}
@@ -242,17 +338,11 @@ void fixdefaultgads(struct ScreenMode *mode)
 		IDOpus->EnableGadget(&screenmodegads[SCREENMODE_HEIGHT - 300], rp, 0, 0);
 	}
 
-	if(mode->maxdepth == 2)
-		IDOpus->DisableGadget(&screenmodegads[SCREENMODE_DEPTH - 300], rp, 0, 0);
-	else
-		IDOpus->EnableGadget(&screenmodegads[SCREENMODE_DEPTH - 300], rp, 0, 0);
-
-
 	IDOpus->EnableGadget(&screenmodegads[SCREENMODE_DEFWIDTH - 300], rp, 2, 1);
 	IDOpus->EnableGadget(&screenmodegads[SCREENMODE_DEFHEIGHT - 300], rp, 2, 1);
 	IIntuition->RefreshGList(&screenmodegads[SCREENMODE_DEFWIDTH - 300], Window, NULL, 2);
 
-	if(mode->mode == MODE_WORKBENCHCLONE || mode->mode == MODE_PUBLICSCREENCLONE)
+	if ( ( mode->mode == MODE_WORKBENCHCLONE ) || ( mode->mode == MODE_PUBLICSCREENCLONE ) )
 	{
 		IDOpus->DisableGadget(&screenmodegads[SCREENMODE_DEFWIDTH - 300], rp, 2, 1);
 		IDOpus->DisableGadget(&screenmodegads[SCREENMODE_DEFHEIGHT - 300], rp, 2, 1);
@@ -261,32 +351,54 @@ void fixdefaultgads(struct ScreenMode *mode)
 
 void sortscreenmodes(int count, int off)
 {
-	int gap, i, j;
-	struct ScreenMode *mode1, *mode2;
+	struct ScreenMode *mode1;
+	struct ScreenMode *mode2;
+
+	int gap;
+	int i;
+	int j;
 
 	for(gap = count / 2; gap > 0; gap /= 2)
+	{
 		for(i = gap; i < count; i++)
+		{
 			for(j = i - gap; j >= 0; j -= gap)
 			{
 				mode1 = getscreenmode(j + off);
 				mode2 = getscreenmode(j + gap + off);
+
 				if(!mode1 || !mode2 || strncasecmp(mode1->name, mode2->name, sizeof(mode1->name)) <= 0)
+				{
 					break;
-				SwapMem((STR)mode1->name, (STR)mode2->name, sizeof(struct ScreenMode) - 4);
+				}
+
+				SwapMem((STR)mode1->name, (STR)mode2->name, sizeof(struct ScreenMode) - offsetof(struct ScreenMode, name));
 			}
+		}
+	}
 }
 
 struct ScreenMode *getscreenmode(int m)
 {
 	struct ScreenMode *mode;
+
 	int a;
 
+	if ( m < 0 )
+	{
+		return( NULL );
+	}
+
 	mode = firstmode;
-	for(a = 0; a < m; a++)
+
+	for ( a = 0; a < m; a++ )
 	{
 		if(!mode)
+		{
 			break;
+		}
+
 		mode = mode->next;
 	}
-	return (mode);
+	return( mode );
 }

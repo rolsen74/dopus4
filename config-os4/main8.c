@@ -34,16 +34,33 @@ static char **hotkeylist;
 
 int dohotkeysconfig()
 {
-	ULONG class;
-	USHORT code, gadgetid = 0;
-	struct ConfigUndo *undo;
+	struct dopushotkey *swapfirst;
 	struct DOpusListView *view;
-	struct dopushotkey hotkey, *newhot = NULL, *hot, *swapfirst = NULL;
-	int a, mode = -1;
+	struct dopushotkey *newhot;
+	struct dopushotkey hotkey;
+	struct ConfigUndo *undo;
+	struct dopushotkey *hot;
+
+	USHORT gadgetid;
+	ULONG class;
+	USHORT code;
+	int mode;
+	int a;
+
+	gadgetid = 0;
+	newhot = NULL;
+	swapfirst = NULL;
+	mode = -1;
+
+	undo = makeundo(UNDO_HOTKEYS);
+
+	if ( ! undo )
+	{
+		return( 0 );
+	}
 
 	showconfigscreen(CFG_HOTKEYS);
 	makehotkeylist();
-	undo = makeundo(UNDO_HOTKEYS);
 
 	for(;;)
 	{
@@ -54,19 +71,30 @@ int dohotkeysconfig()
 			{
 				class = IMsg->Class;
 				code = IMsg->Code;
+
 				if(class == IDCMP_GADGETUP || class == IDCMP_GADGETDOWN)
+				{
 					gadgetid = ((struct Gadget *)IMsg->IAddress)->GadgetID;
+				}
+
 				IExec->ReplyMsg((struct Message *)IMsg);
 				switch (class)
 				{
 				case IDCMP_MENUPICK:
 					if(code == MENUNULL)
+					{
 						break;
-					if(mode > -1)
+					}
+
+					if ( mode > -1 )
 					{
 						select_gadget(&maingad[mode], 0);
 						mode = -1;
 					}
+
+					swapfirst = NULL;
+					hotkeyslist.itemselected = -1;
+					makehotkeylist();
 					dogadgetinfo(NULL);
 					switch ((a = ITEMNUM(code)))
 					{
@@ -75,10 +103,15 @@ int dohotkeysconfig()
 						if(doload(CFG_HOTKEYS, a))
 						{
 							makehotkeylist();
+
 							if(a)
+							{
 								dogadgetinfo(cfg_string[STR_NEW_HOTKEYS_MERGED]);
+							}
 							else
+							{
 								dogadgetinfo(cfg_string[STR_DEFAULT_HOTKEYS_MERGED]);
+							}
 						}
 						break;
 					}
@@ -89,7 +122,7 @@ int dohotkeysconfig()
 						if(mode == HOTKEYS_SWAP && swapfirst)
 						{
 							swapfirst = NULL;
-							view->itemselected = -1;
+							hotkeyslist.itemselected = -1;
 							makehotkeylist();
 						}
 						if(mode == gadgetid)
@@ -109,7 +142,10 @@ int dohotkeysconfig()
 					case HOTKEYS_OKAY:
 					case HOTKEYS_CANCEL:
 						if(gadgetid == HOTKEYS_CANCEL)
+						{
 							doundo(undo, UNDO_HOTKEYS);
+						}
+
 						doundo(undo, 0);
 						IDOpus->RemoveListView(&hotkeyslist, 1);
 						IDOpus->LFreeRemember(&hkey);
@@ -134,13 +170,21 @@ int dohotkeysconfig()
 								while(hot)
 								{
 									if(!hot->next)
+									{
 										break;
+									}
+
 									hot = hot->next;
 								}
 								if(hot)
+								{
 									hot->next = newhot;
+								}
 								else
+								{
 									firsthotkey = newhot;
+								}
+
 								newhot->next = NULL;
 							}
 						}
@@ -171,7 +215,10 @@ int dohotkeysconfig()
 					for(a = 0; a < view->itemselected; a++, hot = hot->next)
 					{
 						if(!hot)
+						{
 							break;
+						}
+
 						newhot = hot;
 					}
 					if(hot)
@@ -187,27 +234,47 @@ int dohotkeysconfig()
 							if(request(cfg_string[STR_REALLY_DELETE_HOTKEY]))
 							{
 								dogadgetinfo(cfg_string[STR_HOTKEY_DELETED]);
+
 								if(hot == firsthotkey)
+								{
 									firsthotkey = firsthotkey->next;
+								}
 								else
+								{
 									newhot->next = hot->next;
+								}
+
 								freefunction(&hot->func);
 								IExec->FreeVec(hot);
 							}
 							else
+							{
 								dogadgetinfo(cfg_string[STR_SELECT_HOTKEY_TO_DELETE]);
+							}
+
 							makehotkeylist();
 							break;
 						case HOTKEYS_DUPLICATE:
 							IExec->CopyMem((STR)hot, (STR)&hotkey, sizeof(struct dopushotkey));
 							hotkey.func.function = getcopy(hot->func.function, -1, NULL);
+
+							if ( ( hot->func.function ) && ( ! hotkey.func.function ) )
+							{
+								break;
+							}
+
+							select_gadget(&maingad[mode], 0);
 							mode = -1;
+
 							goto editnewhotkey;
 						case HOTKEYS_SWAP:
 							if(swapfirst)
 							{
 								if(swapfirst != hot)
-									SwapMem((STR)&swapfirst->code, (STR)&hot->code, sizeof(struct dopushotkey) - sizeof(struct dopushotkey *));
+								{
+									SwapMem((STR)&swapfirst->code, (STR)&hot->code, sizeof(struct dopushotkey) - offsetof(struct dopushotkey, code));
+								}
+
 								view->itemselected = -1;
 								makehotkeylist();
 								dogadgetinfo(cfg_string[STR_SELECT_HOTKEY_TO_SWAP]);
@@ -230,8 +297,15 @@ int dohotkeysconfig()
 void makehotkeylist()
 {
 	struct dopushotkey *hotkey;
-	char *buf, str[40], name[40];
-	int a, count, hotkeysize = 80;
+
+	int hotkeysize;
+	char name[40];
+	char str[40];
+	char *buf;
+	int count;
+	int a;
+
+	hotkeysize = 80;
 
 	IDOpus->LFreeRemember(&hkey);
 	hotkeylist = NULL;
@@ -239,10 +313,13 @@ void makehotkeylist()
 	for(count = 0;; count++)
 	{
 		if(!hotkey)
+		{
 			break;
+		}
+
 		hotkey = hotkey->next;
 	}
-	if(count && (hotkeylist = IDOpus->LAllocRemember(&hkey, (count + 1) * 4, MEMF_CLEAR)) && (buf = IDOpus->LAllocRemember(&hkey, count * hotkeysize, MEMF_CLEAR)))
+	if(count && (hotkeylist = IDOpus->LAllocRemember(&hkey, (count + 1) * sizeof(*hotkeylist), MEMF_CLEAR)) && (buf = IDOpus->LAllocRemember(&hkey, count * hotkeysize, MEMF_CLEAR)))
 	{
 		hotkey = firsthotkey;
 		for(a = 0; a < count; a++)
@@ -257,7 +334,10 @@ void makehotkeylist()
 		}
 	}
 	else
+	{
 		hotkeylist = NULL;
+	}
+
 	hotkeyslist.items = hotkeylist;
 	hotkeyslist.itemselected = -1;
 	IDOpus->RefreshListView(&hotkeyslist, 1);
@@ -289,8 +369,13 @@ void drawcornerimage(struct RastPort *r, int x1, int y1, int bc, int tc)
 
 int fixrmbimage(struct RMBGadget *rmb, struct Gadget *gad, int on, int x, int y)
 {
-	int op, ret = 0, a;
 	struct RMBGadget *rmbgad;
+
+	int ret;
+	int op;
+	int a;
+
+	ret = 0;
 
 	op = rp->FgPen;
 	rmbgad = rmb;
@@ -315,9 +400,14 @@ int fixrmbimage(struct RMBGadget *rmb, struct Gadget *gad, int on, int x, int y)
 		if(x == -1 || (x >= rmbgad->x && x < rmbgad->x + rmbgad->w && y >= rmbgad->y && y < rmbgad->y + rmbgad->h))
 		{
 			if(on)
+			{
 				drawcornerimage(rp, rmbgad->x + rmbgad->w, rmbgad->y + 1, config->gadgetbotcol, config->gadgettopcol);
+			}
 			else
+			{
 				do3dbox(rmbgad->x + 2, rmbgad->y + 1, rmbgad->w - 4, rmbgad->h - 2);
+			}
+
 			ret = 1;
 		}
 		rmbgad = rmbgad->next;
@@ -333,7 +423,10 @@ int fixrmbimage(struct RMBGadget *rmb, struct Gadget *gad, int on, int x, int y)
 				while(gad)
 				{
 					if(gad->LeftEdge == rmbgad->x && gad->TopEdge == rmbgad->y)
+					{
 						break;
+					}
+
 					gad = gad->NextGadget;
 				}
 			}
@@ -354,14 +447,22 @@ void doradiobuttons()
 	buttononimage = IDOpus->GetButtonImage(15, 9, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen, screen_pens[3].pen, screen_pens[0].pen, &buttonkey);
 
 	if((checkoffimage = IDOpus->GetCheckImage(screen_pens[1].pen, screen_pens[0].pen, 0, &buttonkey)))
+	{
 		IExec->CopyMem((STR)checkoffimage, (STR)&copy_checkoffimage, sizeof(struct Image));
+	}
 	else
+	{
 		copy_checkoffimage.ImageData = NULL;
+	}
 
 	if((checkonimage = IDOpus->GetCheckImage(screen_pens[1].pen, screen_pens[0].pen, 1, &buttonkey)))
+	{
 		IExec->CopyMem((STR)checkonimage, (STR)&copy_checkonimage, sizeof(struct Image));
+	}
 	else
+	{
 		copy_checkonimage.ImageData = NULL;
+	}
 
 	stringex.Font = tfont;
 	stringex.Pens[0] = screen_pens[config->stringfgcol].pen;
@@ -375,8 +476,11 @@ void doradiobuttons()
 
 	fix_gadget_border(&cmdcancelgad);
 	fix_gadget_border(&helpcancelgad);
+
 	for(a = 0; a < 3; a++)
+	{
 		fix_gadget_border(&listokaygad[a]);
+	}
 }
 
 void fix_gadget_border(struct Gadget *gad)
@@ -389,20 +493,30 @@ void fix_gadget_border(struct Gadget *gad)
 void select_gadget(struct Gadget *gad, int state)
 {
 	if((state && !gad->SelectRender) || (!state && !gad->GadgetRender))
+	{
 		IDOpus->HiliteGad(gad, rp);
+	}
 	else
 	{
 		if(state)
+		{
 			IIntuition->DrawBorder(rp, gad->SelectRender, gad->LeftEdge, gad->TopEdge);
+		}
 		else
+		{
 			IIntuition->DrawBorder(rp, gad->GadgetRender, gad->LeftEdge, gad->TopEdge);
+		}
 	}
 	if(gad->Activation & GACT_TOGGLESELECT)
 	{
 		if(state)
+		{
 			gad->Flags |= GFLG_SELECTED;
+		}
 		else
+		{
 			gad->Flags &= ~GFLG_SELECTED;
+		}
 	}
 }
 
@@ -411,30 +525,57 @@ void fix_gadget_positions()
 	int a;
 
 	for(a = 0; a < 3; a++)
+	{
 		fix_gad_pos(&menuslidergads[a], menuslidergads_xy[a]);
+	}
+
 	for(a = 0; a < 4; a++)
 	{
 		fix_gad_pos(&editdrivegadgets[a], editdrivegadgets_xy[a]);
 		fix_gad_pos(&icongads[a], icongads_xy[a]);
 	}
 	for(a = 0; a < 6; a++)
+	{
 		fix_gad_pos(&palettegads[a], palettegads_xy[a]);
+	}
+
 	for(a = 0; a < 7; a++)
+	{
 		fix_gad_pos(&screenmodegads[a], screenmodegads_xy[a]);
+	}
+
 	for(a = 0; a < 8; a++)
+	{
 		fix_gad_pos(&arrowgadgets[a], arrowgadgets_xy[a]);
-	for(a = 0; a < 12; a++)
+	}
+
+	_Static_assert(sizeof(formatgads) / sizeof(formatgads[0]) ==
+	               sizeof(formatgads_xy) / sizeof(formatgads_xy[0]),
+	               "Format gadgets and positions must have the same number of entries");
+
+	for ( a = 0; a < (int)(sizeof(formatgads) / sizeof(formatgads[0])); a++ )
+	{
 		fix_gad_pos(&formatgads[a], formatgads_xy[a]);
+	}
 	for(a = 0; a < 14; a++)
+	{
 		fix_gad_pos(&editclassgadgets[a], editclassgadgets_xy[a]);
+	}
+
 	for(a = 0; a < 15; a++)
+	{
 		fix_gad_pos(&editfuncgadgets[a], editfuncgadgets_xy[a]);
+	}
+
 	fix_gad_pos(&coloursgad, coloursgad_xy);
 	fix_gad_pos(&hotkeymmbgad, hotkeymmbgad_xy);
 	fix_gad_pos(&hotkeygad, hotkeygad_xy);
 	fix_gad_pos(&fontsizegadget, fontsizegadget_xy);
+
 	for(a = 0; a < 2; a++)
+	{
 		fix_gad_pos(&screen_sliders_gadgets[a], screen_sliders_gadgets_xy[a]);
+	}
 }
 
 void fix_gad_pos(struct Gadget *gad, short *pos)

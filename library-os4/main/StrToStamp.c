@@ -56,6 +56,11 @@
 
 int _DOpus_StrToStamp(struct DOpusIFace *Self, struct DateTime *datetime)
 {
-	return(IDOS->StrToDate(datetime));
+	if ( ! datetime )
+	{
+		return( 0 );
+	}
+
+	return( IDOS->StrToDate(datetime) );
 }
 

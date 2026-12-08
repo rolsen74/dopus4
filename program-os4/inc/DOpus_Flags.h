@@ -1,31 +1,31 @@
 
 /*
-** 
+**
 ** Directory Opus 4
 ** Original GPL release version 4.12
 ** Copyright 1993-2000 Jonathan Potter
-** 
+**
 ** This program is free software; you can redistribute it and/or
 ** modify it under the terms of the GNU General Public License
 ** as published by the Free Software Foundation; either version 2
 ** of the License, or (at your option) any later version.
-** 
+**
 ** This program is distributed in the hope that it will be useful,
 ** but WITHOUT ANY WARRANTY; without even the implied warranty of
 ** MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 ** GNU General Public License for more details.
-** 
+**
 ** You should have received a copy of the GNU General Public License
 ** along with this program; if not, write to the Free Software
 ** Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-** 
+**
 ** All users of Directory Opus 4 distributed under the GPL may be entitled
 ** to upgrade to the latest versions of Directory Opus at a reduced price.
 ** Please see http://www.gpsoft.com.au for more information.
-** 
+**
 ** The release of Directory Opus 4 under the GPL in NO WAY affects
 ** the existing commercial status of Directory Opus 5.
-** 
+**
 */
 
 #ifndef INC_DOPUS4_H
@@ -39,16 +39,16 @@
 
 /* Search Flags */
 
-#define SEARCH_NOCASE				1
-#define SEARCH_WILDCARD				2
-#define SEARCH_ONLYWORDS			4
+#define SEARCH_NOCASE	 1
+#define SEARCH_WILDCARD	 2
+#define SEARCH_ONLYWORDS 4
 
 /* AddIcon Icon Types */
 
-#define ICONTYPE_DRAWER				0
-#define ICONTYPE_TOOL				1
-#define ICONTYPE_PROJECT			2
-#define ICONTYPE_TRASH				3
+#define ICONTYPE_DRAWER	 0
+#define ICONTYPE_TOOL	 1
+#define ICONTYPE_PROJECT 2
+#define ICONTYPE_TRASH	 3
 
 /* Font Positions */
 
@@ -72,9 +72,9 @@ enum
 
 /* Separation Methods */
 
-#define SEPARATE_MIX				0
-#define SEPARATE_DIRSFIRST			1
-#define SEPARATE_FILESFIRST			2
+#define SEPARATE_MIX		0
+#define SEPARATE_DIRSFIRST	1
+#define SEPARATE_FILESFIRST 2
 
 /* Modify Parameters */
 
@@ -127,37 +127,37 @@ enum
 
 /* System-Signals Recognised By DOpus */
 
-#define INPUTSIG_ABORT				SIGBREAKF_CTRL_C
-#define INPUTSIG_TITLECLICK			SIGBREAKF_CTRL_D
-#define INPUTSIG_UNICONIFY			SIGBREAKF_CTRL_E
-#define INPUTSIG_HOTKEY				SIGBREAKF_CTRL_F
+#define INPUTSIG_ABORT		  SIGBREAKF_CTRL_C
+#define INPUTSIG_TITLECLICK	  SIGBREAKF_CTRL_D
+#define INPUTSIG_UNICONIFY	  SIGBREAKF_CTRL_E
+#define INPUTSIG_HOTKEY		  SIGBREAKF_CTRL_F
 
 /* Positioning Of Status Text */
 
-#define TOPTEXT_CENTER				0
-#define TOPTEXT_LEFT				1
-#define TOPTEXT_RIGHT				2
+#define TOPTEXT_CENTER		  0
+#define TOPTEXT_LEFT		  1
+#define TOPTEXT_RIGHT		  2
 
 /* Flags for startgetdir() */
 
-#define SGDFLAGS_CANMOVEEMPTY		1
-#define SGDFLAGS_CANCHECKBUFS		2
-#define SGDFLAGS_REREADINGOLD		4
+#define SGDFLAGS_CANMOVEEMPTY 1
+#define SGDFLAGS_CANCHECKBUFS 2
+#define SGDFLAGS_REREADINGOLD 4
 
 /* Flags for wildselect() */
 
-#define WILDSELECT_NAME				0
-#define WILDSELECT_COMMENT			1
+#define WILDSELECT_NAME		  0
+#define WILDSELECT_COMMENT	  1
 
 /* Return values for checkexistreplace() function */
 
-#define REPLACE_OK					1
-#define REPLACE_ABORT				0
-#define REPLACE_ALL					2
-#define REPLACE_RETRY				2
-#define REPLACE_RENAME				3
-#define REPLACE_SKIP				4
-#define REPLACE_SKIPALL				5
-#define REPLACE_MERGE				6
+#define REPLACE_OK			  1
+#define REPLACE_ABORT		  0
+#define REPLACE_ALL			  2
+#define REPLACE_RETRY		  2
+#define REPLACE_RENAME		  3
+#define REPLACE_SKIP		  4
+#define REPLACE_SKIPALL		  5
+#define REPLACE_MERGE		  6
 
 #endif /* INC_DOPUS_FLAGS */

@@ -59,7 +59,10 @@ void _DOpus_StrToUpper(struct DOpusIFace *Self, char *from, char *to)
 {
 	if(from != NULL)
 	{
-		while((*to++ = IUtility->ToUpper(*from++)));
+		while((*to++ = IUtility->ToUpper(*from++)))
+		{
+			;
+		}
 	}
 	else
 	{

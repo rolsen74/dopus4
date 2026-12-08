@@ -76,24 +76,52 @@ static BOOL ignoreff = FALSE;
 
 int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdata, struct Requester *requester)
 {
-	int fileh = 0, a, lastspace = -1, margin, filesize, ret = 0;
-	int buffersize, size, pos = 0, bufpos = 0;
-	char *buffer = NULL, *linebuffer, *marginbuf = NULL;
+	struct DOpusRemember *memkey;
 	struct PrintHandle *handle;
-	struct DOpusRemember *memkey = NULL;
 	struct DateTime *datetime;
-	struct TextFont *font = NULL;
+	struct TextFont *font;
+
 	char output_device[DEVNAME_SIZE + 8] = {'\0'};
 	char envbuf[4] = {'\0'};
+	char *linebuffer;
+	char *marginbuf;
+	int buffersize;
+	int lastspace;
+	int filesize;
+	char *buffer;
+	int margin;
+	int bufpos;
+	int fileh;
+	int size;
+	int ret;
+	int pos;
+	int a;
+
+	fileh = 0;
+	lastspace = -1;
+	ret = 0;
+	pos = 0;
+	bufpos = 0;
+	buffer = NULL;
+	marginbuf = NULL;
+	memkey = NULL;
+	font = NULL;
 
 	for(;;)
 	{
-		if(IDOpus->CheckExist(filename, &filesize) < 0)
+		if ( IDOpus->CheckExist(filename, &filesize) < 0 )
+		{
+			if ( filesize <= 0 )
+			{
+				return( 0 );
+			}
+
 			break;
-		if(filesize == 0)
-			return 0;
+		}
 		if(!(check_error(reqbase, string_table[STR_UNABLE_TO_OPEN_FILE], 0)))
+		{
 			return (0);
+		}
 	}
 
 	if(!(datetime = IDOpus->LAllocRemember(&memkey, sizeof(struct DateTime), MEMF_CLEAR)) || !(handle = IDOpus->LAllocRemember(&memkey, sizeof(struct PrintHandle), MEMF_CLEAR)))
@@ -104,21 +132,32 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 
 	handle->paper_lines = (printdata->bottom_margin - printdata->top_margin) + 1;
 	handle->paper_height = handle->paper_lines;
+
 	if(printdata->headfoot[FOOTER].headfoot_flags)
+	{
 		handle->paper_lines -= 2;
+	}
+
 	handle->paper_width = (printdata->right_margin - printdata->left_margin) + 1;
-	handle->filename = (STR)IDOS->FilePart(filename);
+	handle->filename = (STRPTR)IDOS->FilePart(filename);
 	handle->reqbase = reqbase;
 
 	if((margin = printdata->left_margin - 1) > 0)
 	{
 		if(!(marginbuf = IDOpus->LAllocRemember(&memkey, margin + 1, MEMF_CLEAR)))
+		{
 			goto ENDPRINT;
+		}
+
 		for(a = 0; a < margin; a++)
+		{
 			marginbuf[a] = ' ';
+		}
 	}
 	if(!(linebuffer = IDOpus->LAllocRemember(&memkey, (handle->paper_width * 2) + 4, MEMF_CLEAR)))
+	{
 		goto ENDPRINT;
+	}
 
 	if(IIntuition->Request(requester, reqbase->rb_window))
 	{
@@ -136,25 +175,35 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 
 	if(printdata->print_flags & PRINTFLAG_FILE && printdata->output_file[0])
 	{
-		BPTR src_lock, dst_lock;
+		BPTR src_lock;
+		BPTR dst_lock;
 
 		for(;;)
 		{
 			if((handle->filehandle = IDOS->Open(printdata->output_file, (a = (IDOpus->CheckExist(printdata->output_file, NULL)) ? MODE_READWRITE : MODE_NEWFILE))))
 			{
 				if(a == MODE_READWRITE)
+				{
 					IDOS->ChangeFilePosition(handle->filehandle, 0, OFFSET_END);
+				}
+
 				handle->fileoutput = 1;
 				break;
 			}
 			if(!(check_error(reqbase, string_table[STR_UNABLE_TO_OPEN_OUTPUT], 0)))
+			{
 				goto ENDPRINT;
+			}
 		}
 		a = LOCK_DIFFERENT;
 		src_lock = IDOS->Lock(filename, ACCESS_READ);
 		dst_lock = IDOS->Lock(printdata->output_file, ACCESS_READ);
+
 		if(src_lock && dst_lock)
+		{
 			a = IDOS->SameLock(src_lock, dst_lock);
+		}
+
 		IDOS->UnLock(dst_lock);
 		IDOS->UnLock(src_lock);
 		if(a == LOCK_SAME)
@@ -167,7 +216,10 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 		struct Preferences *prefs;
 
 		if(!(handle->port = IExec->AllocSysObject(ASOT_PORT, NULL)))
+		{
 			goto ENDPRINT;
+		}
+
 		if (!(handle->ioreq = IExec->AllocSysObjectTags(ASOT_IOREQUEST,
 		                             ASOIOR_ReplyPort, handle->port,
 		                             ASOIOR_Size, sizeof(struct IOStdReq),
@@ -179,7 +231,10 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 		for(;;)
 		{
 			if(!(IExec->OpenDevice("printer.device", 0, (struct IORequest *)handle->ioreq, 0)))
+			{
 				break;
+			}
+
 			if(!(check_error(reqbase, string_table[STR_UNABLE_TO_OPEN_PRINTER], 0)))
 			{
 				IExec->FreeSysObject(ASOT_IOREQUEST, handle->ioreq);
@@ -195,23 +250,39 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 		prefs->PaperLength = printdata->bottom_margin + 2;
 
 		if(printdata->print_pitch == PITCH_PICA)
+		{
 			prefs->PrintPitch = PICA;
+		}
 		else if(printdata->print_pitch == PITCH_FINE)
+		{
 			prefs->PrintPitch = FINE;
+		}
 		else if(printdata->print_pitch == PITCH_ELITE)
+		{
 			prefs->PrintPitch = ELITE;
+		}
 
 		if(printdata->text_quality == QUALITY_DRAFT)
+		{
 			prefs->PrintQuality = DRAFT;
+		}
 		else
+		{
 			prefs->PrintQuality = LETTER;
+		}
 
 		if (prefs->PrinterPort == PARALLEL_PRINTER)
+		{
 			strlcpy(output_device, prefs->PrtDevName, sizeof(output_device));
+		}
 
 		if(printdata->print_flags & PRINTFLAG_INIT)
+		{
 			if(!(printer_command(reqbase, handle, "\033#1")))
+			{
 				goto ENDPRINT;
+			}
+		}
 	}
 
 	if(handle->req_rp)
@@ -226,11 +297,17 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 	                                      AVT_ClearWithValue, 0, TAG_END)))
 	{
 		buffersize /= 2;
+
 		if(buffersize == 0)
+		{
 			goto ENDPRINT;
+		}
 	}
 	if(!(fileh = IDOS->Open(filename, MODE_OLDFILE)))
+	{
 		goto ENDPRINT;
+	}
+
 	size = IDOS->Read(fileh, buffer, buffersize);
 
 	handle->filesize = filesize;
@@ -249,23 +326,34 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 
 	/* Set "add CR to formfeed" variable for print_str() function */
 	if (printdata->print_flags & PRINTFLAG_ADDCR)
+	{
 		addcr2ff = TRUE;
+	}
 	else
+	{
 		addcr2ff = FALSE;
+	}
 
 	/* Eject blank page if set in prefs */
 	if (printdata->print_flags & PRINTFLAG_EJECTFIRST)
 	{
 		ignoreff = FALSE;
+
 		if (!(print_str(handle, "\f", 1)))
+		{
 			goto ENDPRINT;
+		}
 	}
 
 	/* Set "ignore bottom margin" variable for print_str() function */
 	if (printdata->print_flags & PRINTFLAG_IGNORE)
+	{
 		ignoreff = TRUE;
+	}
 	else
+	{
 		ignoreff = FALSE;
+	}
 
 	for(;;)
 	{
@@ -274,48 +362,76 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 			if(pos > 0)
 			{
 				if((marginbuf && !(print_str(handle, marginbuf, -1))) || !(print_str(handle, linebuffer, pos)))
+				{
 					goto ENDPRINT;
+				}
 			}
 			if(handle->current_line <= handle->paper_lines)
 			{
 				if(handle->current_line == 0)
 				{
 					for(a = 1; a < printdata->top_margin; a++)
+					{
 						if(!(print_str(handle, "\n", 1)))
+						{
 							goto ENDPRINT;
+						}
+					}
+
 					++handle->current_page;
 				}
 				if(printdata->headfoot[FOOTER].headfoot_flags)
 				{
 					for(; handle->current_line < handle->paper_lines; handle->current_line++)
+					{
 						if(!(print_str(handle, "\n", 1)))
+						{
 							goto ENDPRINT;
+						}
+					}
+
 					if(!(do_header_footer(handle, printdata, FOOTER)))
+					{
 						break;
+					}
 				}
 			}
 			if(handle->current_line > 0 && printdata->print_flags & PRINTFLAG_EJECT && !(print_str(handle, "\f", 1)))
+			{
 				break;
+			}
+
 			break;
 		}
 		bufpos = 0;
 		while(bufpos < size)
 		{
 			if(check_print_abort(reqbase))
+			{
 				goto ENDPRINT;
+			}
+
 			if(handle->current_line < handle->paper_lines)
 			{
 				if(handle->current_line == 0)
 				{
 					for(a = 1; a < printdata->top_margin; a++)
+					{
 						if(!(print_str(handle, "\n", 1)))
+						{
 							goto ENDPRINT;
+						}
+					}
+
 					++handle->current_page;
 				}
 				if(handle->current_line == 0 && printdata->headfoot[HEADER].headfoot_flags)
 				{
 					if(!(do_header_footer(handle, printdata, HEADER)))
+					{
 						goto ENDPRINT;
+					}
+
 					handle->current_line += 2;
 				}
 				else
@@ -323,7 +439,9 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 					while(bufpos < size && handle->current_line < handle->paper_lines)
 					{
 						if(check_print_abort(reqbase))
+						{
 							goto ENDPRINT;
+						}
 
 						switch (buffer[bufpos])
 						{
@@ -331,11 +449,19 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 							/* Tab character; pad buffer with spaces to next tab stop */
 						case '\t':
 							if((pos % printdata->tab_size) == 0)
+							{
 								a = printdata->tab_size;
+							}
 							else
+							{
 								a = (((pos / printdata->tab_size) + 1) * printdata->tab_size) - pos;
+							}
+
 							while(pos <= handle->paper_width && (a--))
+							{
 								linebuffer[(pos++)] = ' ';
+							}
+
 							lastspace = pos - 1;
 							break;
 
@@ -344,21 +470,33 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 							if(pos > 0)
 							{
 								if(marginbuf && !(print_str(handle, marginbuf, margin)))
+								{
 									goto ENDPRINT;
+								}
+
 								if(!(print_str(handle, linebuffer, pos)))
+								{
 									goto ENDPRINT;
+								}
 							}
 							if(printdata->headfoot[FOOTER].headfoot_flags)
 							{
 								for(; handle->current_line < handle->paper_lines; handle->current_line++)
+								{
 									if(!(print_str(handle, "\n", 1)))
+									{
 										goto ENDPRINT;
+									}
+								}
 							}
 							else
 							{
 								handle->current_line = 0;
+
 								if(!(print_str(handle, "\f", 1)))
+								{
 									goto ENDPRINT;
+								}
 							}
 							lastspace = -1;
 							pos = 0;
@@ -371,13 +509,21 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 							/* Only store newline character in buffer if we are not
 							   on the last line of the page */
 							if(handle->current_line < handle->paper_height - 1 || handle->fileoutput)
+							{
 								linebuffer[pos++] = '\n';
+							}
 
 							/* Print the line */
 							if(marginbuf && !(print_str(handle, marginbuf, margin)))
+							{
 								goto ENDPRINT;
+							}
+
 							if(!(print_str(handle, linebuffer, pos)))
+							{
 								goto ENDPRINT;
+							}
+
 							lastspace = -1;
 							pos = 0;
 							++handle->current_line;
@@ -386,30 +532,47 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 
 						default:
 							if(isspace(buffer[bufpos]))
+							{
 								lastspace = pos;
+							}
 							else if(ispunct(buffer[bufpos]))
 							{
 								if(lastspace == -1 || pos > lastspace + 8)
+								{
 									lastspace = pos;
+								}
 							}
 							linebuffer[pos++] = buffer[bufpos];
 							if(pos > handle->paper_width)
 							{
 								if(marginbuf && !(print_str(handle, marginbuf, margin)))
+								{
 									goto ENDPRINT;
+								}
+
 								if(lastspace > 0 && lastspace < pos)
 								{
 									a = lastspace + 1;
+
 									if(!(print_str(handle, linebuffer, a - (isspace(linebuffer[lastspace]) ? 1 : 0))))
+									{
 										goto ENDPRINT;
+									}
+
 									pos -= a;
+
 									if(pos > 0)
+									{
 										IExec->CopyMem(&linebuffer[a], linebuffer, pos);
+									}
 								}
 								else
 								{
 									if(!(print_str(handle, linebuffer, handle->paper_width)))
+									{
 										goto ENDPRINT;
+									}
+
 									linebuffer[0] = linebuffer[handle->paper_width];
 									pos = 1;
 								}
@@ -417,7 +580,9 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 								if(handle->current_line < handle->paper_height - 1 || handle->fileoutput)
 								{
 									if(!(print_str(handle, "\n", 1)))
+									{
 										goto ENDPRINT;
+									}
 								}
 
 								if(pos < 0)
@@ -429,11 +594,15 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 								for(a = 0; a < pos; a++)
 								{
 									if(isspace(linebuffer[a]))
+									{
 										lastspace = a;
+									}
 									else if(ispunct(linebuffer[a]))
 									{
 										if(lastspace == -1 || pos > lastspace + 8)
+										{
 											lastspace = a;
+										}
 									}
 								}
 								++handle->current_line;
@@ -448,11 +617,16 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 			else
 			{
 				if(!(do_header_footer(handle, printdata, FOOTER)))
+				{
 					goto ENDPRINT;
+				}
+
 				handle->current_line = 0;
 				/* Print the formfeed */
 				if(!(print_str(handle, "\f", 1)))
+				{
 					goto ENDPRINT;
+				}
 			}
 		}
 	}
@@ -461,20 +635,35 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 
       ENDPRINT:
 	if(buffer)
+	{
 		IExec->FreeVec(buffer);
+	}
+
 	if(fileh)
+	{
 		IDOS->Close(fileh);
+	}
+
 	if(handle->filehandle)
+	{
 		IDOS->Close(handle->filehandle);
+	}
+
 	if(handle->ioreq)
 	{
 		IExec->CloseDevice((struct IORequest *)handle->ioreq);
 		IExec->FreeSysObject(ASOT_IOREQUEST, handle->ioreq);
 	}
 	if(handle->port)
+	{
 		IExec->FreeSysObject(ASOT_PORT, handle->port);
+	}
+
 	if(handle->req_rp)
+	{
 		IIntuition->EndRequest(requester, reqbase->rb_window);
+	}
+
 	IDOpus->LFreeRemember(&memkey);
 
 	if ((ret == 1) && (output_device[0] != '\0')
@@ -489,31 +678,42 @@ int printfile(struct RequesterBase *reqbase, char *filename, PrintData *printdat
 
 int do_header_footer(struct PrintHandle *handle, PrintData *printdata, int type)
 {
-	int a, b;
 	int leftoffset;
 	int len;
+	int a;
+	int b;
 
 	if(printdata->headfoot[type].headfoot_flags)
 	{
 		leftoffset = printdata->left_margin - 1;
 
 		if(!(do_printstyle(handle, printdata->headfoot[type].text_style, 1)))
+		{
 			return (0);
+		}
 
 		for(a = 0; a < sizeof(handle->buffer); a++)
+		{
 			handle->buffer[a] = ' ';
+		}
 
 		if(printdata->headfoot[type].headfoot_flags & HEADFOOTFLAG_DATE)
+		{
 			IExec->CopyMem(handle->datebuf, &handle->buffer[leftoffset + 1], 9);
+		}
 
 		if(printdata->headfoot[type].headfoot_flags & HEADFOOTFLAG_TITLE)
 		{
 			char titlebuf[HEADFOOT_SIZE];
 
 			if(printdata->headfoot[type].headfoot_title[0])
+			{
 				strlcpy(titlebuf, printdata->headfoot[type].headfoot_title, HEADFOOT_SIZE);
+			}
 			else
+			{
 				strlcpy(titlebuf, handle->filename, HEADFOOT_SIZE);
+			}
 
 			if((a = strlen(titlebuf)) > handle->paper_width)
 			{
@@ -521,7 +721,10 @@ int do_header_footer(struct PrintHandle *handle, PrintData *printdata, int type)
 				b = 0;
 			}
 			else
+			{
 				b = (handle->paper_width - a) / 2;
+			}
+
 			b += leftoffset;
 			IExec->CopyMem(titlebuf, &handle->buffer[b], a);
 		}
@@ -537,7 +740,9 @@ int do_header_footer(struct PrintHandle *handle, PrintData *printdata, int type)
 		}
 
 		if(type == FOOTER && !(print_str(handle, "\n", -1)))
+		{
 			return (0);
+		}
 
 		len = leftoffset + handle->paper_width;
 
@@ -548,37 +753,93 @@ int do_header_footer(struct PrintHandle *handle, PrintData *printdata, int type)
 		}
 
 		if(!(print_str(handle, handle->buffer, len)))
+		{
 			return (0);
+		}
 
 		if(type == HEADER && !(print_str(handle, "\n", -1)))
+		{
 			return (0);
+		}
 
 		if(!(do_printstyle(handle, printdata->headfoot[type].text_style, 0)))
+		{
 			return (0);
+		}
 	}
 	return (1);
 }
 
 int do_printstyle(struct PrintHandle *handle, int style, int turnon)
 {
-	int a = 1;
+	int a;
+
+	a = 1;
 
 	if(handle->ioreq)
 	{
 		if(turnon)
+		{
 			a = print_str(handle, esc_styles[style], -1);
+		}
 		else
 		{
 			if((a = print_str(handle, esc_styles[0], -1)))
 			{
 				if(style == STYLE_DOUBLESTRIKE)
+				{
 					a = print_str(handle, DOUBLESTRIKE_OFF, -1);
+				}
 				else if(style == STYLE_SHADOW)
+				{
 					a = print_str(handle, SHADOW_OFF, -1);
+				}
 			}
 		}
 	}
 	return (a);
+}
+
+static BOOL write_printer_request(struct IORequest *request)
+{
+	ULONG completion;
+	ULONG signals;
+	LONG error;
+
+	if ( IExec->SetSignal(0, 0) & SIGBREAKF_CTRL_C )
+	{
+		return( FALSE );
+	}
+
+	completion = 1UL << request->io_Message.mn_ReplyPort->mp_SigBit;
+	signals = 0;
+	IExec->SendIO(request);
+
+	while ( ! IExec->CheckIO(request) )
+	{
+		signals = IExec->Wait(completion | SIGBREAKF_CTRL_C);
+
+		if ( signals & SIGBREAKF_CTRL_C )
+		{
+			if ( ! IExec->CheckIO(request) )
+			{
+				IExec->AbortIO(request);
+			}
+
+			break;
+		}
+	}
+
+	error = IExec->WaitIO(request);
+
+	if ( signals & SIGBREAKF_CTRL_C )
+	{
+		IExec->SetSignal(SIGBREAKF_CTRL_C, SIGBREAKF_CTRL_C);
+
+		return( FALSE );
+	}
+
+	return( error == 0 );
 }
 
 /*
@@ -587,19 +848,27 @@ int do_printstyle(struct PrintHandle *handle, int style, int turnon)
 */
 int print_str(struct PrintHandle *handle, char *string, int stlen)
 {
-	int len, success, seek;
 	char formfeed[] = "\f\r";
 	char linefeed[] = "\n";
-	char *pstring = NULL;
+	char *pstring;
+	int success;
+	int seek;
+	int len;
+
+	pstring = NULL;
 
 	if((len = stlen) == -1)
 	{
 		if((len = strlen(string)) > handle->paper_width)
+		{
 			len = handle->paper_width;
+		}
 	}
 
 	if(len < 1)
+	{
 		return (1);
+	}
 
 	pstring = string;
 
@@ -607,7 +876,9 @@ int print_str(struct PrintHandle *handle, char *string, int stlen)
 	if ((len == 1) && (string[0] == formfeed[0]))
 	{
 		if (ignoreff) // Ignore bottom margin - skip formfeeds
+		{
 			pstring = linefeed;
+		}
 		else if (addcr2ff) // Add carriage return to formfeeds
 		{
 			pstring = formfeed;
@@ -627,17 +898,27 @@ int print_str(struct PrintHandle *handle, char *string, int stlen)
 			handle->ioreq->io_Length = len;
 			handle->ioreq->io_Data = (APTR) pstring;
 			handle->ioreq->io_Command = CMD_WRITE;
-			success = (!(IExec->DoIO((struct IORequest *)handle->ioreq)));
+			success = write_printer_request((struct IORequest *)handle->ioreq);
 		}
 		else
+		{
 			return (0);
+		}
 
 		if(success)
+		{
 			return (1);
+		}
+
 		if(!(check_error(handle->reqbase, string_table[STR_PRINT_ERROR], 0)))
+		{
 			return (0);
+		}
+
 		if(seek > 0)
+		{
 			IDOS->ChangeFilePosition(handle->filehandle, -seek, 0);
+		}
 	}
 }
 
@@ -649,10 +930,15 @@ int printer_command(struct RequesterBase *reqbase, struct PrintHandle *handle, c
 
 	for(;;)
 	{
-		if(!(IExec->DoIO((struct IORequest *)handle->ioreq)))
+		if ( write_printer_request((struct IORequest *)handle->ioreq) )
+		{
 			break;
+		}
+
 		if(!(check_error(reqbase, string_table[STR_UNABLE_TO_OPEN_PRINTER], 0)))
+		{
 			return (0);
+		}
 	}
 	return (1);
 }
@@ -660,18 +946,28 @@ int printer_command(struct RequesterBase *reqbase, struct PrintHandle *handle, c
 int check_print_abort(struct RequesterBase *reqbase)
 {
 	struct IntuiMessage *msg;
-	int abort = 0;
+
+	int abort;
+
+	abort = 0;
+
+	if ( IExec->SetSignal(0, 0) & SIGBREAKF_CTRL_C )
+	{
+		return( 1 );
+	}
 
 	while((msg = (struct IntuiMessage *)IExec->GetMsg(reqbase->rb_window->UserPort)))
 	{
 		if(msg->Class == IDCMP_VANILLAKEY && msg->Code == 0x1b)
 		{
 			if(check_error(reqbase, string_table[STR_REALLY_ABORT], 1))
+			{
 				abort = 1;
+			}
 		}
 		IExec->ReplyMsg((struct Message *)msg);
 	}
-	return (abort);
+	return( (abort) || (IExec->SetSignal(0, 0) & SIGBREAKF_CTRL_C) );
 }
 
 void show_progress(struct PrintHandle *handle)
@@ -680,9 +976,13 @@ void show_progress(struct PrintHandle *handle)
 	char buf[20];
 
 	if(!handle->total_pos || !handle->filesize)
+	{
 		percent = 0;
+	}
 	else
+	{
 		percent = ((float)((float)handle->total_pos / (float)handle->filesize)) * 100;
+	}
 
 	snprintf(buf, sizeof(buf), "%3ld%% %s ", (long int)percent, string_table[STR_COMPLETE]);
 	print_status(handle, buf, handle->progress_y);
@@ -690,9 +990,10 @@ void show_progress(struct PrintHandle *handle)
 
 void print_status(struct PrintHandle *handle, char *text, int y)
 {
-	int x;
-	struct TextFont *font;
 	struct RequesterBase *reqbase;
+	struct TextFont *font;
+
+	int x;
 
 	reqbase = handle->reqbase;
 	font = handle->req_rp->Font;
@@ -714,10 +1015,22 @@ void print_status(struct PrintHandle *handle, char *text, int y)
 
 void print_terminate(char *device)
 {
-	struct MsgPort *msgport = NULL;
-	struct IOExtPar *ioreq = NULL;
+	struct MsgPort *msgport;
+	struct IOExtPar *ioreq;
 
-	if (!(msgport = IExec->AllocSysObject(ASOT_PORT,NULL))) return;
+	msgport = NULL;
+	ioreq = NULL;
+
+	if ( IExec->SetSignal(0, 0) & SIGBREAKF_CTRL_C )
+	{
+		return;
+	}
+
+	if (!(msgport = IExec->AllocSysObject(ASOT_PORT,NULL)))
+	{
+		return;
+	}
+
 	ioreq = IExec->AllocSysObjectTags(ASOT_IOREQUEST,ASOIOR_Size,sizeof(struct IOExtPar),ASOIOR_ReplyPort,msgport,TAG_DONE);
 
 	if (ioreq)
@@ -727,7 +1040,7 @@ void print_terminate(char *device)
 			ioreq->IOPar.io_Length = 9;
 			ioreq->IOPar.io_Data = (APTR) "\033%-12345X";
 			ioreq->IOPar.io_Command = CMD_WRITE;
-			IExec->DoIO((struct IORequest *)ioreq);
+			write_printer_request((struct IORequest *)ioreq);
 			IExec->CloseDevice((struct IORequest *)ioreq);
 			}
 	}

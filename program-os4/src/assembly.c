@@ -1,283 +1,279 @@
 
 /*
-** 
+**
 ** Directory Opus 4
 ** Original GPL release version 4.12
 ** Copyright 1993-2000 Jonathan Potter
-** 
+**
 ** This program is free software; you can redistribute it and/or
 ** modify it under the terms of the GNU General Public License
 ** as published by the Free Software Foundation; either version 2
 ** of the License, or (at your option) any later version.
-** 
+**
 ** This program is distributed in the hope that it will be useful,
 ** but WITHOUT ANY WARRANTY; without even the implied warranty of
 ** MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 ** GNU General Public License for more details.
-** 
+**
 ** You should have received a copy of the GNU General Public License
 ** along with this program; if not, write to the Free Software
 ** Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-** 
+**
 ** All users of Directory Opus 4 distributed under the GPL may be entitled
 ** to upgrade to the latest versions of Directory Opus at a reduced price.
 ** Please see http://www.gpsoft.com.au for more information.
-** 
+**
 ** The release of Directory Opus 4 under the GPL in NO WAY affects
 ** the existing commercial status of Directory Opus 5.
-** 
+**
 */
 
-#include "DOpus4.h"
+// --
 
-int countlines(struct ViewData *vd)
+#include "GlobalData.h"
+
+// --
+
+static S32
+ansi_sequence_length ( const unsigned char * text, S32 length )
 {
-	char *buf, *lws;	// Last whitespace character (for wordwrap)
+	S32 offset;
 
-//	int size, linecount;
-	S64 size, linecount;
-	short int charcount, tabsize;
-
-	short int max_line_length;
-
-	size = vd->view_file_size;
-	lws = NULL;
-
-	max_line_length = vd->view_max_line_length;
-	tabsize = vd->view_tab_size;
-	buf = vd->view_text_buffer;
-
-	charcount = linecount = 0;
-
-	do
+	if ( text[0] == 0x9b )
 	{
-		charcount++;
-		if(charcount < max_line_length)
-		{
-			if(*buf == '\n')
-			{
-				lws = NULL;
-				linecount++;
-				charcount = 0;
-
-			}
-			else if(*buf == '\t')
-			{
-				charcount += tabsize - (charcount % tabsize);
-				lws = buf;
-			}
-		}
-		else
-		{
-			if(lws)
-			{
-				size += (int)buf - (int)lws;
-				buf = lws;
-			}
-
-			*buf = '\n';
-			linecount++;
-
-			charcount = 0;
-			lws = NULL;
-		}
-
-		if(*buf == ' ')
-			lws = buf;
-
-		if(--size)
-			buf++;
-
+		offset = 1;
 	}
-	while (size);
+	else if ( ( length >= 2 ) && ( text[0] == 0x1b ) && ( text[1] == '[' ) )
+	{
+		offset = 2;
+	}
+	else
+	{
+		return ( 0 );
+	}
 
-	if(*buf != '\n')
-		linecount++;
+	while ( ( offset < length ) && ( text[offset] >= 0x20 ) && ( text[offset] <= 0x3f ) )
+	{
+		offset++;
+	}
 
-	return linecount;
+	if ( ( offset < length ) && ( text[offset] >= 0x40 ) && ( text[offset] <= 0x7e ) )
+	{
+		return ( offset + 1 );
+	}
+
+	return ( 0 );
 }
 
-int ansicountlines(struct ViewData *viewdata)
+static S64
+wrap_view_rows ( const unsigned char * text, S32 length, int width, int tab_size, BOOL ansi, unsigned char * output,
+				 S32 * line_count )
 {
-	int8 *a0_buf, *a1_lws;
-	int d0_linecount, d1_size, d2_mll, d3_charcount;
-	int d7_tabskip;
-	int tabsize;
-	S32 last_was_esc;
+	S64			  separator_output;
+	unsigned char byte;
+	S32			  escape_length;
+	int			  next_column;
+	S32			  separator;
+	BOOL		  has_data;
+	S64			  written;
+	S32			  offset;
+	int			  column;
 
-	tabsize = viewdata->view_tab_size;
-	d1_size = viewdata->view_file_size;
-	d2_mll = viewdata->view_max_line_length;
-	a0_buf = (S8 *)viewdata->view_text_buffer;
+	*line_count = 0;
+	written		= 0;
+	offset		= 0;
 
-	d0_linecount = 0L;
-	d3_charcount = 0L;
-	last_was_esc = FALSE;
-	d7_tabskip = tabsize;
-	a1_lws = NULL;
-
-	for(; d1_size; a0_buf++, d1_size--)
+	while ( offset < length )
 	{
-		if((*a0_buf >= ' ') || (*a0_buf < 0) || (*a0_buf == '\t') || (*a0_buf == '\n') || (*a0_buf == 27))
+		separator		 = -1;
+		separator_output = 0;
+		column			 = 0;
+		has_data		 = FALSE;
+
+		while ( offset < length )
 		{
-			if((*a0_buf) == 27)
+			byte		  = text[offset];
+			escape_length = ansi ? ansi_sequence_length ( text + offset, length - offset ) : 0;
+
+			if ( escape_length )
 			{
-				last_was_esc = TRUE;
+				if ( output )
+				{
+					memmove ( output + written, text + offset, escape_length );
+				}
+
+				offset += escape_length;
+				written += escape_length;
+				has_data = TRUE;
 				continue;
 			}
-			else
-			{
-				if(last_was_esc)
-				{
-					if((*a0_buf != '[') && (*a0_buf != ';') && ((*a0_buf < 0) || (*a0_buf > '\t')))
-						last_was_esc = FALSE;
-					continue;
-				}
-				else
-				{
-					if((*a0_buf) == '\t')
-					{
-						d3_charcount += d7_tabskip;
-						d7_tabskip = tabsize;
-						goto notnexttab;
-					}
-				}
-			}
-		}
-		else
-			*a0_buf = ' ';
 
-		d3_charcount++;
-		d7_tabskip--;
-		if(d7_tabskip < 0)
-			d7_tabskip = tabsize;
+			if ( ( byte == '\t' ) || ( byte == ' ' ) )
+			{
+				separator		 = offset;
+				separator_output = written;
+			}
 
-	      notnexttab:
-		if(d3_charcount < d2_mll)
-		{
-			if((*a0_buf) == '\n')
+			next_column = byte == '\t' ? column + tab_size - column % tab_size : column + 1;
+
+			if ( ( byte != '\n' ) && ( next_column > width ) && ( column > 0 ) )
 			{
-				a1_lws = NULL;
-				d0_linecount++;
-				d3_charcount = 0;
-				last_was_esc = FALSE;
-				d7_tabskip = tabsize;
+				if ( separator >= 0 )
+				{
+					offset	= separator + 1;
+					written = separator_output;
+				}
+
+				if ( output )
+				{
+					output[written] = '\n';
+				}
+
+				written++;
+				break;
+			}
+
+			if ( ( ansi ) && ( byte < ' ' ) && ( byte != '\n' ) && ( byte != '\t' ) )
+			{
+				byte = ' ';
+			}
+
+			if ( output )
+			{
+				output[written] = byte;
+			}
+
+			written++;
+			offset++;
+			column	 = next_column;
+			has_data = TRUE;
+
+			if ( byte == '\n' )
+			{
+				break;
 			}
 		}
-		else
+
+		if ( has_data )
 		{
-			if(a1_lws)
-			{
-				d1_size += a0_buf - a1_lws;
-				a0_buf = a1_lws;
-			}
-			(*a0_buf) = '\n';
-			d0_linecount++;
-			d3_charcount = 0;
-			last_was_esc = FALSE;
-			d7_tabskip = tabsize;
-			a1_lws = NULL;
+			++*line_count;
 		}
-		if((*a0_buf == ' ') || (*a0_buf == '\t'))
-			a1_lws = a0_buf;
 	}
-	return (d0_linecount);
+
+	return ( written );
 }
 
-int smartcountlines(struct ViewData *vd)
+static int
+count_view_rows ( struct ViewData * view, BOOL ansi )
 {
-	STR buf, lws;
-	U32 size;
-	U32 linecount, hexcount;
-	U16 charcount;
+	const unsigned char * text;
+	unsigned char *		  output;
+	S32					  line_count;
+	int					  tab_size;
+	S64					  written;
+	int					  width;
 
-	size = vd->view_file_size;
-	buf = vd->view_text_buffer;
+	text = (const unsigned char *)view->view_text_buffer;
 
-	lws = NULL;
-	linecount = 0;
-	charcount = 0;
-	hexcount = 0;
-
-	do
+	if ( ( view->view_file_size <= 0 ) || ( ! text ) )
 	{
-		charcount++;
-		if(vd->view_max_line_length > charcount)
-		{
-			S32 is_hex;
-
-			if((*buf & 0x7F) >= 0x20)
-				is_hex = FALSE;
-			else
-				switch (*buf)
-				{
-				case 9:	// TAB
-					charcount += vd->view_tab_size - (charcount % vd->view_tab_size);
-					lws = buf;
-					is_hex = FALSE;
-					break;
-				case 10:	// LF
-					lws = NULL;
-					linecount++;
-					charcount = 0;
-					is_hex = FALSE;
-					break;
-				case 12:	// FF
-				case 13:	// CR
-					is_hex = FALSE;
-					break;
-				default:
-					is_hex = TRUE;
-					break;
-				}
-			if(is_hex)
-			{
-				hexcount++;
-				if(hexcount >= 6)
-					return -1;	/* hex */
-				else if(vd->view_file_size < 6)
-					return -1;	/* hex */
-
-				if(*buf == 0x1B)	/* ESC */
-				{
-					if(buf[1] == '[')
-						return -2;	/* ansi */
-				}
-				else if(*buf == 0x9B)	/* CSI */
-				{
-					if((buf[1] >= 0x20) && (buf[1] <= 0x7F))
-						return -2;	/* ansi */
-				}
-			}
-			else
-				hexcount = 0;
-		}
-		else
-		{
-			if(lws)
-			{
-				size += (int)buf - (int)lws;
-				buf = lws;
-			}
-
-			*buf = '\n';
-
-			lws = NULL;
-			linecount++;
-			charcount = 0;
-		}
-
-		if(*buf == ' ')
-			lws = buf;
-
-		if(--size)
-			buf++;
-
+		return ( 0 );
 	}
-	while (size);
 
-	if(*buf != '\n')
-		linecount++;
+	if ( view->view_file_size > INT32_MAX - 16 )
+	{
+		return ( -3 );
+	}
 
-	return linecount;
+	width	 = view->view_max_line_length > 1 ? view->view_max_line_length - 1 : 1;
+	tab_size = view->view_tab_size > 0 ? view->view_tab_size : 1;
+	written	 = wrap_view_rows ( text, view->view_file_size, width, tab_size, ansi, NULL, &line_count );
+
+	if ( written > INT32_MAX - 16 )
+	{
+		return ( -3 );
+	}
+
+	output = (unsigned char *)view->view_text_buffer;
+
+	if ( written > view->view_file_size )
+	{
+		output = doAllocVec ( written, MEMF_SHARED );
+
+		if ( ! output )
+		{
+			return ( -3 );
+		}
+	}
+
+	wrap_view_rows ( text, view->view_file_size, width, tab_size, ansi, output, &line_count );
+
+	if ( output != (unsigned char *)view->view_text_buffer )
+	{
+		IExec->FreeVec ( view->view_text_buffer );
+		view->view_text_buffer = (STR)output;
+	}
+
+	view->view_file_size = written;
+
+	return ( line_count );
+}
+
+int
+countlines ( struct ViewData * vd )
+{
+	return ( count_view_rows ( vd, FALSE ) );
+}
+
+int
+ansicountlines ( struct ViewData * vd )
+{
+	return ( count_view_rows ( vd, TRUE ) );
+}
+
+int
+smartcountlines ( struct ViewData * vd )
+{
+	const unsigned char * text;
+	unsigned int		  control_count;
+	unsigned char		  byte;
+	S64					  length;
+	S64					  offset;
+
+	length = vd->view_file_size;
+	text   = (const unsigned char *)vd->view_text_buffer;
+
+	if ( ( length <= 0 ) || ( ! text ) )
+	{
+		return ( 0 );
+	}
+
+	control_count = 0;
+
+	for ( offset = 0; offset < length; offset++ )
+	{
+		byte = text[offset];
+
+		if ( ( ( byte & 0x7f ) >= 0x20 ) || ( byte == '\t' ) || ( byte == '\n' ) || ( byte == '\f' ) || ( byte == '\r' ) )
+		{
+			control_count = 0;
+			continue;
+		}
+
+		control_count++;
+
+		if ( ( control_count >= 6 ) || ( length < 6 ) )
+		{
+			return ( -1 );
+		}
+
+		if ( ( offset + 1 < length )
+			 && ( ( ( byte == 0x1b ) && ( text[offset + 1] == '[' ) )
+				  || ( ( byte == 0x9b ) && ( text[offset + 1] >= 0x20 ) && ( text[offset + 1] <= 0x7f ) ) ) )
+		{
+			return ( -2 );
+		}
+	}
+
+	return ( countlines ( vd ) );
 }

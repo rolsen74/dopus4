@@ -55,17 +55,24 @@
 *
 */
 
-void _DOpus_FreeConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
+int _DOpus_FreeConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 {
-	int a;
+	struct dopusgadgetbanks *bank;
+	struct dopusgadgetbanks *temp;
+	struct dopushotkey *temphot;
+	struct dopushotkey *hotkey;
 	struct Config *config;
-	struct dopusgadgetbanks *bank, *temp;
-	struct dopushotkey *hotkey, *temphot;
 
-	if(!(config = cstuff->config))
-		return;
+	int a;
 
-	for(a = 0; a < MENUCOUNT; a++)
+	if ( ! cstuff )
+	{
+		return( 0 );
+	}
+
+	config = cstuff->config;
+
+	for(a = 0; config && a < MENUCOUNT; a++)
 	{
 		Self->AssignMenu(cstuff, a, NULL, NULL);
 		config->menu[a].which = 0;
@@ -78,7 +85,7 @@ void _DOpus_FreeConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 		config->menu[a].key = 0;
 		config->menu[a].qual = 0;
 	}
-	for(a = 0; a < DRIVECOUNT; a++)
+	for(a = 0; config && a < DRIVECOUNT; a++)
 	{
 		AssignDrive(cstuff, a, NULL, NULL);
 		config->drive[a].key = 0xff;
@@ -113,5 +120,7 @@ void _DOpus_FreeConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 
 	Self->LFreeRemember(&cstuff->typekey);
 	cstuff->firsttype = NULL;
+
+	return( 1 );
 }
 

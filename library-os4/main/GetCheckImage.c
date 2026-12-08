@@ -60,23 +60,33 @@
 *
 */
 
-extern USHORT pdb_check[];
+extern const USHORT pdb_check[];
 
 struct Image * _DOpus_GetCheckImage(struct DOpusIFace *Self, UBYTE fg, UBYTE bg, int pen, struct DOpusRemember **key)
 {
 	struct Image *image;
-	int a, b, depth;
-	struct BitMap tbm;
 	struct RastPort trp;
+	struct BitMap tbm;
+
+	int depth;
+	int a;
+	int b;
 
 	b = (fg > bg) ? fg : bg;
 	depth = 2;
+
 	for(a = 0; a < 8; a++)
+	{
 		if(b & (1 << a))
+		{
 			depth = a + 1;
+		}
+	}
 
 	if(!(image = (struct Image *)get_image_data(Self, key, 13, 7, depth, &tbm, &trp)))
+	{
 		return(NULL);
+	}
 
 	IGraphics->SetDrMd(&trp, JAM1);
 	IGraphics->SetAPen(&trp, bg);

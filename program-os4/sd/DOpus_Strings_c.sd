@@ -71,7 +71,7 @@ int getkeyshortcut( STR str )
 	char *c;
 
 	if((c = strchr(str, '_')))
-		return tolower(c[1]);
+		return tolower((unsigned char)c[1]);
 	else
 		return 0;
 }

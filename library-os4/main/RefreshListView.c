@@ -58,34 +58,82 @@
 
 int _DOpus_RefreshListView(struct DOpusIFace *Self, struct DOpusListView *view, int count)
 {
-	int realcount = 0;
+	char *selection;
+	int item_count;
+	int realcount;
+
+	realcount = 0;
 
 	while (view && realcount < count)
 	{
-		if(view->items)
-			for(view->count = 0; view->items[view->count] && (!(view->flags & DLVF_ENDNL) || view->items[view->count][0]); view->count++);
-		else
-			view->count = 0;
-		if(view->selectarray)
+		if ( ( ! view->gadadd ) || ( ! view->listgads ) )
 		{
-			if((view->selected = (STR)Self->LAllocRemember(&view->key, view->count, MEMF_CLEAR)))
+			break;
+		}
+
+		item_count = 0;
+
+		if ( view->items )
+		{
+			while ( ( view->items[item_count] ) && ( ( ! ( view->flags & DLVF_ENDNL ) ) || ( view->items[item_count][0] ) ) )
 			{
-				IExec->CopyMem(view->selectarray, view->selected, view->count);
+				++item_count;
 			}
 		}
+
+		if ( item_count > view->count )
+		{
+			selection = Self->LAllocRemember(&view->key, item_count, MEMF_CLEAR);
+
+			if ( ! selection )
+			{
+				break;
+			}
+
+			if ( view->selected )
+			{
+				if ( ( ! view->selectarray ) && ( view->count > 0 ) )
+				{
+					IExec->CopyMem(view->selected, selection, view->count);
+				}
+
+				Self->LFreeRemEntry(&view->key, view->selected);
+			}
+
+			view->selected = selection;
+		}
+
+		if ( ( view->selectarray ) && ( item_count > 0 ) )
+		{
+			IExec->CopyMem(view->selectarray, view->selected, item_count);
+		}
+
+		view->count = item_count;
+
+		if ( view->itemselected >= item_count )
+		{
+			view->itemselected = -1;
+		}
+
 		if(view->topitem > (view->count - view->lines))
+		{
 			view->topitem = view->count - view->lines;
+		}
+
 		if(view->topitem < 0)
+		{
 			view->topitem = 0;
+		}
+
 		view->chk = view->itemselected;
 		Self->FixSliderBody(view->window, &view->listgads[0], view->count, view->lines, 0);
 		Self->FixSliderPot(view->window, &view->listgads[0], view->topitem, view->count, view->lines, 2);
 		view->oldoffset = -1;
 		DisplayView(Self, view);
-//		DisplayView(view);
 		view = view->next;
 		++realcount;
 	}
-	return (realcount);
+
+	return( realcount );
 }
 

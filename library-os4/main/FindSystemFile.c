@@ -78,77 +78,80 @@ const static char *look_dirs[] =
 
 int _DOpus_FindSystemFile(struct DOpusIFace *Self, const char *name, char *buf, int size, int type)
 {
-	char temp[256];
+	struct DOpusSimpleRequest req;
 
-      tryloop:
-	strlcpy(temp, name, 256);
-	if(!(IDOS->FindSegment(temp, NULL, 0)))
+	char request_text[300];
+	char *labels[3];
+	char path[256];
+	int answers[2];
+	BPTR lock;
+
+	if ( ( ! name ) || ( ! name[0] ) || ( ! buf ) || ( size <= 0 ) ||
+	     ( type < 0 ) || ( (size_t)type >= sizeof(look_dirs) / sizeof(look_dirs[0]) ) )
 	{
-		if(Self->CheckExist(temp, NULL) >= 0)
+		return( 0 );
+	}
+
+	for ( ;; )
+	{
+		if ( IDOS->FindSegment(name, NULL, 0) )
 		{
-			int a;
-			BPTR lock;
+			return( strlcpy(buf, name, size) < (size_t)size );
+		}
 
-			for(a = 0; a < 1; a++)
-			{
-				snprintf(temp, 256, "%s%s", look_dirs[type + a], name);
-
-				if(Self->CheckExist(temp, NULL) < 0)
-					break;
-			}
-			if(a == 1)
-				temp[0] = 0;
-			else if((lock = IDOS->Lock(temp, ACCESS_READ)))
-			{
-				IDOS->NameFromLock(lock, temp, 256);
-				IDOS->UnLock(lock);
-			}
+		if ( Self->CheckExist(name, NULL) < 0 )
+		{
+			lock = IDOS->Lock(name, ACCESS_READ);
+		}
+		else if ( ( snprintf(path, sizeof(path), "%s%s", look_dirs[type], name) < sizeof(path) ) &&
+		          ( Self->CheckExist(path, NULL) < 0 ) )
+		{
+			lock = IDOS->Lock(path, ACCESS_READ);
 		}
 		else
 		{
-			BPTR lock;
-
-			if((lock = IDOS->Lock("", ACCESS_READ)))
-			{
-				IDOS->NameFromLock(lock, temp, 256);
-				IDOS->UnLock(lock);
-				IDOS->AddPart(temp, name, 256);
-			}
+			lock = 0;
 		}
-	}
-	if(temp[0])
-	{
-		strlcpy(buf, temp, size);
-		return (1);
-	}
-	else if(type == SYSFILE_MODULE)
-	{
-		struct DOpusSimpleRequest req;
-		char reqbuf[300];
-		static char *req_gads[3];
-		static int req_rets[2] = { 1, 0 };
 
-		req_gads[0] = string_table[STR_TRY_AGAIN];
-		req_gads[1] = string_table[STR_CANCEL];
-		req_gads[2] = NULL;
+		if ( lock )
+		{
+			if ( IDOS->NameFromLock(lock, buf, size) )
+			{
+				IDOS->UnLock(lock);
 
-		snprintf(reqbuf, sizeof(reqbuf), string_table[STR_CANNOT_FIND_FILE_REQ], name, req_gads[0], req_gads[1]);
+				return( 1 );
+			}
 
-		req.text = reqbuf;
-		req.gads = req_gads;
-		req.rets = req_rets;
+			IDOS->UnLock(lock);
+		}
+
+		if ( type != SYSFILE_MODULE )
+		{
+			break;
+		}
+
+		labels[0] = (char *)library_strings[STR_TRY_AGAIN];
+		labels[1] = (char *)library_strings[STR_CANCEL];
+		labels[2] = NULL;
+		answers[0] = 1;
+		answers[1] = 0;
+		snprintf(request_text, sizeof(request_text), library_strings[STR_CANNOT_FIND_FILE_REQ], name, labels[0], labels[1]);
+		memset(&req, 0, sizeof(req));
+		req.text = request_text;
+		req.gads = labels;
+		req.rets = answers;
 		req.hi = -1;
 		req.lo = -1;
 		req.fg = -1;
 		req.bg = -1;
-		req.strbuf = NULL;
-		req.flags = 0;
-		req.font = NULL;
-		if(Self->DoSimpleRequest(NULL, &req))
-			goto tryloop;
+
+		if ( ! Self->DoSimpleRequest(NULL, &req) )
+		{
+			break;
+		}
 	}
+
 	strlcpy(buf, name, size);
 
-	return (0);
+	return( 0 );
 }
-

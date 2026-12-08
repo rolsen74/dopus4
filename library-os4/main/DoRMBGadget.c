@@ -14,6 +14,7 @@
  */
 
 
+#include <string.h>
 #include <exec/exec.h>
 #include <proto/exec.h>
 #include <proto/intuition.h>
@@ -62,14 +63,22 @@
 
 int _DOpus_DoRMBGadget(struct DOpusIFace *Self, struct RMBGadget *gad, struct Window *window)
 {
+	struct Gadget dummy_gadget;
+	struct IntuiMessage *Msg;
+	struct RastPort *rp;
+
+	BOOL report_mouse;
+	ULONG idcmpflags;
 	ULONG class;
 	USHORT code;
 	BOOL inside;
-	struct RastPort *rp;
-	int x, y, x1, y1, ret = -1;
-	ULONG idcmpflags, windowflags;
-	struct IntuiMessage *Msg;
-	struct Gadget dummy_gadget;
+	int ret;
+	int x1;
+	int y1;
+	int x;
+	int y;
+
+	ret = -1;
 
 	x = window->MouseX;
 	y = window->MouseY;
@@ -79,42 +88,48 @@ int _DOpus_DoRMBGadget(struct DOpusIFace *Self, struct RMBGadget *gad, struct Wi
 		{
 			x1 = gad->x + gad->w - 1;
 			y1 = gad->y + gad->h - 1;
+
 			if(isinside(x, y, gad->x, gad->y, x1, y1))
+			{
 				break;
+			}
 		}
 		gad = gad->next;
 	}
 	if(!gad)
+	{
 		return (-1);
+	}
+
 	rp = window->RPort;
 
 	idcmpflags = window->IDCMPFlags;
 	IIntuition->ModifyIDCMP(window, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_INACTIVEWINDOW);
 
-	windowflags = window->Flags;
-	window->Flags |= WFLG_REPORTMOUSE;
+	report_mouse = (window->Flags & WFLG_REPORTMOUSE) != 0;
+	IIntuition->ReportMouse(TRUE, window);
 
 	if(isinside(x, y, gad->x, gad->y, x1, y1))
 	{
 		if(gad->flags & RGF_ALTTEXT)
+		{
 			ShowRMBGadName(Self, rp, gad, 1);
+		}
 //			ShowRMBGadName(rp, gad, 1);
 		HighlightRMBGad(rp, gad, 1);
 		inside = TRUE;
 	}
 	else
+	{
 		inside = FALSE;
+	}
 
-	dummy_gadget.LeftEdge = 0;
-	dummy_gadget.TopEdge = 0;
+	memset(&dummy_gadget, 0, sizeof(dummy_gadget));
 	dummy_gadget.Width = window->Width;
 	dummy_gadget.Height = window->Height;
 	dummy_gadget.Flags = GFLG_GADGHNONE;
 	dummy_gadget.Activation = GACT_IMMEDIATE;
 	dummy_gadget.GadgetType = GTYP_BOOLGADGET;
-	dummy_gadget.GadgetRender = NULL;
-	dummy_gadget.SelectRender = NULL;
-	dummy_gadget.GadgetText = NULL;
 	IIntuition->AddGList(window, &dummy_gadget, 0, 1, NULL);
 
 	FOREVER
@@ -128,11 +143,17 @@ int _DOpus_DoRMBGadget(struct DOpusIFace *Self, struct RMBGadget *gad, struct Wi
 			IExec->ReplyMsg((struct Message *)Msg);
 
 			if(class == IDCMP_INACTIVEWINDOW)
+			{
 				goto end_rmb;
+			}
+
 			if(class == IDCMP_MOUSEBUTTONS && code == MENUUP)
 			{
-				if(inside)
+				if ( isinside(x, y, gad->x, gad->y, x1, y1) )
+				{
 					ret = gad->id;
+				}
+
 				goto end_rmb;
 			}
 			if(class == IDCMP_MOUSEMOVE)
@@ -142,8 +163,11 @@ int _DOpus_DoRMBGadget(struct DOpusIFace *Self, struct RMBGadget *gad, struct Wi
 					if(inside)
 					{
 						HighlightRMBGad(rp, gad, 0);
+
 						if(gad->flags & RGF_ALTTEXT)
+						{
 							ShowRMBGadName(Self, rp, gad, 0);
+						}
 //							ShowRMBGadName(rp, gad, 0);
 						inside = FALSE;
 					}
@@ -153,7 +177,9 @@ int _DOpus_DoRMBGadget(struct DOpusIFace *Self, struct RMBGadget *gad, struct Wi
 					if(!inside)
 					{
 						if(gad->flags & RGF_ALTTEXT)
+						{
 							ShowRMBGadName(Self, rp, gad, 1);
+						}
 //							ShowRMBGadName(rp, gad, 1);
 						HighlightRMBGad(rp, gad, 1);
 						inside = TRUE;
@@ -167,13 +193,16 @@ int _DOpus_DoRMBGadget(struct DOpusIFace *Self, struct RMBGadget *gad, struct Wi
 	if(inside)
 	{
 		HighlightRMBGad(rp, gad, 0);
+
 		if(gad->flags & RGF_ALTTEXT)
+		{
 			ShowRMBGadName(Self, rp, gad, 0);
+		}
 //			ShowRMBGadName(rp, gad, 0);
 	}
 	IIntuition->RemoveGList(window, &dummy_gadget, 1);
 	IIntuition->ModifyIDCMP(window, idcmpflags);
-	window->Flags = windowflags;
+	IIntuition->ReportMouse(report_mouse, window);
 
 	return (ret);
 }

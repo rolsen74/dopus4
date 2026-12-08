@@ -14,6 +14,8 @@
  */
 
 
+#include <string.h>
+
 #include <exec/exec.h>
 #include <proto/exec.h>
 #include <proto/intuition.h>
@@ -56,7 +58,14 @@
 
 void _DOpus_GetWBScreen(struct DOpusIFace *Self, struct Screen *scrbuf)
 {
-	struct Screen *scr = NULL;
+	struct Screen *scr;
+
+	if ( ! scrbuf )
+	{
+		return;
+	}
+
+	memset(scrbuf, 0, sizeof(*scrbuf));
 
 	if((scr = IIntuition->LockPubScreen(NULL)))
 	{

@@ -97,11 +97,13 @@ struct DOpusFileReq
 #define DFRB_MULTI  1		/* Can select more than one file at once */
 #define DFRB_SAVE   2		/* Save requester                        */
 #define DFRB_FONT   3		/* Font requester                        */
+#define DFRB_MULTIPATH 4		/* Return full paths in filearray        */
 
 #define DFRF_DIRREQ (1<<DFRB_DIRREQ)
 #define DFRF_MULTI  (1<<DFRB_MULTI)
 #define DFRF_SAVE   (1<<DFRB_SAVE)
 #define DFRF_FONT   (1<<DFRB_FONT)
+#define DFRF_MULTIPATH (1<<DFRB_MULTIPATH)
 
 /* return values of FileRequest() */
 
@@ -283,6 +285,7 @@ struct DOpusSimpleRequest
 #define SRF_NOCENTER  (1<<SRB_NOCENTER)
 #define SRF_RECESSHI  (1<<SRB_RECESSHI)
 #define SRF_EXTEND    (1<<SRB_EXTEND)
+#define SRF_CANCEL_ON_BREAK (1<<9)
 
 #define SYSFILE_COMMAND    0
 #define SYSFILE_DATA       1

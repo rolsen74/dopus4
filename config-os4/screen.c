@@ -27,26 +27,188 @@ the existing commercial status of Directory Opus 5.
 
 */
 
+#include <limits.h>
 #include "config.h"
 
-char old_general_font[30];
+static char displayedGeneralFont[sizeof(config->fontbufs[0])];
+
+static int makescreenedit(int mode);
+static void removeScreenEdit(int mode, BOOL refreshScreen);
+
+static int screenPaletteCount(void)
+{
+	if ( screen_depth < 0 )
+	{
+		return( 0 );
+	}
+
+	return( 1 << (screen_depth > 4 ? 4 : screen_depth) );
+}
+
+static void loadWorkbenchPalette(void)
+{
+	struct Screen *workbenchScreen;
+	struct ColorMap *colorMap;
+
+	ULONG palette[sizeof(config->new_palette) / sizeof(config->new_palette[0])];
+	int destinationCount;
+	int sourceCount;
+	int colors;
+	int first;
+	int last;
+
+	workbenchScreen = IIntuition->LockPubScreen("Workbench");
+
+	if ( ! workbenchScreen )
+	{
+		return;
+	}
+
+	colorMap = workbenchScreen->ViewPort.ColorMap;
+
+	if ( colorMap )
+	{
+		sourceCount = colorMap->Count;
+		destinationCount = screenPaletteCount();
+		first = sourceCount < 4 ? sourceCount : 4;
+		colors = first < destinationCount ? first : destinationCount;
+		IExec->CopyMem(config->new_palette, palette, destinationCount * 3 * sizeof(palette[0]));
+		IGraphics->GetRGB32(colorMap, 0, colors, palette);
+
+		last = sourceCount - colors;
+
+		if ( last > destinationCount - colors )
+		{
+			last = destinationCount - colors;
+		}
+
+		if ( last > 4 )
+		{
+			last = 4;
+		}
+
+		if ( last > 0 )
+		{
+			IGraphics->GetRGB32(colorMap, sourceCount - last, last, &palette[(destinationCount - last) * 3]);
+		}
+
+		load_palette(NULL, palette, destinationCount);
+	}
+
+	IIntuition->UnlockPubScreen(NULL, workbenchScreen);
+}
+
+static void refreshScreenEditor(void)
+{
+	close_screen();
+	open_screen();
+	load_palette(NULL, config->new_palette, screenPaletteCount());
+	strlcpy(displayedGeneralFont, config->fontbufs[0], sizeof(displayedGeneralFont));
+	showconfigscreen(CFG_SCREEN);
+}
+
+static void applyScreenMode(struct ScreenMode *mode)
+{
+	if ( config->screenflags & SCRFLAGS_HALFHEIGHT )
+	{
+		screenmodegads[SCREENMODE_HALFHEIGHT - 300].Flags |= GFLG_SELECTED;
+	}
+
+	IDOpus->EnableGadget(&screenmodegads[SCREENMODE_HALFHEIGHT - 300], rp, 2, 1);
+
+	if ( ( mode->mode == MODE_WORKBENCHCLONE ) || ( mode->mode == MODE_PUBLICSCREENCLONE ) )
+	{
+		config->screenflags |= SCRFLAGS_DEFWIDTH | SCRFLAGS_DEFHEIGHT;
+	}
+
+	fixdefaultgads(mode);
+
+	if ( config->screenflags & SCRFLAGS_DEFWIDTH )
+	{
+		config->scrw = mode->defw;
+	}
+
+	if ( config->screenflags & SCRFLAGS_DEFHEIGHT )
+	{
+		config->scrh = mode->defh;
+	}
+
+	fixmodegads(mode);
+
+	if ( ! ( config->screenflags & SCRFLAGS_DEFWIDTH ) )
+	{
+		config->scrw = atoi(screenwidth_buf);
+	}
+
+	if ( ! ( config->screenflags & SCRFLAGS_DEFHEIGHT ) )
+	{
+		config->scrh = atoi(screenheight_buf);
+	}
+
+	config->scr_winw = config->scrw;
+	config->scr_winh = config->scrh;
+	config->scrdepth = config->scrdepth < 2 ? 2 : config->scrdepth;
+
+	if ( config->scrdepth > mode->maxdepth )
+	{
+		config->scrdepth = mode->maxdepth;
+	}
+
+	config->screenmode = mode->mode;
+	strlcpy(config->pubscreen_name, mode->publicScreenName, sizeof(config->pubscreen_name));
+}
 
 int doscreenconfig()
 {
-	ULONG class;
-	USHORT code, gadgetid = 0, qual;
-	struct ConfigUndo *undo;
-	struct Gadget *gad = NULL;
-	int mode = -1, realpen = 1, x, y, cursel = -1, a, b, fontnum = 0, arrowact = 0, c;
-	char buf[256], *ptr;
-	UBYTE *fg = NULL, *bg = NULL;
 	struct DOpusListView *view;
-	struct Screen scrbuf;
+	struct ConfigUndo *undo;
+	struct Gadget *gad;
+
+	ULONG originalPalette[sizeof(config->new_palette) / sizeof(config->new_palette[0])];
+	int originalPaletteCount;
+	int restoredPaletteCount;
+	USHORT gadgetid;
 	unsigned char k;
+	char buf[256];
+	int arrowact;
+	int realpen;
+	int fontnum;
+	USHORT code;
+	USHORT qual;
+	ULONG class;
+	int cursel;
+	char *ptr;
+	UBYTE *fg;
+	UBYTE *bg;
+	int mode;
+	int a;
+	int b;
+	int x;
+	int y;
+
+	undo = makeundo(UNDO_MAIN);
+
+	if ( ( ! undo ) || ( ! undo->config ) )
+	{
+		doundo(undo, 0);
+
+		return( 0 );
+	}
 
 	showconfigscreen(CFG_SCREEN);
-	undo = makeundo(UNDO_MAIN);
+	originalPaletteCount = screenPaletteCount();
+	get_palette(Screen, originalPalette, originalPaletteCount);
+	strlcpy(displayedGeneralFont, config->fontbufs[0], sizeof(displayedGeneralFont));
 	curmode = NULL;
+	gadgetid = 0;
+	gad = NULL;
+	mode = -1;
+	realpen = 1;
+	cursel = -1;
+	fontnum = 0;
+	arrowact = 0;
+	fg = NULL;
+	bg = NULL;
 	fontsizelistview.h = 52;
 
 	for(;;)
@@ -71,25 +233,36 @@ int doscreenconfig()
 				{
 				case IDCMP_MENUPICK:
 					if(code == MENUNULL)
+					{
 						break;
+					}
+
 					if(mode > -1)
 					{
 						select_gadget(&maingad[mode], 0);
-						removescreenedit(mode);
+						removeScreenEdit(mode, TRUE);
 						mode = realpen = cursel = -1;
 					}
 					switch ((a = ITEMNUM(code)))
 					{
 					case 0:
 					case 1:
-						if(doload(CFG_SCREEN, a))
+					{
+						if ( doload(CFG_SCREEN, a) )
 						{
-							if(config->scrdepth != screen_depth)
-								close_screen();
-							open_screen();
-							showconfigscreen(CFG_SCREEN);
+							if ( ( config->scrdepth != screen_depth ) || ( strcasecmp(config->fontbufs[0], displayedGeneralFont) != 0 ) )
+							{
+								refreshScreenEditor();
+							}
+							else
+							{
+								load_palette(NULL, config->new_palette, screenPaletteCount());
+								showconfigscreen(CFG_SCREEN);
+							}
 						}
+
 						break;
+					}
 					}
 					break;
 
@@ -100,7 +273,7 @@ int doscreenconfig()
 						{
 							if(x > x_off + 297 && y > y_off + 33 && x < x_off + 514 && y < y_off + 46)
 							{
-								for(a = 0; a < (1 << ((screen_depth > 4) ? 4 : screen_depth)); a++)
+								for(a = 0; a < (screenPaletteCount()); a++)
 								{
 									if(x >= palettegad_xy[a][0] && x <= palettegad_xy[a][2] && y >= palettegad_xy[a][1] && y <= palettegad_xy[a][3])
 									{
@@ -143,17 +316,22 @@ int doscreenconfig()
 									showscreencolours(COLOURS_ALL, NULL, NULL, 4);
 								}
 								else
+								{
 									showscreencolours((1 << cursel), NULL, NULL, 0);
+								}
 							}
 							else
 							{
 								for(a = 0;; a++)
 								{
 									if(coloursel[a].item == -1)
+									{
 										break;
+									}
+
 									if(x >= x_off + coloursel[a].x1 && x <= x_off + coloursel[a].x2 && y >= y_off + coloursel[a].y1 && y <= y_off + coloursel[a].y2)
 									{
-										if((a != COLBIT_STRINGS) && (a != COLBIT_SELSTRINGS))
+										if ( ( coloursel[a].item != COLBIT_STRINGS ) && ( coloursel[a].item != COLBIT_SELSTRINGS ) )
 										{
 											cursel = coloursel[a].item;
 											showscreencolours((1 << cursel), &fg, &bg, 0);
@@ -170,27 +348,42 @@ int doscreenconfig()
 
 				case IDCMP_RAWKEY:
 					if((code >= 0x60 && code <= 0x67) || code & 0x80)
+					{
 						break;
+					}
+
 					buf[0] = 0;
 					IDOpus->RawkeyToStr(code, qual, NULL, buf, 10);
 					k = IUtility->ToLower(buf[0]);
 					if(mode == SCREEN_PALETTE)
 					{
 						if(k == getkeyshortcut(cfg_string[STR_PALETTE_RED]))
+						{
 							IDOpus->ActivateStrGad(&palettegads[3], Window);
+						}
 						else if(k == getkeyshortcut(cfg_string[STR_PALETTE_GREEN]))
+						{
 							IDOpus->ActivateStrGad(&palettegads[4], Window);
+						}
 						else if(k == getkeyshortcut(cfg_string[STR_PALETTE_BLUE]))
+						{
 							IDOpus->ActivateStrGad(&palettegads[5], Window);
+						}
 					}
 					else if(mode == SCREEN_SCREENMODE)
 					{
 						if(k == getkeyshortcut(cfg_string[STR_SCREENMODE_WIDTH]))
+						{
 							IDOpus->ActivateStrGad(&screenmodegads[0], Window);
+						}
 						else if(k == getkeyshortcut(cfg_string[STR_SCREENMODE_HEIGHT]))
+						{
 							IDOpus->ActivateStrGad(&screenmodegads[1], Window);
+						}
 						else if(k == getkeyshortcut(cfg_string[STR_SCREENMODE_COLORS]))
+						{
 							IDOpus->ActivateStrGad(&screenmodegads[2], Window);
+						}
 					}
 					break;
 
@@ -205,10 +398,16 @@ int doscreenconfig()
 							{
 								class = IMsg->Class;
 								IExec->ReplyMsg((struct Message *)IMsg);
+
 								if(class == IDCMP_GADGETUP)
+								{
 									break;
+								}
+
 								if(class == IDCMP_MOUSEMOVE)
+								{
 									updatecolourvals(realpen, 0);
+								}
 							}
 							if(class == IDCMP_GADGETUP)
 							{
@@ -224,14 +423,23 @@ int doscreenconfig()
 						for(;;)
 						{
 							if(((struct IntuitionBase *)(IIntuition->Data.LibBase))->ActiveWindow != Window || !(gad->Flags & GFLG_SELECTED))
+							{
 								break;
+							}
+
 							if((arrowact == 0 && gadgetid > 1) || (arrowact > 0 && gadgetid < 2))
 							{
 								b = config->arrowsize[arrowact];
+
 								if((arrowact == 0 && gadgetid == 2) || (arrowact > 0 && gadgetid == 0))
+								{
 									++config->arrowsize[arrowact];
+								}
 								else
+								{
 									--config->arrowsize[arrowact];
+								}
+
 								switch (arrowact)
 								{
 								case 0:
@@ -245,7 +453,9 @@ int doscreenconfig()
 									break;
 								}
 								if(b == config->arrowsize[arrowact])
+								{
 									a = -1;
+								}
 							}
 							else
 							{
@@ -253,10 +463,16 @@ int doscreenconfig()
 								{
 								case 0:
 									b = config->sliderwidth;
+
 									if(gadgetid == 1)
+									{
 										config->sliderwidth -= 2;
+									}
 									else
+									{
 										config->sliderwidth += 2;
+									}
+
 									showupdownslider();
 									if(b == config->sliderwidth)
 									{
@@ -266,10 +482,16 @@ int doscreenconfig()
 									break;
 								case 1:
 									b = config->sliderheight;
+
 									if(gadgetid == 3)
+									{
 										config->sliderheight -= 2;
+									}
 									else
+									{
 										config->sliderheight += 2;
+									}
+
 									showleftrightslider();
 									if(b == config->sliderheight)
 									{
@@ -279,10 +501,16 @@ int doscreenconfig()
 									break;
 								case 2:
 									b = config->stringheight;
+
 									if(gadgetid == 3)
+									{
 										config->stringheight -= 2;
+									}
 									else
+									{
 										config->stringheight += 2;
+									}
+
 									showstringgadget();
 									if(b == config->stringheight)
 									{
@@ -293,23 +521,33 @@ int doscreenconfig()
 								}
 							}
 							if(a == -1)
+							{
 								break;
+							}
 							else if(a == 0)
 							{
 								IDOS->Delay(5);
 								a = 1;
 							}
 							else
+							{
 								IDOS->Delay(1);
+							}
+
 							while((IMsg = getintuimsg()))
 							{
 								class = IMsg->Class;
 								IExec->ReplyMsg((struct Message *)IMsg);
+
 								if(class == IDCMP_GADGETUP)
+								{
 									break;
+								}
 							}
 							if(class == IDCMP_GADGETUP)
+							{
 								break;
+							}
 						}
 					}
 					else if(gadgetid >= ARROWBASE && gadgetid < ARROWBASE + 3)
@@ -318,12 +556,19 @@ int doscreenconfig()
 						if(config->arrowpos[arrowact] != gadgetid)
 						{
 							config->arrowpos[arrowact] = gadgetid;
+
 							if(arrowact == 0)
+							{
 								showupdownslider();
+							}
 							else if(arrowact == 1)
+							{
 								showleftrightslider();
+							}
 							else
+							{
 								showstringgadget();
+							}
 						}
 						fixarrowgads(arrowact);
 					}
@@ -339,7 +584,7 @@ int doscreenconfig()
 					{
 						if(mode == gadgetid)
 						{
-							removescreenedit(mode);
+							removeScreenEdit(mode, TRUE);
 							mode = realpen = cursel = -1;
 							makehelpname((STR)-1);
 							doscreentitle(cfg_string[STR_SCREEN_SCREEN]);
@@ -348,11 +593,18 @@ int doscreenconfig()
 						if(mode > -1)
 						{
 							if(mode == SCREEN_SCREENMODE || mode == SCREEN_FONTS)
+							{
 								select_gadget(&maingad[gadgetid], 0);
+							}
+
 							select_gadget(&maingad[mode], 0);
-							removescreenedit(mode);
+							removeScreenEdit(mode, TRUE);
+
 							if(mode == SCREEN_SCREENMODE || mode == SCREEN_FONTS)
+							{
 								select_gadget(&maingad[gadgetid], 1);
+							}
+
 							mode = realpen = cursel = -1;
 							makehelpname((STR)-1);
 						}
@@ -362,47 +614,43 @@ int doscreenconfig()
 					if(gadgetid >= PALETTE_STRING && gadgetid < PALETTE_STRING + 3)
 					{
 						updatecolourvals(realpen, -1);
+
 						if(code != 0x9)
+						{
 							getnextgadget(gad);
+						}
 					}
 					else
+					{
 						switch (gadgetid)
 						{
 						case FONT_SIZE:
-							IDOpus->RefreshStrGad(&fontsizegadget, Window);
+						{
 							a = atoi(fontsize_buf);
-							c = config->fontsizes[fontnum];
-							config->fontsizes[fontnum] = a;
-							for(b = 0; b < fontsizelistview.count; b++)
-								if(atoi(fontsizelistview.items[b]) == a)
-									break;
-							if(b < fontsizelistview.count)
+
+							if ( ( a >= 1 ) && ( a <= CHAR_MAX ) && ( ( fontplaceflags[fontnum] != FFLAG_8ONLY ) || ( a == 8 ) ) )
 							{
-								fontsizelistview.itemselected = b;
-								if(b < fontsizelistview.topitem || b > fontsizelistview.topitem + fontsizelistview.lines - 1)
-									fontsizelistview.topitem = b;
-								IDOpus->RefreshListView(&fontsizelistview, 1);
-								fontsize_buf[0] = 0;
-								IDOpus->RefreshStrGad(&fontsizegadget, Window);
+								config->fontsizes[fontnum] = a;
 							}
-							else
-							{
-								fontsizelistview.itemselected = -1;
-								IDOpus->RefreshListView(&fontsizelistview, 1);
-							}
-							if(c != a)
-								dofontdemo(config->fontbufs[fontnum], config->fontsizes[fontnum], sizeof(config->fontbufs[0]));
+
+							initfontlist(fontnum, 1, fontplaceflags[fontnum]);
 							break;
+						}
 
 						case ARROWCYCLE:
 							a = arrowact;
 							if(qual & IEQUALIFIER_LSHIFT || qual & IEQUALIFIER_RSHIFT)
 							{
 								if((--arrowact) < 0)
+								{
 									arrowact = 2;
+								}
 							}
 							else if((++arrowact) == 3)
+							{
 								arrowact = 0;
+							}
+
 							showarrowborders(arrowact, a);
 							IDOpus->DoCycleGadget(&arrowgadgets[7], Window, arrowtypetxt, arrowact);
 							fixarrowgads(arrowact);
@@ -429,7 +677,16 @@ int doscreenconfig()
 						case SCREEN_SCREENMODE:
 						case SCREEN_SLIDERS:
 							mode = gadgetid;
-							makescreenedit(mode);
+
+							if ( ! makescreenedit(mode) )
+							{
+								select_gadget(&maingad[mode], 0);
+								mode = realpen = cursel = -1;
+								makehelpname((STR)-1);
+								doscreentitle(cfg_string[STR_SCREEN_SCREEN]);
+								break;
+							}
+
 							if(gadgetid == SCREEN_COLOURS)
 							{
 								cursel = 0;
@@ -442,12 +699,16 @@ int doscreenconfig()
 							if(qual & IEQUALIFIER_LSHIFT || qual & IEQUALIFIER_RSHIFT)
 							{
 								if((--cursel) < 0)
+								{
 									cursel = COLBIT_SELSTRINGS;
+								}
 							}
 							else
 							{
 								if(!coloursgadgets[++cursel])
+								{
 									cursel = 0;
+								}
 							}
 							showscreencolours((1 << cursel), &fg, &bg, 0);
 							showcolourscycle(*fg, *bg, cursel);
@@ -455,22 +716,38 @@ int doscreenconfig()
 							break;
 
 						case SCREENMODE_WIDTH:
-							a = atoi(screenwidth_buf);
-							if(a % 2)
-								snprintf(screenwidth_buf, sizeof(screenwidth_buf), "%d", a + 1);
+						{
 							IDOpus->CheckNumGad(&screenmodegads[SCREENMODE_WIDTH - 300], Window, curmode->minw, curmode->maxw);
-							config->scrw = atoi(screenwidth_buf);
-							config->scr_winw = config->scrw;
-							if(code != 0x9)
+							a = atoi(screenwidth_buf);
+
+							if ( ( a % 2 ) && ( a < curmode->maxw ) )
+							{
+								++a;
+								snprintf(screenwidth_buf, sizeof(screenwidth_buf), "%u", (unsigned)(UWORD)a);
+								IDOpus->RefreshStrGad(&screenmodegads[SCREENMODE_WIDTH - 300], Window);
+							}
+
+							config->scrw = a;
+							config->scr_winw = a;
+
+							if ( code != 0x9 )
+							{
 								getnextgadget(gad);
+							}
+
 							break;
+						}
 
 						case SCREENMODE_HEIGHT:
 							IDOpus->CheckNumGad(&screenmodegads[SCREENMODE_HEIGHT - 300], Window, curmode->minh, curmode->maxh);
 							config->scrh = atoi(screenheight_buf);
 							config->scr_winh = config->scrh;
+
 							if(code != 0x9)
+							{
 								getnextgadget(gad);
+							}
+
 							break;
 
 						case SCREENMODE_DEPTH:
@@ -484,78 +761,127 @@ int doscreenconfig()
 								}
 							}
 							if(b <= 2)
+							{
 								a = 2;
+							}
 
 						case SCREENMODE_SLIDER:
 							if(gadgetid == SCREENMODE_SLIDER)
+							{
 								a = IDOpus->GetSliderPos(&screenmodegads[SCREENMODE_SLIDER - 300], curmode->maxdepth - 1, 1) + 2;
+							}
+
 							if(a > curmode->maxdepth)
+							{
 								a = curmode->maxdepth;
+							}
 							else if(a < 2)
+							{
 								a = 2;
+							}
+
 							snprintf(screendepth_buf, sizeof(screendepth_buf), "%d", (1 << a));
 							IDOpus->RefreshStrGad(&screenmodegads[SCREENMODE_DEPTH - 300], Window);
 							config->scrdepth = a;
 							IDOpus->FixSliderPot(Window, &screenmodegads[SCREENMODE_SLIDER - 300], config->scrdepth - 2, curmode->maxdepth - 1, 1, 2);
+
 							if(gadgetid == SCREENMODE_DEPTH && code != 0x9)
+							{
 								getnextgadget(gad);
+							}
+
 							break;
 
 						case SCREENMODE_DEFWIDTH:
-							if(screenmodegads[SCREENMODE_DEFWIDTH - 300].Flags & GFLG_SELECTED)
+						{
+							if ( screenmodegads[SCREENMODE_DEFWIDTH - 300].Flags & GFLG_SELECTED )
 							{
 								config->screenflags |= SCRFLAGS_DEFWIDTH;
-								IDOpus->EnableGadget(&screenmodegads[SCREENMODE_WIDTH - 300], rp, 0, 0);
 								config->scrw = curmode->defw;
 								config->scr_winw = config->scrw;
-								fixmodegads(curmode);
 							}
 							else
+							{
 								config->screenflags &= ~SCRFLAGS_DEFWIDTH;
+							}
+
 							fixdefaultgads(curmode);
 							fixmodegads(curmode);
 							break;
+						}
 
 						case SCREENMODE_DEFHEIGHT:
-							if(screenmodegads[SCREENMODE_DEFHEIGHT - 300].Flags & GFLG_SELECTED)
+						{
+							if ( screenmodegads[SCREENMODE_DEFHEIGHT - 300].Flags & GFLG_SELECTED )
 							{
 								config->screenflags |= SCRFLAGS_DEFHEIGHT;
-								IDOpus->EnableGadget(&screenmodegads[SCREENMODE_HEIGHT - 300], rp, 0, 0);
 								config->scrh = curmode->defh;
 								config->scr_winh = config->scrh;
-								fixmodegads(curmode);
 							}
 							else
+							{
 								config->screenflags &= ~SCRFLAGS_DEFHEIGHT;
+							}
+
 							fixdefaultgads(curmode);
 							fixmodegads(curmode);
 							break;
+						}
 
 						case SCREENMODE_HALFHEIGHT:
 							if(screenmodegads[SCREENMODE_HALFHEIGHT - 300].Flags & GFLG_SELECTED)
+							{
 								config->screenflags |= SCRFLAGS_HALFHEIGHT;
+							}
 							else
+							{
 								config->screenflags &= ~SCRFLAGS_HALFHEIGHT;
+							}
+
 							break;
 
 						case SCREEN_CANCEL:
-							doundo(undo, UNDO_MAIN);
-							if(config->scrdepth != screen_depth)
+						{
+							if ( mode > -1 )
 							{
-								if(mode > -1)
-								{
-									removescreenedit(mode);
-									mode = -1;
-								}
-								close_screen();
+								removeScreenEdit(mode, FALSE);
 							}
-							open_screen();
-						case SCREEN_OKAY:
-							if(mode > -1)
-								removescreenedit(mode);
+
+							doundo(undo, UNDO_MAIN);
+
+							if ( ( config->scrdepth != screen_depth ) || ( strcasecmp(config->fontbufs[0], displayedGeneralFont) != 0 ) )
+							{
+								close_screen();
+								open_screen();
+							}
+
+							restoredPaletteCount = screenPaletteCount();
+
+							if ( restoredPaletteCount > originalPaletteCount )
+							{
+								restoredPaletteCount = originalPaletteCount;
+							}
+
+							load_palette(NULL, originalPalette, restoredPaletteCount);
 							doundo(undo, 0);
-							return ((gadgetid == SCREEN_OKAY));
+
+							return( 0 );
 						}
+
+						case SCREEN_OKAY:
+						{
+							if ( mode > -1 )
+							{
+								removeScreenEdit(mode, TRUE);
+							}
+
+							doundo(undo, 0);
+
+							return( 1 );
+						}
+						}
+					}
+
 					break;
 				}
 			}
@@ -576,16 +902,19 @@ int doscreenconfig()
 						if(view->listid == 2)
 						{
 							strlcpy(buf, config->fontbufs[fontnum], sizeof(buf));
+
 							if((ptr = strstri(buf, ".font")))
+							{
 								*ptr = 0;
+							}
+
 							if(strcmp(buf, view->items[view->itemselected]))
 							{
 								fontsize_buf[0] = 0;
 								IDOpus->RefreshStrGad(&fontsizegadget, Window);
 
-								strlcpy(config->fontbufs[fontnum], view->items[view->itemselected], sizeof(config->fontbufs[0]));
-								config->fontsizes[fontnum] = initfontlist(fontnum, 0, fontplaceflags[fontnum]);
-								strlcat(config->fontbufs[fontnum], ".font", sizeof(config->fontbufs[0]));
+								snprintf(config->fontbufs[fontnum], sizeof(config->fontbufs[fontnum]), "%s.font", view->items[view->itemselected]);
+								initfontlist(fontnum, 0, fontplaceflags[fontnum]);
 							}
 						}
 						else if(view->listid == 3)
@@ -595,113 +924,45 @@ int doscreenconfig()
 
 							a = config->fontsizes[fontnum];
 							config->fontsizes[fontnum] = atoi(view->items[view->itemselected]);
-							if(a != config->fontsizes[fontnum])
-								dofontdemo(config->fontbufs[fontnum], config->fontsizes[fontnum], sizeof(config->fontbufs[fontnum]));
-						}
-					}
-				}
-				else if(view->listid == 1)
-				{
-					curmode = showdisplaydesc();
-					fixdefaultgads(curmode);
-					if(screenmodegads[SCREENMODE_DEFWIDTH - 300].Flags & GFLG_SELECTED)
-					{
-						config->scrw = curmode->defw;
-						config->scr_winw = config->scrw;
-						IDOpus->EnableGadget(&screenmodegads[SCREENMODE_WIDTH - 300], rp, 0, 0);
-					}
-					if(screenmodegads[SCREENMODE_DEFHEIGHT - 300].Flags & GFLG_SELECTED)
-					{
-						config->scrh = curmode->defh;
-						config->scr_winh = config->scrh;
-						IDOpus->EnableGadget(&screenmodegads[SCREENMODE_HEIGHT - 300], rp, 0, 0);
-					}
-					fixmodegads(curmode);
-					if(config->screenflags & SCRFLAGS_DEFWIDTH)
-						IDOpus->DisableGadget(&screenmodegads[SCREENMODE_WIDTH - 300], rp, 0, 0);
-					if(config->screenflags & SCRFLAGS_DEFHEIGHT)
-						IDOpus->DisableGadget(&screenmodegads[SCREENMODE_HEIGHT - 300], rp, 0, 0);
-					config->screenmode = curmode->mode;
 
-					if(curmode->mode == MODE_PUBLICSCREENUSE)
-					{
-						for(a = 0; a < 80; a++)
-						{
-							if(!curmode->name[a])
-								break;
-							if(a > 0 && curmode->name[a - 1] == ':')
+							if(a != config->fontsizes[fontnum])
 							{
-								if((strcmp(&curmode->name[a], cfg_string[STR_SCREEN_MODE_USE])) == 0)
-									break;
+								dofontdemo(config->fontbufs[fontnum], config->fontsizes[fontnum], sizeof(config->fontbufs[fontnum]));
 							}
 						}
-						if(a > 0 && curmode->name[a])
-						{
-							IUtility->Strlcpy(config->pubscreen_name, curmode->name, a);
-							config->pubscreen_name[a - 1] = 0;
-						}
 					}
-					else
-						config->pubscreen_name[0] = 0;
 				}
-				else if(view->listid == 2)
+				else if ( ( mode == SCREEN_SCREENMODE ) && ( view->listid == 1 ) )
+				{
+					curmode = showdisplaydesc();
+
+					if ( curmode )
+					{
+						applyScreenMode(curmode);
+					}
+				}
+				else if ( ( mode == SCREEN_PALETTE ) && ( view->listid == 2 ) )
 				{
 					if(view->itemselected >= 0 && view->itemselected < 13)
 					{
 						if(view->itemselected == 0)
 						{
-							load_palette(Screen, palette_backup, 1 << ((screen_depth > 4) ? 4 : screen_depth));
+							load_palette(Screen, palette_backup, screenPaletteCount());
 						}
 						else if(view->itemselected == 1)
 						{
-							loadrgb4(Screen, def_dopus_palette, 1 << ((screen_depth > 4) ? 4 : screen_depth));
+							loadrgb4(Screen, def_dopus_palette, screenPaletteCount());
 						}
 						else if(view->itemselected == 3)
 						{
-							ULONG *palbuf;
-							int wbdepth, size;
-
-							IDOpus->GetWBScreen(&scrbuf);
-							wbdepth = 1 << scrbuf.RastPort.BitMap->Depth;
-							size = (wbdepth * 3) * sizeof(ULONG);
-							if((palbuf = doAllocVec(size, MEMF_CLEAR)))
-							{
-								ULONG palette[48];
-
-								get_palette(&scrbuf, palbuf, wbdepth);
-								for(a = 0; a < 4; a++)
-								{
-									palette[(a * 3)] = palbuf[(a * 3)];
-									palette[(a * 3) + 1] = palbuf[(a * 3) + 1];
-									palette[(a * 3) + 2] = palbuf[(a * 3) + 2];
-								}
-								for(a = 4; a < 16; a++)
-								{
-									palette[(a * 3)] = config->new_palette[(a * 3)];
-									palette[(a * 3) + 1] = config->new_palette[(a * 3) + 1];
-									palette[(a * 3) + 2] = config->new_palette[(a * 3) + 2];
-								}
-								if(wbdepth > 4 && screen_depth > 2)
-								{
-									int a, endwb, endme;
-
-									endwb = wbdepth - 4;
-									endme = (1 << screen_depth) - 4;
-
-									for(a = 0; a < 4; a++)
-									{
-										palette[((a + endme) * 3)] = palbuf[((a + endwb) * 3)];
-										palette[((a + endme) * 3) + 1] = palbuf[((a + endwb) * 3) + 1];
-										palette[((a + endme) * 3) + 2] = palbuf[((a + endwb) * 3) + 2];
-									}
-								}
-								load_palette(Screen, palette, 1 << ((screen_depth > 4) ? 4 : screen_depth));
-								IExec->FreeVec(palbuf);
-							}
+							loadWorkbenchPalette();
 						}
 						else
+						{
 							loadrgb4(Screen, defpalettes[view->itemselected - 2], 4);
-						get_palette(Screen, config->new_palette, 1 << ((screen_depth > 4) ? 4 : screen_depth));
+						}
+
+						get_palette(Screen, config->new_palette, screenPaletteCount());
 						showcolourvals(realpen, 1);
 					}
 				}
@@ -711,47 +972,291 @@ int doscreenconfig()
 	}
 }
 
-void makescreenedit(int mode)
+static BOOL buildFontLists(void)
 {
-	int a, b, wclone, shortage, size, fnum, fontnum, nopropnum, only8num, num;
+	struct AvailFontsHeader *fontHeader;
+	struct DOpusRemember *rememberKey;
+	struct AvailFonts *availableFonts;
+
+	char ***fixedSizeLists;
+	char **eightPointNames;
+	int previousFixedSize;
+	int eightPointCount;
+	int fixedSizeCount;
+	char ***sizeLists;
+	char **fixedNames;
+	int previousSize;
+	char *extension;
+	LONG bufferSize;
+	BOOL eightPoint;
+	int fixedCount;
+	char *sizeText;
+	int fontCount;
+	int sizeCount;
+	LONG shortage;
+	char **names;
+	int groupEnd;
+	int fontSize;
+	int entries;
+	char *name;
+	int index;
+	int entry;
+
+	if ( fontdatabuf )
+	{
+		return( TRUE );
+	}
+
+	if ( ! IDiskfont )
+	{
+		return( FALSE );
+	}
+
+	rememberKey = NULL;
+	bufferSize = sizeof(*fontHeader) + sizeof(*availableFonts) * 512;
+
+	for ( ;; )
+	{
+		fontHeader = IDOpus->LAllocRemember(&rememberKey, bufferSize, MEMF_CLEAR);
+
+		if ( ! fontHeader )
+		{
+			goto failed;
+		}
+
+		shortage = IDiskfont->AvailFonts((STRPTR)fontHeader, bufferSize, AFF_MEMORY | AFF_DISK);
+
+		if ( ! shortage )
+		{
+			break;
+		}
+
+		IDOpus->LFreeRemember(&rememberKey);
+
+		if ( ( shortage < 0 ) || ( shortage > INT_MAX - bufferSize ) )
+		{
+			return( FALSE );
+		}
+
+		bufferSize += shortage;
+	}
+
+	entries = fontHeader->afh_NumEntries;
+
+	if ( ! entries )
+	{
+		goto failed;
+	}
+
+	availableFonts = (struct AvailFonts *)(fontHeader + 1);
+
+	for ( index = 0; index < entries; ++index )
+	{
+		name = (char *)availableFonts[index].af_Attr.ta_Name;
+		extension = strstri(name, ".font");
+
+		if ( extension )
+		{
+			*extension = 0;
+		}
+	}
+
+	sortfontlist(availableFonts, entries, 0);
+	sortfontlist(availableFonts, entries, 1);
+	names = IDOpus->LAllocRemember(&rememberKey, (entries + 1) * sizeof(*names), MEMF_CLEAR);
+	fixedNames = IDOpus->LAllocRemember(&rememberKey, (entries + 1) * sizeof(*fixedNames), MEMF_CLEAR);
+	eightPointNames = IDOpus->LAllocRemember(&rememberKey, (entries + 1) * sizeof(*eightPointNames), MEMF_CLEAR);
+	sizeLists = IDOpus->LAllocRemember(&rememberKey, (entries + 1) * sizeof(*sizeLists), MEMF_CLEAR);
+	fixedSizeLists = IDOpus->LAllocRemember(&rememberKey, (entries + 1) * sizeof(*fixedSizeLists), MEMF_CLEAR);
+
+	if ( ( ! names ) || ( ! fixedNames ) || ( ! eightPointNames ) || ( ! sizeLists ) || ( ! fixedSizeLists ) )
+	{
+		goto failed;
+	}
+
+	fontCount = 0;
+	fixedCount = 0;
+	eightPointCount = 0;
+
+	for ( index = 0; index < entries; index = groupEnd )
+	{
+		name = (char *)availableFonts[index].af_Attr.ta_Name;
+		groupEnd = index + 1;
+
+		while ( ( groupEnd < entries ) && ( strcasecmp(name, availableFonts[groupEnd].af_Attr.ta_Name) == 0 ) )
+		{
+			++groupEnd;
+		}
+
+		if ( ( ! name[0] ) || ( strlen(name) + sizeof(".font") > sizeof(config->fontbufs[0]) ) )
+		{
+			continue;
+		}
+
+		sizeLists[fontCount] = IDOpus->LAllocRemember(&rememberKey, (groupEnd - index + 1) * sizeof(**sizeLists), MEMF_CLEAR);
+
+		if ( ! sizeLists[fontCount] )
+		{
+			goto failed;
+		}
+
+		sizeCount = 0;
+		fixedSizeCount = 0;
+		previousSize = -1;
+		previousFixedSize = -1;
+		eightPoint = FALSE;
+
+		for ( entry = index; entry < groupEnd; ++entry )
+		{
+			fontSize = availableFonts[entry].af_Attr.ta_YSize;
+
+			if ( ( fontSize < 1 ) || ( fontSize > CHAR_MAX ) )
+			{
+				continue;
+			}
+
+			if ( fontSize != previousSize )
+			{
+				sizeText = IDOpus->LAllocRemember(&rememberKey, 8, MEMF_CLEAR);
+
+				if ( ! sizeText )
+				{
+					goto failed;
+				}
+
+				snprintf(sizeText, 8, "%4d", fontSize);
+				sizeLists[fontCount][sizeCount++] = sizeText;
+				previousSize = fontSize;
+			}
+
+			if ( ( ! ( availableFonts[entry].af_Attr.ta_Flags & FPF_PROPORTIONAL ) ) && ( fontSize != previousFixedSize ) )
+			{
+				if ( ! fixedSizeCount )
+				{
+					fixedSizeLists[fixedCount] = IDOpus->LAllocRemember(&rememberKey, (groupEnd - index + 1) * sizeof(**fixedSizeLists), MEMF_CLEAR);
+
+					if ( ! fixedSizeLists[fixedCount] )
+					{
+						goto failed;
+					}
+				}
+
+				fixedSizeLists[fixedCount][fixedSizeCount++] = sizeLists[fontCount][sizeCount - 1];
+				previousFixedSize = fontSize;
+
+				if ( fontSize == 8 )
+				{
+					eightPoint = TRUE;
+				}
+			}
+		}
+
+		if ( ! sizeCount )
+		{
+			continue;
+		}
+
+		if ( fixedSizeCount )
+		{
+			fixedNames[fixedCount++] = name;
+		}
+
+		if ( eightPoint )
+		{
+			eightPointNames[eightPointCount++] = name;
+		}
+
+		names[fontCount++] = name;
+	}
+
+	if ( ! fontCount )
+	{
+		goto failed;
+	}
+
+	fontkey = rememberKey;
+	fontdatabuf = (char *)fontHeader;
+	fontlist = names;
+	fontsizelist = sizeLists;
+	noproplist = fixedNames;
+	nopropsizelist = fixedSizeLists;
+	only8list = eightPointNames;
+
+	return( TRUE );
+
+failed:
+	IDOpus->LFreeRemember(&rememberKey);
+
+	return( FALSE );
+}
+
+static void freeScreenModes(void)
+{
+	IDOpus->LFreeRemember(&screenkey);
+	screenmodeview.items = NULL;
+	screenmodelist = NULL;
+	firstmode = NULL;
+	screenmode = NULL;
+	curmode = NULL;
+}
+
+static int makescreenedit(int mode)
+{
+	struct DisplayInfo displayInfo;
+
+	DisplayInfoHandle handle;
+	int fallbackMode;
+	int precision;
 	ULONG modeid;
-	char *ptr, buf[256];
-	DisplayInfoHandle *handle;
-	struct DisplayInfo *dispinfo;
-	struct AvailFonts *avail;
+	int added;
+	int a;
+	int b;
 
 	borderkey = NULL;
-
 	IGraphics->SetAPen(rp, screen_pens[1].pen);
-	switch (mode)
+
+	switch ( mode )
 	{
 	case SCREEN_PALETTE:
+	{
+		setuplist(&palettelist, 250, 93);
+
+		if ( ! IDOpus->AddListView(&palettelist, 1) )
+		{
+			return( FALSE );
+		}
+
 		bpg = 4;
 		modeid = IGraphics->GetVPModeID(vp);
-		if((handle = IGraphics->FindDisplayInfo(config->screenmode)) || (handle = IGraphics->FindDisplayInfo(modeid)))
+		handle = IGraphics->FindDisplayInfo(modeid);
+
+		if ( ( handle ) && ( IGraphics->GetDisplayInfoData(handle, &displayInfo, sizeof(displayInfo), DTAG_DISP, modeid) >= offsetof(struct DisplayInfo, BlueBits) + sizeof(displayInfo.BlueBits) ) )
 		{
-			IGraphics->GetDisplayInfoData(handle, buf, 256, DTAG_DISP, 0);
-			dispinfo = (struct DisplayInfo *)buf;
-			bpg = (dispinfo->RedBits + dispinfo->GreenBits + dispinfo->BlueBits) / 3;
+			precision = (displayInfo.RedBits + displayInfo.GreenBits + displayInfo.BlueBits) / 3;
+
+			if ( ( precision >= 1 ) && ( precision <= 8 ) )
+			{
+				bpg = precision;
+			}
 		}
-		for(a = 0; a < 3; a++)
+
+		for ( a = 0; a < 3; ++a )
 		{
 			fix_slider(&palettegads[a]);
 			IDOpus->FixSliderBody(Window, &palettegads[a], 1 << bpg, 1, 2);
 		}
+
 		IDOpus->AddGadgets(Window, palettegads, palettegadgets, 6, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen, 1);
 		do3dbox(x_off + 296, y_off + 33, 220, 14);
 		do3dbox(x_off + 250, y_off + 33, 40, 14);
-		setuplist(&palettelist, 250, 93);
-		IDOpus->AddListView(&palettelist, 1);
 		showpalettegad(1);
 		showcolourvals(screen_pens[1].pen, 1);
-		get_palette(Screen, palette_backup, 1 << ((screen_depth > 4) ? 4 : screen_depth));
+		get_palette(Screen, palette_backup, screenPaletteCount());
 		break;
+	}
 
 	case SCREEN_COLOURS:
-		if(config->stringfgcol == config->stringbgcol)
-			++config->stringfgcol;
+	{
 		do3dbox(x_off + 142, y_off + 61, 464, 122);
 		IDOpus->AddGadgetBorders(&borderkey, &coloursgad, 1, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen);
 		IDOpus->AddGadgets(Window, &coloursgad, NULL, 1, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen, 1);
@@ -759,170 +1264,133 @@ void makescreenedit(int mode)
 		showscreencolours(COLOURS_ALL, NULL, NULL, 0);
 		showcolourscycle(config->statusfg, config->statusbg, 0);
 		break;
+	}
 
 	case SCREEN_SCREENMODE:
-		screenkey = NULL;
-		firstmode = NULL;
+	{
 		screenmodeview.itemselected = -1;
-		wclone = 0;
+		fallbackMode = 0;
 		busy();
-		if((a = initscreenmodes()) && (screenmodelist = IDOpus->LAllocRemember(&screenkey, (a + 1) * 4, MEMF_CLEAR)))
+		a = initscreenmodes();
+
+		if ( a > 0 )
 		{
-			screenmode = firstmode;
-			for(b = 0; b < a; b++)
-			{
-				if((screenmodelist[b] = IDOpus->LAllocRemember(&screenkey, DISPLAYNAMELEN, MEMF_CLEAR)))
-					strlcpy(screenmodelist[b], screenmode->name, DISPLAYNAMELEN);
-				if(screenmode->mode == MODE_WORKBENCHCLONE)
-					wclone = b;
-				if(screenmode->mode == config->screenmode)
-				{
-					if(screenmode->mode == MODE_PUBLICSCREENUSE)
-					{
-						snprintf(buf, sizeof(buf), "%s:%s", config->pubscreen_name, cfg_string[STR_SCREEN_MODE_USE]);
-						if(strcasecmp(buf, screenmode->name) == 0)
-							screenmodeview.itemselected = b;
-					}
-					else
-					{
-						screenmodeview.itemselected = b;
-					}
-				}
-				if((screenmode = screenmode->next) == NULL)
-					break;
-			}
+			screenmodelist = IDOpus->LAllocRemember(&screenkey, (a + 1) * sizeof(*screenmodelist), MEMF_CLEAR);
 		}
+
 		unbusy();
-		if(screenmodeview.itemselected == -1)
-			screenmodeview.itemselected = wclone;
+
+		if ( ! screenmodelist )
+		{
+			freeScreenModes();
+
+			return( FALSE );
+		}
+
+		screenmode = firstmode;
+
+		for ( b = 0; screenmode; ++b )
+		{
+			screenmodelist[b] = screenmode->name;
+
+			if ( screenmode->mode == MODE_WORKBENCHCLONE )
+			{
+				fallbackMode = b;
+			}
+
+			if ( ( screenmode->mode == config->screenmode ) &&
+			     ( ( screenmode->mode != MODE_PUBLICSCREENUSE ) || ( strcasecmp(config->pubscreen_name, screenmode->publicScreenName) == 0 ) ) )
+			{
+				screenmodeview.itemselected = b;
+			}
+
+			screenmode = screenmode->next;
+		}
+
 		setuplist(&screenmodeview, 238, 17);
 		screenmodeview.items = screenmodelist;
-		screenmodeview.topitem = screenmodeview.itemselected;
-		IDOpus->AddListView(&screenmodeview, 1);
-		screenmodegads[0].Flags &= ~GFLG_DISABLED;
-		screenmodegads[1].Flags &= ~GFLG_DISABLED;
-		for(a = SCREENMODE_DEFWIDTH - 300; a < SCREENMODE_SLIDER - 300; a++)
+		screenmodeview.topitem = screenmodeview.itemselected == -1 ? fallbackMode : screenmodeview.itemselected;
+
+		if ( ! IDOpus->AddListView(&screenmodeview, 1) )
+		{
+			freeScreenModes();
+
+			return( FALSE );
+		}
+
+		for ( a = 0; a < 7; ++a )
+		{
 			screenmodegads[a].Flags &= ~(GFLG_SELECTED | GFLG_DISABLED);
-		if(config->screenflags & SCRFLAGS_HALFHEIGHT)
-			screenmodegads[SCREENMODE_HALFHEIGHT - 300].Flags |= GFLG_SELECTED;
+		}
+
+		curmode = getscreenmode(screenmodeview.itemselected);
+
+		if ( curmode )
+		{
+			if ( config->screenflags & SCRFLAGS_HALFHEIGHT )
+			{
+				screenmodegads[SCREENMODE_HALFHEIGHT - 300].Flags |= GFLG_SELECTED;
+			}
+		}
 		else
-			screenmodegads[SCREENMODE_HALFHEIGHT - 300].Flags &= ~GFLG_SELECTED;
+		{
+			for ( a = 0; a < 7; ++a )
+			{
+				screenmodegads[a].Flags |= GFLG_DISABLED;
+			}
+		}
+
 		fix_slider(&screenmodegads[SCREENMODE_SLIDER - 300]);
 		IDOpus->AddGadgets(Window, screenmodegads, screenmodegadgets, 7, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen, 1);
 		IDOpus->Do3DBox(rp, x_off + 238, y_off + 140, 272, 40, screen_pens[config->gadgetbotcol].pen, screen_pens[config->gadgettopcol].pen);
 		IGraphics->SetAPen(rp, screen_pens[1].pen);
 		IDOpus->UScoreText(rp, cfg_string[STR_DISPLAY_MODE_DESCRIPTION], x_off + 238, y_off + 136, -1);
-		fixmodegads((curmode = showdisplaydesc()));
-		fixdefaultgads(curmode);
+
+		if ( showdisplaydesc() )
+		{
+			fixdefaultgads(curmode);
+			fixmodegads(curmode);
+		}
+
 		break;
+	}
 
 	case SCREEN_FONTS:
-		if(!fontdatabuf)
+	{
+		busy();
+		added = buildFontLists();
+		unbusy();
+
+		if ( ! added )
 		{
-			busy();
-			size = (sizeof(struct AvailFonts) * 512) + sizeof(struct AvailFontsHeader);
-			do
-			{
-				if(!(fontdatabuf = IDOpus->LAllocRemember(&fontkey, size, MEMF_CLEAR)))
-					break;
-				if((shortage = IDiskfont->AvailFonts(fontdatabuf, size, AFF_MEMORY | AFF_DISK)))
-				{
-					IDOpus->LFreeRemember(&fontkey);
-					size += shortage;
-				}
-				else
-					break;
-			}
-			while(shortage);
-			unbusy();
-			if(!fontdatabuf)
-				break;
-			num = ((struct AvailFontsHeader *)fontdatabuf)->afh_NumEntries;
-			if(!num || !(fontlist = IDOpus->LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR)) || !(fontsizelist = IDOpus->LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR)))
-				break;
-			if(!(noproplist = IDOpus->LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR)) || !(nopropsizelist = IDOpus->LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR)))
-			{
-				noproplist = fontlist;
-				nopropsizelist = fontsizelist;
-			}
-			if(!(only8list = IDOpus->LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR)))
-				only8list = fontlist;
-			avail = (struct AvailFonts *)&fontdatabuf[sizeof(UWORD)];
-			sortfontlist(avail, num, 0);
-			sortfontlist(avail, num, 1);
-			for(fnum = 0; fnum < num; fnum++)
-			{
-				if((ptr = strstri((STRPTR)avail[fnum].af_Attr.ta_Name, ".font")))
-					*ptr = 0;
-				avail[fnum].af_Attr.ta_Style = 0;
-			}
-			for(fnum = 0; fnum < num; fnum++)
-			{
-				for(a = 0; a < num; a++)
-				{
-					if(!strcasecmp((STR)avail[a].af_Attr.ta_Name, (STR)avail[fnum].af_Attr.ta_Name))
-						++avail[fnum].af_Attr.ta_Style;
-				}
-			}
-
-			for(fnum = 0, fontnum = 0, nopropnum = 0, only8num = 0; fnum < num; fnum++)
-			{
-				for(a = 0; a < fontnum; a++)
-				{
-					if(strcmp(fontlist[a], (STR)avail[fnum].af_Attr.ta_Name) == 0)
-						break;
-				}
-				if(a == fontnum)
-				{
-					fontlist[fontnum] = (STR)avail[fnum].af_Attr.ta_Name;
-					fontsizelist[fontnum] = IDOpus->LAllocRemember(&fontkey, (avail[fnum].af_Attr.ta_Style + 1) * 4, MEMF_CLEAR);
-					if(!(avail[fnum].af_Attr.ta_Flags & FPF_PROPORTIONAL))
-					{
-						noproplist[nopropnum] = fontlist[fontnum];
-						nopropsizelist[nopropnum] = fontsizelist[fontnum];
-						++nopropnum;
-						if(avail[fnum].af_Attr.ta_YSize == 8)
-						{
-							only8list[only8num] = fontlist[fontnum];
-							++only8num;
-						}
-					}
-					++fontnum;
-				}
-				if(fontsizelist[a])
-				{
-					for(b = 0;; b++)
-					{
-						if(!fontsizelist[a][b])
-						{
-							if((fontsizelist[a][b] = IDOpus->LAllocRemember(&fontkey, 8, MEMF_CLEAR)))
-								snprintf(fontsizelist[a][b], 8, "%4d", avail[fnum].af_Attr.ta_YSize);
-							break;
-						}
-
-						if(atoi(fontsizelist[a][b]) == avail[fnum].af_Attr.ta_YSize)
-						{
-							break;
-						}
-					}
-				}
-			}
+			return( FALSE );
 		}
+
 		setuplist(&fontplacelist, 146, 18);
 		setuplist(&fontlistview, 360, 18);
 		setuplist(&fontsizelistview, 566, 18);
 		fontplacelist.itemselected = fontplacelist.topitem = 0;
 		fontsizelistview.items = fontlistview.items = NULL;
-		IDOpus->AddListView(&fontplacelist, 3);
+		added = IDOpus->AddListView(&fontplacelist, 3);
+
+		if ( added != 3 )
+		{
+			IDOpus->RemoveListView(&fontplacelist, added);
+			IGraphics->SetAPen(rp, screen_pens[0].pen);
+			IGraphics->RectFill(rp, x_off + 120, y_off + 4, x_bot, y_bot);
+
+			return( FALSE );
+		}
+
 		IGraphics->SetAPen(rp, screen_pens[1].pen);
 		IDOpus->UScoreText(rp, cfg_string[STR_DISPLAY_ITEM], x_off + 146, y_off + 14, -1);
 		IDOpus->UScoreText(rp, cfg_string[STR_FONT], x_off + 360, y_off + 14, -1);
 		IDOpus->UScoreText(rp, cfg_string[STR_FONT_SIZE], x_off + 566, y_off + 14, -1);
 		fontsize_buf[0] = 0;
 		IDOpus->AddGadgets(Window, &fontsizegadget, NULL, 1, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen, 1);
-		initfontlist(FONT_CLOCK, 1, 0);
-		strlcpy(old_general_font, config->fontbufs[0], sizeof(old_general_font));
+		initfontlist(FONT_CLOCK, 1, fontplaceflags[FONT_CLOCK]);
 		break;
+	}
 
 	case SCREEN_GENERAL:
 		inittickgads(scr_generalgadgets, config->generalscreenflags, 0);
@@ -965,13 +1433,21 @@ void makescreenedit(int mode)
 		IDOpus->AddGadgets(Window, screen_sliders_gadgets, NULL, 2, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen, 1);
 
 		for(a = 0; a < 2; a++)
+		{
 			show_slider_setup(182 + (a * 191), 32, a);
+		}
+
 		break;
 	}
+
+	return( TRUE );
 }
 
-void removescreenedit(int mode)
+static void removeScreenEdit(int mode, BOOL refreshScreen)
 {
+	BOOL reopen;
+
+	reopen = FALSE;
 	IGraphics->SetAPen(rp, screen_pens[0].pen);
 	IGraphics->RectFill(rp, x_off + 120, y_off + 4, x_bot, y_bot);
 	IGraphics->SetAPen(rp, screen_pens[1].pen);
@@ -990,24 +1466,14 @@ void removescreenedit(int mode)
 	case SCREEN_SCREENMODE:
 		IDOpus->RemoveListView(&screenmodeview, 1);
 		IIntuition->RemoveGList(Window, screenmodegads, 7);
-		IDOpus->LFreeRemember(&screenkey);
-		if(config->scrdepth != screen_depth)
-		{
-			close_screen();
-			open_screen();
-			showconfigscreen(CFG_SCREEN);
-		}
+		freeScreenModes();
+		reopen = config->scrdepth != screen_depth;
 		break;
 
 	case SCREEN_FONTS:
 		IDOpus->RemoveListView(&fontplacelist, 3);
 		IIntuition->RemoveGList(Window, &fontsizegadget, 1);
-		if(strncasecmp(config->fontbufs[0], old_general_font, sizeof(config->fontbufs[0])) != 0)
-		{
-			close_screen();
-			open_screen();
-			showconfigscreen(CFG_SCREEN);
-		}
+		reopen = strcasecmp(config->fontbufs[0], displayedGeneralFont) != 0;
 		break;
 
 	case SCREEN_ARROWS:
@@ -1023,4 +1489,9 @@ void removescreenedit(int mode)
 		break;
 	}
 	IDOpus->LFreeRemember(&borderkey);
+
+	if ( ( refreshScreen ) && ( reopen ) )
+	{
+		refreshScreenEditor();
+	}
 }

@@ -31,55 +31,86 @@ the existing commercial status of Directory Opus 5.
 
 int get_paint_colours(int *fg, int *bg, int type)
 {
-	struct DOpusListView dummylist;
+	struct NewWindow paintWindowTemplate;
+	struct DOpusListView paintLayout;
+	struct Gadget paintGadgets[2];
+	struct IntuiMessage *message;
 	struct Window *window;
-	struct IntuiMessage *msg;
-	ULONG class;
+
+	ULONG messageClass;
+	USHORT gadgetId;
+	int foreground;
+	int background;
 	USHORT code;
-	int x, y, gadgetid = 0;
+	int x;
+	int y;
 
-	dummylist.w = 330;
-	dummylist.h = 37;
+	paintGadgets[0] = listokaygad[0];
+	paintGadgets[1] = listokaygad[1];
+	paintGadgets[0].NextGadget = &paintGadgets[1];
+	paintGadgets[1].NextGadget = NULL;
+	paintLayout.w = 330;
+	paintLayout.h = 37;
+	paintWindowTemplate = requestwin;
+	setup_list_window(&paintWindowTemplate, &paintLayout, paintGadgets, 2);
+	paintWindowTemplate.Title = cfg_string[STR_PAINT_SELECT_COLOURS];
+	window = openwindow(&paintWindowTemplate);
 
-	listokaygad[1].NextGadget = NULL;
+	if ( ! window )
+	{
+		return( 0 );
+	}
 
-	setup_list_window(&requestwin, &dummylist, listokaygad, 2);
-
-	requestwin.Title = cfg_string[STR_PAINT_SELECT_COLOURS];
-	if(!(window = openwindow(&requestwin)))
-		return (0);
-	IDOpus->AddGadgets(window, listokaygad, listviewgads, 2, screen_pens[(int)config->gadgettopcol].pen, screen_pens[(int)config->gadgetbotcol].pen, 1);
-	setupcolourbox(window->RPort, dummylist.x + 7, dummylist.y + 13, *fg, *bg);
-	showfuncob(window->RPort, cfg_string[STR_EXAMPLE], *fg, *bg, type, dummylist.x + 101, dummylist.y + 3);
-
+	foreground = *fg;
+	background = *bg;
+	IDOpus->AddGadgets(window, paintGadgets, listviewgads, 2, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen, 1);
+	setupcolourbox(window->RPort, paintLayout.x + 7, paintLayout.y + 13, foreground, background);
+	showfuncob(window->RPort, cfg_string[STR_EXAMPLE], foreground, background, type, paintLayout.x + 101, paintLayout.y + 3);
 	busy();
 
-	for(;;)
+	for ( ;; )
 	{
-		while((msg = (struct IntuiMessage *)IExec->GetMsg(window->UserPort)))
+		while ( (message = (struct IntuiMessage *)IExec->GetMsg(window->UserPort)) )
 		{
-			class = msg->Class;
-			code = msg->Code;
-			x = msg->MouseX;
-			y = msg->MouseY;
-			if(class == IDCMP_GADGETUP)
-				gadgetid = ((struct Gadget *)msg->IAddress)->GadgetID;
-			IExec->ReplyMsg((struct Message *)msg);
+			messageClass = message->Class;
+			code = message->Code;
+			x = message->MouseX;
+			y = message->MouseY;
+			gadgetId = 2;
 
-			switch (class)
+			if ( messageClass == IDCMP_GADGETUP )
 			{
-			case IDCMP_MOUSEBUTTONS:
-				if(code == SELECTDOWN)
-					docolourgad(window->RPort, dummylist.x + 7, dummylist.y + 13, x, y, cfg_string[STR_EXAMPLE], fg, bg, type);
-				break;
+				gadgetId = ((struct Gadget *)message->IAddress)->GadgetID;
+			}
 
-			case IDCMP_GADGETUP:
+			IExec->ReplyMsg((struct Message *)message);
+
+			if ( ( messageClass == IDCMP_MOUSEBUTTONS ) && ( code == SELECTDOWN ) )
+			{
+				docolourgad(window->RPort, paintLayout.x + 7, paintLayout.y + 13, x, y, cfg_string[STR_EXAMPLE], &foreground, &background, type);
+			}
+			else if ( ( messageClass == IDCMP_VANILLAKEY ) && ( ( code == '\r' ) || ( code == 0x1b ) ) )
+			{
+				gadgetId = code == '\r' ? 1 : 0;
+				IDOpus->SelectGadget(window, &paintGadgets[1 - gadgetId]);
+			}
+
+			if ( gadgetId < 2 )
+			{
+				if ( gadgetId == 1 )
+				{
+					*fg = foreground;
+					*bg = background;
+				}
+
 				IIntuition->CloseWindow(window);
 				unbusy();
-				return (gadgetid);
+
+				return( gadgetId );
 			}
 		}
-		IExec->Wait(1 << window->UserPort->mp_SigBit);
+
+		IExec->Wait(1UL << window->UserPort->mp_SigBit);
 	}
 }
 
@@ -101,7 +132,10 @@ struct Window *openwindow(struct NewWindow *newwin)
 	if((win = IIntuition->OpenWindow(newwin)))
 	{
 		if(tfont)
+		{
 			IGraphics->SetFont(win->RPort, tfont);
+		}
+
 		IGraphics->SetAPen(win->RPort, screen_pens[0].pen);
 		IGraphics->RectFill(win->RPort, win->BorderLeft, win->BorderTop, win->Width - win->BorderRight - 1, win->Height - win->BorderBottom - 1);
 		IGraphics->SetAPen(win->RPort, screen_pens[1].pen);

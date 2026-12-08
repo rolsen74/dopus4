@@ -57,12 +57,11 @@
 
 void _DOpus_RefreshStrGad(struct DOpusIFace *Self, struct Gadget *gad, struct Window *win)
 {
-	((struct StringInfo *)(gad->SpecialInfo))->BufferPos = 0;
+	UWORD highlight;
 
+	((struct StringInfo *)gad->SpecialInfo)->BufferPos = 0;
+	highlight = gad->Flags & GFLG_GADGHIGHBITS;
 	gad->Flags |= GFLG_GADGHNONE;
 	IIntuition->RefreshGList(gad, win, NULL, 1);
-	gad->Flags &= ~GFLG_GADGHNONE;
-
-	return;
+	gad->Flags = (gad->Flags & ~GFLG_GADGHIGHBITS) | highlight;
 }
-

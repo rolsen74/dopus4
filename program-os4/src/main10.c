@@ -1,43 +1,48 @@
 
 /*
-** 
+**
 ** Directory Opus 4
 ** Original GPL release version 4.12
 ** Copyright 1993-2000 Jonathan Potter
-** 
+**
 ** This program is free software; you can redistribute it and/or
 ** modify it under the terms of the GNU General Public License
 ** as published by the Free Software Foundation; either version 2
 ** of the License, or (at your option) any later version.
-** 
+**
 ** This program is distributed in the hope that it will be useful,
 ** but WITHOUT ANY WARRANTY; without even the implied warranty of
 ** MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 ** GNU General Public License for more details.
-** 
+**
 ** You should have received a copy of the GNU General Public License
 ** along with this program; if not, write to the Free Software
 ** Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-** 
+**
 ** All users of Directory Opus 4 distributed under the GPL may be entitled
 ** to upgrade to the latest versions of Directory Opus at a reduced price.
 ** Please see http://www.gpsoft.com.au for more information.
-** 
+**
 ** The release of Directory Opus 4 under the GPL in NO WAY affects
 ** the existing commercial status of Directory Opus 5.
-** 
+**
 */
 
-#include "DOpus4.h"
+// --
 
-void initdatetime(struct DateTime *datetime, STR datebuf, STR timebuf, int foo)
+#include "GlobalData.h"
+
+// --
+
+void
+initdatetime ( struct DateTime * datetime, STR datebuf, STR timebuf, int foo )
 {
-	datetime->dat_Format = dateformat(config->dateformat);
-	datetime->dat_StrDay = NULL;
+	datetime->dat_Format  = dateformat ( config->dateformat );
+	datetime->dat_StrDay  = NULL;
 	datetime->dat_StrDate = datebuf;
 	datetime->dat_StrTime = timebuf;
 
-	if(foo == -1 || (foo && config->dateformat & DATE_SUBST))
+	if ( foo == -1 || ( foo && config->dateformat & DATE_SUBST ) )
 	{
 		datetime->dat_Flags = DDTF_SUBST;
 	}
@@ -45,148 +50,201 @@ void initdatetime(struct DateTime *datetime, STR datebuf, STR timebuf, int foo)
 	{
 		datetime->dat_Flags = 0;
 	}
-	if(foo > 0 && config->dateformat & DATE_12HOUR)
+	if ( foo > 0 && config->dateformat & DATE_12HOUR )
 	{
 		datetime->dat_Flags |= DDTF_12HOUR;
 	}
 
-	IDOS->DateToStr(datetime);
-//	IDOpus->StampToStr(datetime);
+	IDOS->DateToStr ( datetime );
+	//	IDOpus->StampToStr(datetime);
 }
 
-void doarexx(int rexx)
+void
+doarexx ( int rexx )
 {
 	char buf[256];
 
 	buf[0] = 0;
-	if(rexx)
-		strlcpy(buf, rexx_args[0], sizeof(buf));
+
+	if ( rexx )
+	{
+		strlcpy ( buf, rexx_args[0], sizeof ( buf ) );
+	}
 	else
 	{
-		strlcpy(buf, str_arexx_command, sizeof(buf));
-		if(!(whatsit(globstring[STR_ENTER_AREXX_COMMAND], 256, buf, (STR)-2)))
-			return;
-	}
-	if(!buf[0])
-		return;
-	if(!(strstri(buf, "address")) && buf[0] != '\"')
-	{
-		strlcpy(str_arexx_command, buf, REXXARG_SIZE);
-		strlcpy(&buf[1], str_arexx_command, sizeof(buf) - 1);
-		buf[0] = '*';
-		if(getfunction(buf, NULL) != -1)
+		strlcpy ( buf, str_arexx_command, sizeof ( buf ) );
+
+		if ( ! ( whatsit ( globstring[STR_ENTER_AREXX_COMMAND], 256, buf, (STR)-2 ) ) )
 		{
-			dofunctionstring(buf, NULL, NULL, NULL);
 			return;
 		}
-		strlcpy(buf, str_arexx_command, sizeof(buf));
 	}
-	if(!(IExec->FindPort("REXX")))
+	if ( ! buf[0] )
 	{
-		simplerequest(TDRIMAGE_WARNING, globstring[STR_AREXX_NOT_RUNNING], str_okaystring, NULL);
 		return;
 	}
-	strlcpy(str_arexx_command, buf, REXXARG_SIZE);
+
+	if ( ! ( strstri ( buf, "address" ) ) && buf[0] != '\"' )
+	{
+		strlcpy ( str_arexx_command, buf, REXXARG_SIZE );
+		strlcpy ( &buf[1], str_arexx_command, sizeof ( buf ) - 1 );
+		buf[0] = '*';
+		if ( getfunction ( buf, NULL ) != -1 )
+		{
+			dofunctionstring ( buf, NULL, NULL, NULL );
+			return;
+		}
+		strlcpy ( buf, str_arexx_command, sizeof ( buf ) );
+	}
+	if ( ! ( IExec->FindPort ( "REXX" ) ) )
+	{
+		simplerequest ( TDRIMAGE_WARNING, globstring[STR_AREXX_NOT_RUNNING], str_okaystring, NULL );
+		return;
+	}
+	strlcpy ( str_arexx_command, buf, REXXARG_SIZE );
 	status_flags |= STATUS_DONEREXX;
-	rexx_command(buf, NULL);
+	rexx_command ( buf, NULL );
 }
 
-void setcurdir(int rexx)
+void
+setcurdir ( int rexx )
 {
 	static int time_through;
-	char dir[256];
-	BPTR lock;
+	char	   dir[256];
+	BPTR	   lock;
 
-	if(!rexx)
+	if ( ! rexx )
 	{
-		expand_path("", dir);
-		if(!(whatsit(globstring[STR_ENTER_NEW_CD], 256, dir, (STR)-1)))
+		expand_path ( "", dir );
+		if ( ! ( whatsit ( globstring[STR_ENTER_NEW_CD], 256, dir, (STR)-1 ) ) )
 		{
-			myabort();
+			myabort ();
 			return;
 		}
 	}
 	else
-		strlcpy(dir, rexx_args[0], sizeof(dir));
-	if(!(lock = IDOS->Lock(dir, ACCESS_READ)))
 	{
-		doerror(-1);
+		strlcpy ( dir, rexx_args[0], sizeof ( dir ) );
+	}
+
+	if ( ! ( lock = IDOS->Lock ( dir, ACCESS_READ ) ) )
+	{
+		doerror ( -1 );
 		return;
 	}
-	if((lock = IDOS->SetCurrentDir(lock)))
+	if ( ( lock = IDOS->SetCurrentDir ( lock ) ) )
 	{
-		if(time_through)
-			IDOS->UnLock(lock);
+		if ( time_through )
+		{
+			IDOS->UnLock ( lock );
+		}
+
 		++time_through;
 	}
-	okay();
+	okay ();
 }
 
-void dodevicelist(int win)
+void
+dodevicelist ( int win )
 {
-	struct DosList *dl = NULL;
-	char devname[32] = { 0, };
-	struct Directory *addafter = NULL;
+	struct Directory * addafter;
+	struct DosList * dl;
 
-	if(status_iconified)
+	char			 devname[32] = {
+		0,
+	};
+
+	dl = NULL;
+	addafter = NULL;
+
+	if ( status_iconified )
+	{
 		return;
+	}
 
-	makespecialdir(win, globstring[STR_DEVICE_LIST_TITLE]);
+	makespecialdir ( win, globstring[STR_DEVICE_LIST_TITLE] );
 
-	dostatustext(globstring[STR_SCANNING_DEVICE_LIST]);
-	busy();
+	dostatustext ( globstring[STR_SCANNING_DEVICE_LIST] );
+	busy ();
 
-	dl = IDOS->LockDosList(LDF_DEVICES | LDF_READ);
-	while((dl = IDOS->NextDosEntry(dl, LDF_DEVICES)))
+	dl = IDOS->LockDosList ( LDF_DEVICES | LDF_READ );
+	while ( ( dl = IDOS->NextDosEntry ( dl, LDF_DEVICES ) ) )
 	{
-		if(dl->dol_Type != DLT_DEVICE || dl->dol_Task)
+		if ( dl->dol_Type != DLT_DEVICE || dl->dol_Task )
 		{
-			IDOS->CopyStringBSTRToC(dl->dol_Name, devname, sizeof(devname));
-			strlcat(devname, ":", sizeof(devname));
-			if(!(addfile(dopus_curwin[win], win, devname, dl->dol_Type, 0, NULL, NULL, 0, 0, FALSE, NULL, addafter, 0, 0)))
+			IDOS->CopyStringBSTRToC ( dl->dol_Name, devname, sizeof ( devname ) );
+			strlcat ( devname, ":", sizeof ( devname ) );
+
+			if ( ! ( addfile ( dopus_curwin[win], win, devname, dl->dol_Type, 0, NULL, NULL, 0, 0, FALSE, NULL, addafter, 0,
+							   0 ) ) )
+			{
 				break;
+			}
 		}
 	}
-	if((addafter = dopus_curwin[win]->firstentry))
-		while(addafter->next)
-			addafter = addafter->next;
-	IDOS->UnLockDosList(LDF_DEVICES | LDF_READ);
-
-	dl = IDOS->LockDosList(LDF_VOLUMES | LDF_READ);
-	while((dl = IDOS->NextDosEntry(dl, LDF_VOLUMES)))
+	if ( ( addafter = dopus_curwin[win]->firstentry ) )
 	{
-		if(dl->dol_Type != DLT_DEVICE || dl->dol_Task)
+		while ( addafter->next )
 		{
-			IDOS->CopyStringBSTRToC(dl->dol_Name, devname, sizeof(devname));
-			strlcat(devname, ":", sizeof(devname));
-			if(!(addfile(dopus_curwin[win], win, devname, dl->dol_Type, 0, NULL, NULL, 0, 0, FALSE, NULL, addafter, 0, 0)))
-				break;
+			addafter = addafter->next;
 		}
 	}
-	if((addafter = dopus_curwin[win]->firstentry))
-		while(addafter->next)
-			addafter = addafter->next;
-	IDOS->UnLockDosList(LDF_VOLUMES | LDF_READ);
 
-	dl = IDOS->LockDosList(LDF_ASSIGNS | LDF_READ);
-	while((dl = IDOS->NextDosEntry(dl, LDF_ASSIGNS)))
+	IDOS->UnLockDosList ( LDF_DEVICES | LDF_READ );
+
+	dl = IDOS->LockDosList ( LDF_VOLUMES | LDF_READ );
+	while ( ( dl = IDOS->NextDosEntry ( dl, LDF_VOLUMES ) ) )
 	{
-		if(dl->dol_Type != DLT_DEVICE || dl->dol_Task)
+		if ( dl->dol_Type != DLT_DEVICE || dl->dol_Task )
 		{
-			IDOS->CopyStringBSTRToC(dl->dol_Name, devname, sizeof(devname));
-			strlcat(devname, ":", sizeof(devname));
-			if(!(addfile(dopus_curwin[win], win, devname, dl->dol_Type, 0, NULL, NULL, 0, 0, FALSE, NULL, addafter, 0, 0)))
+			IDOS->CopyStringBSTRToC ( dl->dol_Name, devname, sizeof ( devname ) );
+			strlcat ( devname, ":", sizeof ( devname ) );
+
+			if ( ! ( addfile ( dopus_curwin[win], win, devname, dl->dol_Type, 0, NULL, NULL, 0, 0, FALSE, NULL, addafter, 0,
+							   0 ) ) )
+			{
 				break;
+			}
 		}
 	}
-	if((addafter = dopus_curwin[win]->firstentry))
-		while(addafter->next)
+	if ( ( addafter = dopus_curwin[win]->firstentry ) )
+	{
+		while ( addafter->next )
+		{
 			addafter = addafter->next;
-	IDOS->UnLockDosList(LDF_ASSIGNS | LDF_READ);
+		}
+	}
 
-	refreshwindow(win, 3);
-	unbusy();
-	okay();
+	IDOS->UnLockDosList ( LDF_VOLUMES | LDF_READ );
+
+	dl = IDOS->LockDosList ( LDF_ASSIGNS | LDF_READ );
+	while ( ( dl = IDOS->NextDosEntry ( dl, LDF_ASSIGNS ) ) )
+	{
+		if ( dl->dol_Type != DLT_DEVICE || dl->dol_Task )
+		{
+			IDOS->CopyStringBSTRToC ( dl->dol_Name, devname, sizeof ( devname ) );
+			strlcat ( devname, ":", sizeof ( devname ) );
+
+			if ( ! ( addfile ( dopus_curwin[win], win, devname, dl->dol_Type, 0, NULL, NULL, 0, 0, FALSE, NULL, addafter, 0,
+							   0 ) ) )
+			{
+				break;
+			}
+		}
+	}
+	if ( ( addafter = dopus_curwin[win]->firstentry ) )
+	{
+		while ( addafter->next )
+		{
+			addafter = addafter->next;
+		}
+	}
+
+	IDOS->UnLockDosList ( LDF_ASSIGNS | LDF_READ );
+
+	refreshwindow ( win, 3 );
+	unbusy ();
+	okay ();
 }
 
 /* Unused
@@ -214,7 +272,8 @@ int huntfile(char *name, char *completename, int *aa)
 
 		*aa = 1;
 		sn_printf(mesbuf, 300, globstring[STR_FOUND_A_MATCH], buf, completename);
-		if((rec = simplerequest(TDRIMAGE_QUESTION, mesbuf, globstring[STR_OKAY], globstring[STR_ABORT], globstring[STR_SKIP], NULL)) == 1)
+		if((rec = simplerequest(TDRIMAGE_QUESTION, mesbuf, globstring[STR_OKAY], globstring[STR_ABORT], globstring[STR_SKIP],
+NULL)) == 1)
 		{
 			if(!status_iconified)
 			{
@@ -244,61 +303,93 @@ int huntfile(char *name, char *completename, int *aa)
 }
 */
 
-void checksize(int win)
+void
+checksize ( int win )
 {
 	BPTR mylock;
 
-	IDOS->SetProcWindow((PTR)-1L);
-	if((mylock = IDOS->Lock(str_pathbuffer[win], ACCESS_READ)))
+	IDOS->SetProcWindow ( (PTR)-1L );
+	if ( ( mylock = IDOS->Lock ( str_pathbuffer[win], ACCESS_READ ) ) )
 	{
-		IDOS->UnLock(mylock);
-		seename(win);
+		IDOS->UnLock ( mylock );
+		seename ( win );
 	}
 	else
-		displayname(win, 1);
-	if(config->errorflags & ERROR_ENABLE_DOS)
 	{
-		IDOS->SetProcWindow(Window);
+		displayname ( win, 1 );
+	}
+
+	if ( config->errorflags & ERROR_ENABLE_DOS )
+	{
+		IDOS->SetProcWindow ( Window );
 	}
 }
 
-void centerwindow(struct NewWindow *wind)
+void
+centerwindow ( struct NewWindow * wind )
 {
-	int h, w, pw, ph;
+	struct Screen scrbuf;
 
-	if(!status_iconified && Window)
+	int pw;
+	int ph;
+	int h;
+	int w;
+
+	if ( ! status_iconified && Window )
 	{
-		w = Window->WScreen->Width;
-		h = Window->WScreen->Height;
+		w  = Window->WScreen->Width;
+		h  = Window->WScreen->Height;
 		pw = Window->Width;
 		ph = Window->Height;
 	}
 	else
 	{
-		struct Screen scrbuf;
-
-		IDOpus->GetWBScreen(&scrbuf);
+		memset ( &scrbuf, 0, sizeof ( scrbuf ) );
+		IDOpus->GetWBScreen ( &scrbuf );
 		pw = w = scrbuf.Width;
 		ph = h = scrbuf.Height;
+
+		if ( w <= 0 )
+		{
+			pw = w = scrdata_norm_width > 0 ? scrdata_norm_width : wind->Width;
+		}
+
+		if ( h <= 0 )
+		{
+			ph = h = scrdata_norm_height > 0 ? scrdata_norm_height : wind->Height;
+		}
 	}
 
-	if(wind->Width > w)
+	if ( wind->Width > w )
+	{
 		wind->Width = w;
-	if(wind->Height > h)
-		wind->Height = h;
-	wind->LeftEdge = (pw - wind->Width) / 2;
-	wind->TopEdge = (ph - wind->Height) / 2;
-	wind->Type = CUSTOMSCREEN;
+	}
 
-	if(!status_publicscreen)
+	if ( wind->Height > h )
+	{
+		wind->Height = h;
+	}
+
+	wind->LeftEdge = ( pw - wind->Width ) / 2;
+	wind->TopEdge  = ( ph - wind->Height ) / 2;
+	wind->Type	   = CUSTOMSCREEN;
+
+	if ( ! status_publicscreen )
+	{
 		wind->Screen = MainScreen;
+	}
 	else
 	{
-		if(Window)
+		if ( Window )
+		{
 			wind->Screen = Window->WScreen;
+		}
 		else
+		{
 			wind->Type = WBENCHSCREEN;
-		if(!status_iconified && Window)
+		}
+
+		if ( ! status_iconified && Window )
 		{
 			wind->LeftEdge += Window->LeftEdge;
 			wind->TopEdge += Window->TopEdge;
@@ -306,23 +397,44 @@ void centerwindow(struct NewWindow *wind)
 	}
 }
 
-char *parsedatetime(char *buf, char *dbuf, char *tbuf, int *dis, S32 bufsize)
+char *
+parsedatetime ( char * buf, char * dbuf, char * tbuf, int * dis, S32 bufsize )
 {
-	STR datebuf, timebuf, ptr, temp;
-	char dbuffer[80], mydtbuf[20], mytmbuf[20];
 	struct DateTime datetime;
-	int a, b, c, swap = 0;
+
+	char			dbuffer[80];
+	char			mydtbuf[20];
+	char			mytmbuf[20];
+	STR				datebuf;
+	STR				timebuf;
+	STR				temp;
+	int				swap;
+	STR				ptr;
+	int				a;
+	int				b;
+	int				c;
+
+	swap = 0;
 
 	timebuf = datebuf = NULL;
-	*dis = 0;
-	strlcpy(dbuffer, buf, sizeof(dbuffer));
-	b = strlen(dbuffer);
-	for(a = 0; a < b; a++)
-		if(!(isspace(dbuffer[a])))
+	*dis			  = 0;
+	strlcpy ( dbuffer, buf, sizeof ( dbuffer ) );
+	b = strlen ( dbuffer );
+
+	for ( a = 0; a < b; a++ )
+	{
+		if ( ! ( isspace ( dbuffer[a] ) ) )
+		{
 			break;
-	if(a == b)
+		}
+	}
+
+	if ( a == b )
+	{
 		goto getout;
-	if(dbuffer[a] == '>')
+	}
+
+	if ( dbuffer[a] == '>' )
 	{
 		++a;
 		*dis = 2;
@@ -330,25 +442,37 @@ char *parsedatetime(char *buf, char *dbuf, char *tbuf, int *dis, S32 bufsize)
 	}
 	datebuf = &dbuffer[a];
 
-	for(++a; a < b; a++)
+	for ( ++a; a < b; a++ )
 	{
-		if(isspace(dbuffer[a]))
+		if ( isspace ( dbuffer[a] ) )
 		{
 			dbuffer[a] = 0;
 			break;
 		}
-		if(dbuffer[a] == ':')
+		if ( dbuffer[a] == ':' )
+		{
 			swap = 1;
+		}
 	}
-	if(a >= b)
+	if ( a >= b )
+	{
 		goto getout;
-	for(++a; a < b; a++)
-		if(!(isspace(dbuffer[a])))
-			break;
-	if(a >= b)
-		goto getout;
+	}
 
-	if(dbuffer[a] == '>')
+	for ( ++a; a < b; a++ )
+	{
+		if ( ! ( isspace ( dbuffer[a] ) ) )
+		{
+			break;
+		}
+	}
+
+	if ( a >= b )
+	{
+		goto getout;
+	}
+
+	if ( dbuffer[a] == '>' )
 	{
 		++a;
 		*dis = 1;
@@ -356,134 +480,209 @@ char *parsedatetime(char *buf, char *dbuf, char *tbuf, int *dis, S32 bufsize)
 	}
 
 	timebuf = &dbuffer[a];
-	for(++a; a < b; a++)
+	for ( ++a; a < b; a++ )
 	{
-		if(isspace(dbuffer[a]))
+		if ( isspace ( dbuffer[a] ) )
 		{
 			dbuffer[a] = 0;
 			break;
 		}
 	}
-	if(a == b)
-		goto getout;
-	c = a;
-	for(++a; a < b; a++)
+	if ( a == b )
 	{
-		if(dbuffer[a] == '>')
+		goto getout;
+	}
+
+	c = a;
+	for ( ++a; a < b; a++ )
+	{
+		if ( dbuffer[a] == '>' )
 		{
-			c = a + 1;
+			c	 = a + 1;
 			*dis = 1;
 			break;
 		}
 	}
 	a = c;
-      getout:
+getout:
 	ptr = &buf[a];
-	if(swap)
+	if ( swap )
 	{
-		temp = datebuf;
+		temp	= datebuf;
 		datebuf = timebuf;
 		timebuf = temp;
 	}
-	IDOS->DateStamp(&(datetime.dat_Stamp));
-	initdatetime(&datetime, mydtbuf, mytmbuf, -1);
+	IDOS->DateStamp ( &( datetime.dat_Stamp ) );
+	initdatetime ( &datetime, mydtbuf, mytmbuf, -1 );
 
 	c = 0;
-	if(datebuf && (a = strlen(datebuf)) < 16 && a > 2)
-		strlcpy(dbuf, datebuf, bufsize);
+
+	if ( datebuf && ( a = strlen ( datebuf ) ) < 16 && a > 2 )
+	{
+		strlcpy ( dbuf, datebuf, bufsize );
+	}
 	else
 	{
-		if((*dis) != 2)
+		if ( ( *dis ) != 2 )
 		{
 			c = 1;
-			strlcpy(dbuf, mydtbuf, bufsize);
+			strlcpy ( dbuf, mydtbuf, bufsize );
 		}
 		else
 		{
 			STR fptr;
 
-			switch (dateformat(config->dateformat))
+			switch ( dateformat ( config->dateformat ) )
 			{
-			case FORMAT_INT:
-				fptr = "78-01-01";
-				break;
-			default:
-				fptr = "1-Jan-78";
-				break;
+				case FORMAT_INT:
+					fptr = "78-01-01";
+					break;
+				default:
+					fptr = "1-Jan-78";
+					break;
 			}
-			strlcpy(dbuf, fptr, bufsize);
+			strlcpy ( dbuf, fptr, bufsize );
 		}
 	}
-	if(timebuf && (a = strlen(timebuf)) < 9 && a > 2)
+	if ( timebuf && ( a = strlen ( timebuf ) ) < 9 && a > 2 )
 	{
-		strlcpy(tbuf, timebuf, bufsize);
-		if(!(*dis))
+		strlcpy ( tbuf, timebuf, bufsize );
+
+		if ( ! ( *dis ) )
+		{
 			*dis = -1;
+		}
 	}
 	else
-		strlcpy(tbuf, c ? (STR)mytmbuf : (STR)"00:00:00", bufsize);
-
-	return (ptr);
-}
-
-void copy_datestamp(struct DateStamp *source, struct DateStamp *dest)
-{
-	dest->ds_Days = source->ds_Days;
-	dest->ds_Minute = source->ds_Minute;
-	dest->ds_Tick = source->ds_Tick;
-}
-
-U32 clone_screen(struct Screen *original, struct ExtNewScreen *clone)
-{
-	struct Screen scrbuf;
-	struct Screen *screen = NULL;
-	U32 modes;
-
-	if(original || (original = screen = IIntuition->LockPubScreen(NULL)))
 	{
-		clone->Width = original->Width;
-		clone->Height = original->Height;
-		if((clone->Depth = original->RastPort.BitMap->Depth) > config->scrdepth)
-			clone->Depth = config->scrdepth;
-		clone->ViewModes = original->ViewPort.Modes;
-		modes = IGraphics->GetVPModeID(&original->ViewPort);
-		if(screen)
-			IIntuition->UnlockPubScreen(NULL, screen);
-		return (modes);
+		strlcpy ( tbuf, c ? (STR)mytmbuf : ( STR ) "00:00:00", bufsize );
 	}
 
-	IIntuition->GetScreenData(&scrbuf, sizeof(struct Screen), (original) ? CUSTOMSCREEN : WBENCHSCREEN, original);
-
-	clone->Width = scrbuf.Width;
-	clone->Height = scrbuf.Height;
-	if((clone->Depth = scrbuf.RastPort.BitMap->Depth) > 8)
-		clone->Depth = 8;
-	clone->ViewModes = scrbuf.ViewPort.Modes;
-	return ((U32) clone->ViewModes);
+	return ( ptr );
 }
 
-struct MsgPort *CreateUniquePort(STR base, STR buffer, int *count, S32 bufsize)
+void
+copy_datestamp ( struct DateStamp * source, struct DateStamp * dest )
 {
-	int a;
-	struct MsgPort *port;
+	dest->ds_Days	= source->ds_Days;
+	dest->ds_Minute = source->ds_Minute;
+	dest->ds_Tick	= source->ds_Tick;
+}
 
-	IExec->Forbid();
-	for(a = 0;; a++)
+U32
+clone_screen ( struct Screen * original, struct ExtNewScreen * clone )
+{
+	struct Screen *screen;
+	struct Screen scrbuf;
+
+	U32 mode;
+
+	screen = NULL;
+	mode   = HIRES_KEY;
+
+	if ( ! original )
 	{
-		snprintf(buffer, bufsize, "%s%d", config_replyport_basename, a);
-		if(!(IExec->FindPort(buffer)))
+		screen	 = IIntuition->LockPubScreen ( NULL );
+		original = screen;
+	}
+
+	if ( original )
+	{
+		mode = IGraphics->GetVPModeID ( &original->ViewPort );
+
+		if ( mode == INVALID_ID )
 		{
-			snprintf(buffer, bufsize, "%s.%d", base, a + 1);
-			if(!(IExec->FindPort(buffer)))
+			mode = HIRES_KEY;
+		}
+	}
+	else if ( IIntuition->GetScreenData ( &scrbuf, sizeof ( scrbuf ), WBENCHSCREEN, NULL ) )
+	{
+		original = &scrbuf;
+		mode	 = scrbuf.ViewPort.Modes;
+	}
+
+	if ( original )
+	{
+		clone->Width	 = original->Width;
+		clone->Height	 = original->Height;
+		clone->ViewModes = original->ViewPort.Modes;
+
+		if ( original->RastPort.BitMap )
+		{
+			clone->Depth = original->RastPort.BitMap->Depth;
+
+			if ( clone->Depth > config->scrdepth )
 			{
-				port = IExec->AllocSysObjectTags(ASOT_PORT, ASOPORT_Name, buffer, ASOPORT_CopyName, TRUE, TAG_DONE);
-				if(count)
-					*count = a;
-				break;
+				clone->Depth = config->scrdepth;
 			}
 		}
 	}
-	IExec->Permit();
-	return (port);
+	else
+	{
+		clone->Width	 = scrdata_norm_width > 0 ? scrdata_norm_width : 640;
+		clone->Height	 = scrdata_norm_height > 0 ? scrdata_norm_height : 200;
+		clone->ViewModes = 0;
+	}
+
+	if ( screen )
+	{
+		IIntuition->UnlockPubScreen ( NULL, screen );
+	}
+
+	return ( mode );
 }
 
+struct MsgPort *
+CreateUniquePort ( STR base, STR buffer, int * count, S32 bufsize )
+{
+	struct MsgPort * port;
+
+	int length;
+	int a;
+
+	if ( bufsize <= 0 )
+	{
+		return ( NULL );
+	}
+
+	port = NULL;
+	IExec->Forbid ();
+
+	for ( a = 0; a < INT_MAX; ++a )
+	{
+		length = snprintf ( buffer, bufsize, "%s%d", config_replyport_basename, a );
+
+		if ( ( length < 0 ) || ( length >= bufsize ) )
+		{
+			break;
+		}
+
+		if ( IExec->FindPort ( buffer ) )
+		{
+			continue;
+		}
+
+		length = snprintf ( buffer, bufsize, "%s.%d", base, a + 1 );
+
+		if ( ( length < 0 ) || ( length >= bufsize ) )
+		{
+			break;
+		}
+
+		if ( ! IExec->FindPort ( buffer ) )
+		{
+			port = IExec->AllocSysObjectTags ( ASOT_PORT, ASOPORT_Name, buffer, ASOPORT_Public, TRUE, TAG_DONE );
+
+			if ( ( port ) && ( count ) )
+			{
+				*count = a;
+			}
+
+			break;
+		}
+	}
+
+	IExec->Permit ();
+
+	return ( port );
+}

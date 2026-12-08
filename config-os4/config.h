@@ -64,6 +64,8 @@ the existing commercial status of Directory Opus 5.
 #include <dopus/configflags.h>
 #include <dopus/dopusmessage.h>
 
+typedef STRPTR STR;
+
 #ifdef __GNUC__
 	#ifdef __PPC__
 		#pragma pack(2)
@@ -112,6 +114,7 @@ enum
 
 #define NUMFLAGS 16
 #define MAXFUNCS 32
+#define CONFIG_COMMAND_COUNT 98
 #define HIDDENLINES 6
 
 #define FB_OUTPUTWIN    0
@@ -481,7 +484,7 @@ struct ColourSel
 
 extern struct ColourSel coloursel[];
 
-extern char *mainmenugads[14], *listviewgads[3], *listviewgads2[4], *operationgads[14], *systemgads[14], *gadgetgads[11], *functypelist[], ftype_funcmap[], *functypestr[], *editfuncgads[6], *editfuncgads2[16], *gadflaglist[17], *editclassgads[10], *menugadgets[11], *drivegadgets[11], *drivegadgets2[5], *screengadgets[14], *formatgadgets[11], *hotkeygadgets[3], *arrowgadtxt[4], *arrowtypetxt[3], *filetypeactiongadgets[11], *commandlist[95], *arglist[18], *classopslist[], *formatnames[FORMAT_MAXNUM + 1], *selectedformatnames[FORMAT_MAXNUM + 1], *defdir[], *palettegadgets[], *coloursgadgets[], *screenmodegadgets[], *hotkeysgadgets[], *windownames[2], *errorcheckingtxt[], *separatenames[3];
+extern char *mainmenugads[14], *listviewgads[3], *listviewgads2[4], *operationgads[14], *systemgads[14], *gadgetgads[11], *functypelist[], ftype_funcmap[], *functypestr[], *editfuncgads[6], *editfuncgads2[16], *gadflaglist[17], *editclassgads[10], *menugadgets[11], *drivegadgets[11], *drivegadgets2[5], *screengadgets[14], *formatgadgets[11], *hotkeygadgets[3], *arrowgadtxt[4], *arrowtypetxt[3], *filetypeactiongadgets[11], *commandlist[CONFIG_COMMAND_COUNT + 1], *arglist[18], *classopslist[], *formatnames[FORMAT_MAXNUM + 1], *selectedformatnames[FORMAT_MAXNUM + 1], *defdir[], *palettegadgets[], *coloursgadgets[], *screenmodegadgets[], *hotkeysgadgets[], *windownames[2], *errorcheckingtxt[], *separatenames[3];
 
 extern struct ConfigGadget *operationgadgets[8], *systemgadgets[9], scr_generalgadgets[];
 
@@ -506,10 +509,6 @@ struct ConfigUndo
 	char menutit[5][16];
 };
 
-extern struct ConfigUndo *makeundo();
-extern char *getcopy(), *compilefunclist(), **makefiletypelist(), **makeclasslist();
-extern struct dopusgadgetbanks *lastbank();
-
 extern int fontplaceflags[], fontplacevals[];
 extern struct RMBGadget nextbankrmb, insertbankrmb, formatclearrmb, sampleclearrmb;
 extern struct DOpusListView editlists[3], cmdlist, screenmodeview, listlist, iconlistview, fontsizelistview, fontlistview, fontplacelist, editclasslist, hotkeyslist, helplist, filetypeactionlist, modulelist;
@@ -521,13 +520,11 @@ extern struct Gadget editfuncgadgets[15], cmdcancelgad, menuslidergads[3], editd
 extern struct Image menusliderimage;
 extern struct PropInfo menusliderprop, paletteprop[3];
 
-extern char edit_namebuf[256], edit_stackbuf[7], edit_prioritybuf[5], edit_delaybuf[3], edit_funcbuf[256], edit_pathbuf[256], edit_actionbuf[40], palette_buf[3][4], screenwidth_buf[6], screenheight_buf[6], screendepth_buf[4], formatlen_buf[5][8], fontsize_buf[12], edit_typeidbuf[8];
+extern char edit_namebuf[256], edit_stackbuf[7], edit_prioritybuf[5], edit_delaybuf[5], edit_funcbuf[256], edit_pathbuf[256], edit_actionbuf[40], palette_buf[3][4], screenwidth_buf[6], screenheight_buf[6], screendepth_buf[4], formatlen_buf[5][8], fontsize_buf[12], edit_typeidbuf[8];
 
 extern struct StringInfo namesinfo, funcsinfo;
 
 extern USHORT glass_data[2][18], uparrow_data[6], downarrow_data[6], leftarrow_data[6], rightarrow_data[6], pageflip_data1[5], pageflip_data2[3];
-
-extern struct IntuiMessage *getintuimsg();
 
 extern struct newdopusfunction *selgad;
 extern struct Gadget *seligad;
@@ -536,6 +533,7 @@ struct ScreenMode
 {
 	struct ScreenMode *next;
 	char name[80];
+	char publicScreenName[sizeof(((struct Config *)0)->pubscreen_name)];
 	UWORD minw, minh;
 	UWORD maxw, maxh;
 	UWORD defw, defh;
@@ -550,7 +548,6 @@ struct ScreenMode
 
 extern char **screenmodelist;
 extern struct ScreenMode *firstmode, *screenmode;
-extern struct ScreenMode *showdisplaydesc(), *getscreenmode();
 
 #define SCRFLAGS_DEFWIDTH   1
 #define SCRFLAGS_DEFHEIGHT  2
@@ -580,7 +577,7 @@ extern char *fontdatabuf, **fontlist, *(**fontsizelist), **noproplist, *(**nopro
 extern int gadflagvals[];
 
 extern struct fileclass *firstclass;
-extern int classopvals[];
+extern int classopvals[12];
 extern char classname[256];
 extern struct DOpusRemember *helpkey;
 extern char *helpbuffer;
@@ -615,7 +612,7 @@ extern const char *ftype_funcs[];
 
 extern struct StringData stringdata;
 
-extern short func_list_items[];
+extern const short func_list_items[];
 
 extern struct Border *gadget_dog_sel_border, *gadget_dog_unsel_border;
 extern struct Border *gadget_sel_border, *gadget_unsel_border;

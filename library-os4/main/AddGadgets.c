@@ -28,6 +28,8 @@
 #include <proto/dopus.h>
 #include <stdarg.h>
 
+#include "extras.h"
+
 /****** dopus/main/AddGadgets ******************************************
 *
 *   NAME
@@ -65,10 +67,26 @@
 
 int _DOpus_AddGadgets(struct DOpusIFace *Self, struct Window *win, struct Gadget *firstgad, char **text, int count, int fg, int bg, int add)
 {
-	int num = 0, realcount = 0, of, ob, a, x, y, b, c, up, xp, yp, bl, len, offset;
-	char buf[80];
 	struct RastPort *rp;
 	struct Gadget *gad;
+
+	int realcount;
+	char buf[80];
+	int offset;
+	int num;
+	int len;
+	int of;
+	int ob;
+	int up;
+	int xp;
+	int yp;
+	int bl;
+	int a;
+	int x;
+	int y;
+
+	num = 0;
+	realcount = 0;
 
 	rp = win->RPort;
 	gad = firstgad;
@@ -80,10 +98,15 @@ int _DOpus_AddGadgets(struct DOpusIFace *Self, struct Window *win, struct Gadget
 
 	while (gad && num < count)
 	{
-		while (text && text[realcount] && text[realcount] != (STR)-1 && !text[realcount][0])
+		while (text && text[realcount] && text[realcount] != (STRPTR)-1 && !text[realcount][0])
+		{
 			++realcount;
+		}
+
 		if(text && !text[realcount])
+		{
 			text = NULL;
+		}
 
 		if(gad->GadgetType == GTYP_STRGADGET)
 		{
@@ -109,29 +132,22 @@ int _DOpus_AddGadgets(struct DOpusIFace *Self, struct Window *win, struct Gadget
 		IGraphics->SetAPen(rp, of);
 		IGraphics->SetBPen(rp, ob);
 
-		if(text && text[realcount] && text[realcount] != (STR)-1 && text[realcount][0])
+		if(text && text[realcount] && text[realcount] != (STRPTR)-1 && text[realcount][0])
 		{
-			a = strlen(text[realcount]);
-			up = -1;
-			for(b = 0, c = 0; b < a; b++)
-			{
-				if(text[realcount][b] == '_' && up == -1)
-					up = c;
-				else
-					buf[c++] = text[realcount][b];
-			}
-			buf[c] = 0;
-			if(up > -1)
-				--a;
-			len = IGraphics->TextLength(rp, text[realcount], a);
+			a = makeusstring(text[realcount], buf, &up, sizeof(buf) - 1);
+			len = IGraphics->TextLength(rp, buf, a);
 
 			if(gad->GadgetType == GTYP_STRGADGET || (gad->GadgetType == GTYP_PROPGADGET && !(((struct PropInfo *)gad->SpecialInfo)->Flags & FREEHORIZ)) || gad->MutualExclude == GAD_GLASS || gad->MutualExclude == GAD_CYCLE)
 			{
 
 				if(gad->GadgetType == GTYP_STRGADGET)
+				{
 					offset = gad->MutualExclude;
+				}
 				else
+				{
 					offset = 0;
+				}
 
 				xp = gad->LeftEdge - (offset * 2) - (len + x);
 				yp = gad->TopEdge + ((gad->Height + (offset * 2) - y) / 2) + bl - offset;
@@ -162,22 +178,26 @@ int _DOpus_AddGadgets(struct DOpusIFace *Self, struct Window *win, struct Gadget
 		}
 
 		if(gad->GadgetType == GTYP_BOOLGADGET && gad->MutualExclude != GAD_CHECK && gad->MutualExclude != GAD_RADIO && gad->Activation & GACT_TOGGLESELECT && gad->Flags & GFLG_SELECTED)
+		{
 			Self->HiliteGad(gad, rp);
+		}
 
 		gad = gad->NextGadget;
 		++num;
 		++realcount;
 	}
-	if(add)
+	if ( ( add ) && ( num > 0 ) )
 	{
-		IIntuition->AddGList(win, firstgad, -1, realcount, NULL);
+		IIntuition->AddGList(win, firstgad, -1, num, NULL);
 		gad = firstgad;
-		for(a = 0; a < realcount && gad; a++)
+		for ( a = 0; ( a < num ) && ( gad ); a++ )
 		{
 			if(gad->GadgetType != GTYP_PROPGADGET)
 			{
 				if(gad->GadgetType == GTYP_STRGADGET || gad->MutualExclude == GAD_RADIO || (gad->GadgetType == GTYP_BOOLGADGET && gad->MutualExclude == GAD_CHECK && gad->Activation & GACT_TOGGLESELECT && gad->Flags & GFLG_SELECTED))
+				{
 					IIntuition->RefreshGList(gad, win, NULL, 1);
+				}
 			}
 			gad = gad->NextGadget;
 		}

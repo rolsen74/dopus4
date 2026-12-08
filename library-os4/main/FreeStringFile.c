@@ -54,30 +54,53 @@
 *
 */
 
-void _DOpus_FreeStringFile(struct DOpusIFace *Self, struct StringData *stringdata)
+int _DOpus_FreeStringFile(struct DOpusIFace *Self, struct StringData *stringdata)
 {
-	struct Library *LocaleBase = IExec->OpenLibrary("locale.library", 50L);
-	struct LocaleIFace *ILocale = (struct LocaleIFace *)IExec->GetInterface(LocaleBase, "main", 1, NULL);
-	if(stringdata)
+	struct LocaleIFace *locale;
+
+	if ( ! stringdata )
 	{
-		if(stringdata->string_buffer)
+		return( 0 );
+	}
+
+	if ( stringdata->catalog )
+	{
+		if ( ! stringdata->LocaleBase )
 		{
-			IExec->FreeVec(stringdata->string_buffer);
-			stringdata->string_buffer = NULL;
-		}
-		if(stringdata->string_table)
-		{
-			IExec->FreeVec(stringdata->string_table);
-			stringdata->string_table = NULL;
+			return( 0 );
 		}
 
-		ILocale->CloseCatalog(stringdata->catalog);
+		locale = (struct LocaleIFace *)IExec->GetInterface(stringdata->LocaleBase, "main", 1, NULL);
+
+		if ( ! locale )
+		{
+			return( 0 );
+		}
+
+		locale->CloseCatalog(stringdata->catalog);
+		IExec->DropInterface((struct Interface *)locale);
 		stringdata->catalog = NULL;
+	}
+
+	if ( stringdata->LocaleBase )
+	{
+		IExec->CloseLibrary(stringdata->LocaleBase);
 		stringdata->LocaleBase = NULL;
 	}
 
-	IExec->DropInterface((struct Interface *)ILocale);
-	IExec->CloseLibrary(LocaleBase);
-	return;
-}
+	if ( stringdata->string_buffer )
+	{
+		IExec->FreeVec(stringdata->string_buffer);
+		stringdata->string_buffer = NULL;
+	}
 
+	if ( stringdata->string_table )
+	{
+		IExec->FreeVec(stringdata->string_table);
+		stringdata->string_table = NULL;
+	}
+
+	stringdata->string_size = 0;
+
+	return( 1 );
+}

@@ -14,6 +14,10 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <errno.h>
 #include <exec/exec.h>
 #include <proto/exec.h>
 #include <dos/dos.h>
@@ -24,8 +28,6 @@
 #include <dopus/stringdata.h>
 #include <proto/dopus.h>
 #include <stdarg.h>
-
-#include "extras.h"
 
 /****** dopus/main/CheckHexGad ******************************************
 *
@@ -62,30 +64,80 @@
 int _DOpus_CheckHexGad(struct DOpusIFace *Self, struct Gadget *gad, struct Window *win, int min, int max)
 {
 	struct StringInfo *sinfo;
-	int a;
-	uint32 b;
+
+	char formatted[sizeof("ffffffff")];
+	unsigned long parsed;
+	const char *number;
+	BOOL corrected;
+	char *end;
+	int value;
 
 	sinfo = (struct StringInfo *)gad->SpecialInfo;
-	IDOS->HexToLong((STR)sinfo->Buffer, &b);
-	if(sinfo->Buffer[0] == 0)
+	number = sinfo->Buffer;
+	corrected = FALSE;
+	value = 0;
+
+	if ( *number )
 	{
-		a = 0;
+		while ( isspace((unsigned char)*number) )
+		{
+			number++;
+		}
+
+		if ( *number == '$' )
+		{
+			number++;
+		}
+
+		errno = 0;
+		parsed = strtoul(number, &end, 16);
+		corrected = errno == ERANGE;
+
+		if ( ( end == number ) || ( *number == '-' ) )
+		{
+			parsed = 0;
+			corrected = TRUE;
+		}
+		else
+		{
+			while ( isspace((unsigned char)*end) )
+			{
+				end++;
+			}
+
+			corrected = corrected || *end;
+		}
+
+		if ( ( min > 0 ) && ( parsed < (unsigned long)min ) )
+		{
+			value = min;
+			corrected = TRUE;
+		}
+		else if ( ( max < 0 ) || ( parsed > (unsigned long)max ) )
+		{
+			value = max;
+			corrected = TRUE;
+		}
+		else
+		{
+			value = parsed;
+		}
 	}
-	else
+
+	if ( snprintf(formatted, sizeof(formatted), "%x", (unsigned int)value) >= sinfo->MaxChars )
 	{
-		a = b;
-		if(a < min)
-			a = min;
-		else if(a > max)
-			a = max;
+		return( 1 );
 	}
-//	LSprintf((STR)sinfo->Buffer, "%lx", a);
-	snprintf((STR)sinfo->Buffer, sinfo->MaxChars, "%x", a);
-	if(a != b)
+
+	if ( strcmp(sinfo->Buffer, formatted) != 0 )
 	{
-		if(win)
+		strlcpy(sinfo->Buffer, formatted, sinfo->MaxChars);
+
+		if ( win )
+		{
 			Self->RefreshStrGad(gad, win);
-		return(1);
+		}
 	}
-	return(0);
+
+	return( corrected );
 }

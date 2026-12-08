@@ -1,43 +1,59 @@
 
 /*
-** 
+**
 ** Directory Opus 4
 ** Original GPL release version 4.12
 ** Copyright 1993-2000 Jonathan Potter
-** 
+**
 ** This program is free software; you can redistribute it and/or
 ** modify it under the terms of the GNU General Public License
 ** as published by the Free Software Foundation; either version 2
 ** of the License, or (at your option) any later version.
-** 
+**
 ** This program is distributed in the hope that it will be useful,
 ** but WITHOUT ANY WARRANTY; without even the implied warranty of
 ** MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 ** GNU General Public License for more details.
-** 
+**
 ** You should have received a copy of the GNU General Public License
 ** along with this program; if not, write to the Free Software
 ** Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-** 
+**
 ** All users of Directory Opus 4 distributed under the GPL may be entitled
 ** to upgrade to the latest versions of Directory Opus at a reduced price.
 ** Please see http://www.gpsoft.com.au for more information.
-** 
+**
 ** The release of Directory Opus 4 under the GPL in NO WAY affects
 ** the existing commercial status of Directory Opus 5.
-** 
+**
 */
 
-#include "DOpus4.h"
+// --
+
+#include "GlobalData.h"
+
+// --
 
 enum SortBy
 {
-	sbName = DISPLAY_NAME + 1, sbSize, sbProt, sbDate, sbComment, sbType,
-	sbOwner, sbGroup, sbNetprot, sbExt,
-	sbKMG = 100,
-	sbMix = 0x00010000, sbDirF = 0x00020000, sbFileF = 0x00030000,
-	sbSortA = 0x01000000, sbSortD = 0x02000000, sbSortH = 0x03000000,
-	sbReverse = 0x40000000	// So we can put in the same S32, as a flag...
+	sbName = DISPLAY_NAME + 1,
+	sbSize,
+	sbProt,
+	sbDate,
+	sbComment,
+	sbType,
+	sbOwner,
+	sbGroup,
+	sbNetprot,
+	sbExt,
+	sbKMG	  = 100,
+	sbMix	  = 0x00010000,
+	sbDirF	  = 0x00020000,
+	sbFileF	  = 0x00030000,
+	sbSortA	  = 0x01000000,
+	sbSortD	  = 0x02000000,
+	sbSortH	  = 0x03000000,
+	sbReverse = 0x40000000 // So we can put in the same S32, as a flag...
 };
 
 /* based on code by Henrik Isaksson */
@@ -90,17 +106,22 @@ U32 MenuHandlerFunc(struct Hook *hook, struct PopupMenu *pm, PTR msg)
 
 /* end of code */
 
-void handlelistermenu(int a)
+void
+handlelistermenu ( int a UNUSED )
 {
-	#if 0
+#if 0
 	struct Hook MenuHandler;
 	U32 sortorder;	// Holds the current sort order
 	long r;
 	S32 changed = FALSE;
-	char oldsort, newsort, sortbit;
+	char oldsort;
+	char newsort;
+	char sortbit;
 
 	if(!sortmenu || !dopus_curwin[a]->firstentry || (ENTRYTYPE(dopus_curwin[a]->firstentry->type) == ENTRY_CUSTOM) || (ENTRYTYPE(dopus_curwin[a]->firstentry->type) == ENTRY_DEVICE))
+	{
 		return;
+	}
 
 	sortbit = a ? SORT_RREVERSE : SORT_LREVERSE;
 	oldsort = config->sortflags & sortbit;
@@ -108,15 +129,21 @@ void handlelistermenu(int a)
 	MenuHandler.h_Data = &sortorder;
 
 	for(r = DISPLAY_NAME; r <= DISPLAY_LAST; r++)
+	{
 		IPopupMenu->PM_SetItemAttrs(IPopupMenu->PM_FindItem(sortmenu, 1 + r), PM_Checked, config->sortmethod[a] == r, TAG_END);
+	}
 
 	IPopupMenu->PM_SetItemAttrs(IPopupMenu->PM_FindItem(sortmenu, sbReverse), PM_Checked, oldsort, TAG_END);
 
 	for(r = 0; r < 3; r++)
+	{
 		IPopupMenu->PM_SetItemAttrs(IPopupMenu->PM_FindItem(sortmenu, (r + 1) * 0x00010000), PM_Checked, config->separatemethod[a] == r, TAG_END);
+	}
 
 	for(r = 0; r < 3; r++)
+	{
 		IPopupMenu->PM_SetItemAttrs(IPopupMenu->PM_FindItem(sortmenu, (r + 1) * 0x01000000), PM_Checked, SORT_NAMEMODE(config->sortflags) == r, TAG_END);
+	}
 
 	IPopupMenu->PM_SetItemAttrs(IPopupMenu->PM_FindItem(sortmenu, sbKMG), PM_Checked, (config->listerdisplayflags[a] & SIZE_KMG) == SIZE_KMG, TAG_END);	// HUX
 
@@ -149,9 +176,14 @@ void handlelistermenu(int a)
 	if(oldsort != newsort)
 	{
 		if(newsort)
+		{
 			config->sortflags |= sortbit;
+		}
 		else
+		{
 			config->sortflags &= ~sortbit;
+		}
+
 		changed = TRUE;
 	}
 
@@ -159,15 +191,22 @@ void handlelistermenu(int a)
 	if((config->listerdisplayflags[a] & SIZE_KMG) != r)
 	{
 		if(r & SIZE_KMG)
+		{
 			config->listerdisplayflags[a] |= SIZE_KMG;
+		}
 		else
+		{
 			config->listerdisplayflags[a] &= ~SIZE_KMG;
+		}
 
 		setsizedisplen(&dir_rp[a]);
 		doselinfo(a);
 		fixhlen(a);
+
 		if(!changed)
+		{
 			refreshwindow(a, 1);
+		}
 	}
 
 	if(changed)
@@ -176,15 +215,18 @@ void handlelistermenu(int a)
 		refreshwindow(a, 0);
 	}
 
-	#endif
+#endif
 }
 
-void initlistermenu(void)
+void
+initlistermenu ( void )
 {
-	#if 0
+#if 0
 	if(PopupMenuBase && IPopupMenu)
 	{
-		S32 userinfo = FALSE;
+		S32 userinfo;
+
+		userinfo = FALSE;
 
 		sortmenu = PMMenu(globstring[STR_LISTER_MENU]),
 				PMInfo(globstring[STR_SORTBY]),
@@ -258,5 +300,5 @@ void initlistermenu(void)
 			End,
 		End;
 	}
-	#endif
+#endif
 }

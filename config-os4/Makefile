@@ -12,7 +12,7 @@ REMOVE = rm -r -f
 
 OPTIMIZE = -O3
 WARNINGS = -Wall -Wwrite-strings
-DEBUG = -gstabs
+DEBUG = -g
 CFLAGS = -mcrt=newlib $(DEBUG) $(OPTIMIZE) $(WARNINGS) -I../include-os4
 LDFLAGS = -mcrt=newlib -lauto
 
@@ -30,23 +30,40 @@ screen_sliders.o screen_screenmode.o data.o main7.o main8.o \
 main9.o gadgets.o strings.o paint_mode.o chipdata.o swapmem.o \
 autoinit_layers_base.o autoinit_layers_main.o
 
-all: $(BUMPREV) $(TARGET)
+.PHONY: all debug clean
+all: $(TARGET)
 
-.PHONY: debug setdebug
-debug: setdebug all
-setdebug:
-	$(eval override CFLAGS += -DDEBUG)
+debug: all
+ifneq ($(filter debug,$(MAKECMDGOALS)),)
+CFLAGS += -DDEBUG
+BUILD_MODE = debug
+OTHER_MODE = release
+else
+BUILD_MODE = release
+OTHER_MODE = debug
+endif
 
 %.o : %.c
 	@echo ">>>>>Compiling $<"
-	@$(CC) -c $< $(CFLAGS) -o $@
+	@$(CC) -c $< $(CFLAGS) -MMD -MP -o $@
 
-$(TARGET): configstrings.h strings.c $(OBJS)
+$(TARGET): $(TARGET).debug
+	$(STRIP) -s $< -o $@
+
+$(TARGET).debug: $(OBJS)
 	@$(MAKEDIR) $(DESTDIR)
-	$(CC) -o $@.debug $(OBJS) $(LDFLAGS)
-	$(STRIP) -s $@.debug -o $@
+	$(CC) -o $@ $(OBJS) $(LDFLAGS)
+
+$(OBJS): configstrings.h .build-$(BUILD_MODE).d
+
+.build-$(BUILD_MODE).d:
+	@$(REMOVE) .build-$(OTHER_MODE).d
+	@$(TOUCH) $@
 
 data.o: data.c ConfigOpus_rev.h
+ifdef BUMPREV
+data.o: $(BUMPREV)
+endif
 
 configstrings.h: ../locale/DOpus4_Config.cd configstrings_h.sd
 	$(FLEXCAT) ../locale/DOpus4_Config.cd configstrings.h=configstrings_h.sd
@@ -61,5 +78,7 @@ revision:
 
 # clean target
 clean:
-	@$(REMOVE) *.o $(TARGET) $(TARGET).debug
+	@$(REMOVE) *.o *.d .build-release.d .build-debug.d $(TARGET) $(TARGET).debug
 	@$(REMOVE) configstrings.h strings.c
+
+-include $(OBJS:.o=.d)

@@ -29,7 +29,15 @@ the existing commercial status of Directory Opus 5.
 
 #include "config.h"
 
-char *mainmenugads[14], *listviewgads[3], *listviewgads2[4], *operationgads[14], *systemgads[14], *gadgetgads[11], *gadflaglist[17], *functypelist[14], ftype_funcmap[] =
+char *mainmenugads[14];
+char *listviewgads[3];
+char *listviewgads2[4];
+char *operationgads[14];
+char *systemgads[14];
+char *gadgetgads[11];
+char *gadflaglist[17];
+char *functypelist[14];
+char ftype_funcmap[] =
 {
 	FTFUNC_CLICKMCLICK,
 	FTFUNC_DOUBLECLICK,
@@ -44,7 +52,24 @@ char *mainmenugads[14], *listviewgads[3], *listviewgads2[4], *operationgads[14],
 	FTFUNC_AUTOFUNC2,
 	FTFUNC_AUTOFUNC3,
 	FTFUNC_AUTOFUNC4
-}, *functypestr[6], *editfuncgads[6], *editfuncgads2[16], *editclassgads[10], *menugadgets[11], *drivegadgets[11], *drivegadgets2[5], *hotkeysgadgets[11], *screengadgets[14], *palettegadgets[7], *coloursgadgets[16], *screenmodegadgets[7], *formatgadgets[11], *hotkeygadgets[3], *arrowgadtxt[4], *arrowtypetxt[3], *filetypeactiongadgets[11];
+};
+char *functypestr[6];
+char *editfuncgads[6];
+char *editfuncgads2[16];
+char *editclassgads[10];
+char *menugadgets[11];
+char *drivegadgets[11];
+char *drivegadgets2[5];
+char *hotkeysgadgets[11];
+char *screengadgets[14];
+char *palettegadgets[7];
+char *coloursgadgets[16];
+char *screenmodegadgets[7];
+char *formatgadgets[11];
+char *hotkeygadgets[3];
+char *arrowgadtxt[4];
+char *arrowtypetxt[3];
+char *filetypeactiongadgets[11];
 
 struct ConfigGadget op_copygadgets[] =
 {
@@ -63,7 +88,8 @@ struct ConfigGadget op_copygadgets[] =
 	{CTYPE_RAD, 1, STR_OP_COPY_ONLYOLDER, 249, 172, -1, -1, REPLACE_OLDER, 15},
 	{CTYPE_RAD, 1, STR_OP_COPY_ASKBEFORE, 249, 182, -1, -1, REPLACE_ASK, 15},
 	{0, 0, -1}
-}, op_dategadgets[] =
+};
+struct ConfigGadget op_dategadgets[] =
 {
 	{ CTYPE_TEXT, 0, STR_OP_DATE_DATEFORMAT, 169, 55},
 	{ CTYPE_RAD, 0, STR_OP_DATE_DDMMMYY, 249, 61, -1, -1, 1, 15},
@@ -74,7 +100,8 @@ struct ConfigGadget op_copygadgets[] =
 	{ CTYPE_GAD, 0, STR_OP_DATE_NAMESUB, 247, 126, -1, -1, 16, 0},
 	{ CTYPE_GAD, 0, STR_OP_DATE_12HOUR, 247, 139, -1, -1, 32, 0},
 	{ 0, 0, -1 }
-}, op_deletegadgets[] =
+};
+struct ConfigGadget op_deletegadgets[] =
 {
 	{ CTYPE_TEXT, 0, STR_OP_DEL_ASKBEFORE, 169, 55},
 	{ CTYPE_GAD, 0, STR_OP_DEL_COMMENCING, 247, 61, -1, -1, 1, 0},
@@ -83,13 +110,15 @@ struct ConfigGadget op_copygadgets[] =
 	{ CTYPE_TEXT, 0, STR_MISC_FLAGS, 169, 119},
 	{ CTYPE_GAD, 0, STR_OP_DEL_IGNOREPROT, 247, 126, -1, -1, 8, 0},
 	{ 0, 0, -1 }
-}, op_errorgadgets[] =
+};
+struct ConfigGadget op_errorgadgets[] =
 {
 	{ CTYPE_TEXT, 0, STR_OP_ERROR_ENABLE, 169, 81},
 	{ CTYPE_GAD, 0, STR_OP_ERROR_DOSREQ, 247, 87, -1, -1, 1, 0},
 	{ CTYPE_GAD, 0, STR_OP_ERROR_OPUSREQ, 247, 100, -1, -1, 2, 0},
 	{ 0, 0, -1 }
-}, op_generalgadgets[] =
+};
+struct ConfigGadget op_generalgadgets[] =
 {
 	{ CTYPE_TEXT, 0, STR_MISC_FLAGS, -1, -1},
 	{ CTYPE_GAD, 0, STR_OP_GENERAL_DRAG, 247, -1, -1, -1, GENERAL_DRAG, 0},
@@ -100,14 +129,16 @@ struct ConfigGadget op_copygadgets[] =
 	{ CTYPE_GAD, 0, STR_OP_GENERAL_FORCEQUIT, 247, -1, -1, -1, GENERAL_FORCEQUIT, 0},
 	{ CTYPE_GAD, 0, STR_OP_GENERAL_MMBSELECTS, 247, -1, -1, -1, GENERAL_MMBSELECTS, 0},
 	{ 0, 0, -1 }
-}, op_icongadgets[] =
+};
+struct ConfigGadget op_icongadgets[] =
 {
 	{ CTYPE_TEXT, 0, STR_MISC_FLAGS, 169, 83},
 	{ CTYPE_GAD, 0, STR_OP_ICON_CREATEWITHDIR, 247, 90, -1, -1, 1, 0},
 	{ CTYPE_GAD, 0, STR_OP_ICON_DOUNTOICONS, 247, 103, -1, -1, 2, 0},
 	{ CTYPE_GAD, 0, STR_OP_ICON_SELECTAUTO, 247, 116, -1, -1, 4, 0},
 	{ 0, 0, -1 }
-}, op_updategadgets[] =
+};
+struct ConfigGadget op_updategadgets[] =
 {
 	{ CTYPE_TEXT, 1, STR_OP_UPDATE_PROGRESS, -1, 28},
 	{ CTYPE_GAD, 0, STR_OP_UPDATE_PROGRESSIND, 237, -1, -1, -1, 32, 0},
@@ -123,8 +154,10 @@ struct ConfigGadget op_copygadgets[] =
 	{ CTYPE_GAD, 0, STR_OP_UPDATE_REDRAWMORE, 237, -1, -1, -1, 4, 0},
 	{ CTYPE_GAD, 0, STR_OP_UPDATE_QUIETGETDIR, 237, -1, -1, -1, 128, 0},
 	{ 0, 0, -1 }
-}, *operationgadgets[8] =
-{ op_copygadgets, op_dategadgets, op_deletegadgets, op_errorgadgets, op_generalgadgets, op_icongadgets, NULL, op_updategadgets}, sys_amigadosgadgets[] =
+};
+struct ConfigGadget *operationgadgets[8] =
+{ op_copygadgets, op_dategadgets, op_deletegadgets, op_errorgadgets, op_generalgadgets, op_icongadgets, NULL, op_updategadgets};
+struct ConfigGadget sys_amigadosgadgets[] =
 {
 	{ CTYPE_TEXT, 0, STR_SYS_AMIGADOS_TITLE, 169, 75},
 	{ CTYPE_STR, 0, -1, 284, 84, -1, -1, 4, 80},
@@ -134,7 +167,8 @@ struct ConfigGadget op_copygadgets[] =
 	{ CTYPE_REQ, 0, STR_SYS_AMIGADOS_STARTUP, 248, 111, -1, -1, 0, 0, (signed char *)"S:"},
 	{ CTYPE_STR, 0, STR_SYS_AMIGADOS_PRIORITY, 252, 129, 80, -1, 1, 3},
 	{ 0, 0, -1 }
-}, sys_clockgadgets[] =
+};
+struct ConfigGadget sys_clockgadgets[] =
 {
 	{ CTYPE_TEXT, 0, STR_SYS_CLOCK_TITLE, 169, 26},
 	{ CTYPE_GAD, 0, STR_SYS_CLOCK_MEMORY, 227, 32, -1, -1, 1, 0},
@@ -162,7 +196,8 @@ struct ConfigGadget op_copygadgets[] =
 	{ CTYPE_MRAD, 1, STR_SYS_CLOCK_CHIPANDFAST, 435, 160, -1, -1, 1024, 1152},
 	{ CTYPE_RAD, 1, STR_SYS_CLOCK_CANDF, 435, 170, -1, -1, 128, 128},
 	{ 0, 0, -1 }
-}, sys_directorygadgets[] =
+};
+struct ConfigGadget sys_directorygadgets[] =
 {
 	{ CTYPE_TEXT, 0, STR_SYS_DIR_CACHES, 160, 28},
 	{ CTYPE_STR, 0, STR_SYS_DIR_NUMBUFFERS, 341, 36, 80, -1, 1, 4},
@@ -182,7 +217,8 @@ struct ConfigGadget op_copygadgets[] =
 	{ CTYPE_RAD, 1, STR_SYS_DIR_BLOCKSFREE, 392, 173, -1, -1, 4, 15},
 	{ CTYPE_RAD, 1, STR_SYS_DIR_PERCENTAGE, 392, 183, -1, -1, 8, 15},
 	{ 0, 0, -1 }
-}, sys_showpatterngadgets[] =
+};
+struct ConfigGadget sys_showpatterngadgets[] =
 {
 	{ CTYPE_TEXT, 0, STR_SYS_SHOWPATTERN_TITLE, 169, 91},
 /*  Hiddenbit option disabled */
@@ -190,7 +226,8 @@ struct ConfigGadget op_copygadgets[] =
 	{ CTYPE_STR, 0, STR_SYS_SHOWPATTERN_SHOW, 252, 112, -1, -1, 0, 40},
 	{ CTYPE_STR, 0, STR_SYS_SHOWPATTERN_HIDE, 252, 126, -1, -1, 0, 40},
 	{ 0, 0, -1 }
-}, sys_startupgadgets[] =
+};
+struct ConfigGadget sys_startupgadgets[] =
 {
 	{ CTYPE_TEXT, 0, STR_SYS_STARTUP_TITLE, 149, 60},
 	{ CTYPE_STR, 0, -1, 263, 69, -1, -1, 4, 70},
@@ -205,7 +242,8 @@ struct ConfigGadget op_copygadgets[] =
 	{ CTYPE_STR, 0, -1, 263, 154, -1, -1, 4, 80},
 	{ CTYPE_REQ, 0, STR_SYS_STARTUP_CONFIG, 227, 151, -1, -1, 0, 0, (signed char *)"REXX:"},
 	{ 0, 0, -1 }
-}, sys_viewplaygadgets[] =
+};
+struct ConfigGadget sys_viewplaygadgets[] =
 {
 	{ CTYPE_TEXT, 0, STR_SYS_VIEWPLAY_TITLE, 169, 22},
 	{ CTYPE_MOVE, 0, -1, 27},
@@ -230,7 +268,8 @@ struct ConfigGadget op_copygadgets[] =
 	{ CTYPE_STR, 0, STR_SYS_WIDTH, 452, -1, 40, -1, 1, 7},
 	{ CTYPE_STR, 0, STR_SYS_HEIGHT, 560, -2, 40, -1, 1, 7},
 	{ 0, 0, -1 }
-}, scr_generalgadgets[] =
+};
+struct ConfigGadget scr_generalgadgets[] =
 {
 	{ CTYPE_GAD, 0, STR_SCREEN_GENERAL_TINYGADS, -1, -1, -1, -1, 2, 0},
 	{ CTYPE_GAD, 0, STR_SCREEN_GENERAL_GADGETSLIDERS, -1, -1, -1, -1, 4, 0},
@@ -240,7 +279,8 @@ struct ConfigGadget op_copygadgets[] =
 	{ CTYPE_GAD, 0, STR_SCREEN_GENERAL_INDICATERMB, -1, -1, -1, -1, 8, 0},
 	{ CTYPE_GAD, 0, STR_SCREEN_GENERAL_NEWLOOKSLIDERS, -1, -1, -1, -1, 16, 0},
 	{ 0, 0, -1 }
-}, *systemgadgets[9] =
+};
+struct ConfigGadget *systemgadgets[9] =
 { sys_amigadosgadgets, sys_clockgadgets, sys_directorygadgets, NULL, NULL, NULL, sys_showpatterngadgets, sys_startupgadgets, sys_viewplaygadgets};
 
 struct DOpusListView editlists[3] =
@@ -248,57 +288,75 @@ struct DOpusListView editlists[3] =
 	{EDIT_FUNCTIONS, NULL, 0, 0, 464, 40, NULL, NULL, NULL, DLVF_ENDNL | DLVF_LEAVE | DLVF_HIREC, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, &editlists[1]},
 	{EDIT_FLAGS, NULL, 0, 0, 226, 40, NULL, gadflaglist, NULL, DLVF_MULTI | DLVF_CHECK | DLVF_SLOW | DLVF_HIREC, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, NULL},
 	{EDIT_FUNCTIONTYPE, NULL, 0, 0, 272, 48, NULL, functypelist, NULL, DLVF_SLOW | DLVF_LEAVE | DLVF_HIREC, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, NULL}
-}, editclasslist = { 1, NULL, 0, 0, 602, 48, NULL, NULL, NULL, DLVF_LEAVE | DLVF_ENDNL | DLVF_HIREC, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, NULL },
-	filetypeactionlist = { 2, NULL, 0, 0, 596, 120, NULL, NULL, NULL, DLVF_LEAVE | DLVF_TTOP | DLVF_HIREC, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, NULL },
-	hotkeyslist = { 1, NULL, 0, 0, 596, 120, NULL, NULL, NULL, DLVF_LEAVE | DLVF_TTOP | DLVF_HIREC, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, NULL },
-	screenmodeview = { 1, NULL, 0, 0, 256, 40, NULL, NULL, NULL, DLVF_LEAVE | DLVF_SLOW | DLVF_TTOP | DLVF_HIREC, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, NULL };
+};
+struct DOpusListView editclasslist = { 1, NULL, 0, 0, 602, 48, NULL, NULL, NULL, DLVF_LEAVE | DLVF_ENDNL | DLVF_HIREC, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, NULL };
+struct DOpusListView filetypeactionlist = { 2, NULL, 0, 0, 596, 120, NULL, NULL, NULL, DLVF_LEAVE | DLVF_TTOP | DLVF_HIREC, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, NULL };
+struct DOpusListView hotkeyslist = { 1, NULL, 0, 0, 596, 120, NULL, NULL, NULL, DLVF_LEAVE | DLVF_TTOP | DLVF_HIREC, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, NULL };
+struct DOpusListView screenmodeview = { 1, NULL, 0, 0, 256, 40, NULL, NULL, NULL, DLVF_LEAVE | DLVF_SLOW | DLVF_TTOP | DLVF_HIREC, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, NULL };
 
 char undobuf[256];
 
-char edit_namebuf[256], edit_stackbuf[7], edit_prioritybuf[5], edit_delaybuf[3], edit_funcbuf[256], edit_pathbuf[256], edit_actionbuf[40], palette_buf[3][4], screenwidth_buf[6], screenheight_buf[6], screendepth_buf[4], formatlen_buf[5][8], fontsize_buf[12], edit_typeidbuf[8];
+char edit_namebuf[256];
+char edit_stackbuf[7];
+char edit_prioritybuf[5];
+char edit_delaybuf[5];
+char edit_funcbuf[256];
+char edit_pathbuf[256];
+char edit_actionbuf[40];
+char palette_buf[3][4];
+char screenwidth_buf[6];
+char screenheight_buf[6];
+char screendepth_buf[4];
+char formatlen_buf[5][8];
+char fontsize_buf[12];
+char edit_typeidbuf[8];
 
-struct StringInfo namesinfo = { (STRPTR) edit_namebuf, (STRPTR) undobuf, 0, 0, 0, 0, 0, 0, 0, 0, &stringex },
-	stacksinfo = { (STRPTR) edit_stackbuf, (STRPTR) undobuf, 0, 7, 0, 0, 0, 0, 0, 0, &stringex },
-	prioritysinfo = { (STRPTR) edit_prioritybuf, (STRPTR) undobuf, 0, 5, 0, 0, 0, 0, 0, 0, &stringex },
-	delaysinfo = { (STRPTR) edit_delaybuf, (STRPTR) undobuf, 0, 3, 0, 0, 0, 0, 0, 0, &stringex },
-	funcsinfo = { (STRPTR) edit_funcbuf, (STRPTR) undobuf, 0, 256, 0, 0, 0, 0, 0, 0, &stringex },
-	pathsinfo = { (STRPTR) edit_pathbuf, (STRPTR) undobuf, 0, 256, 0, 0, 0, 0, 0, 0, &stringex },
-	actionsinfo = { (STRPTR) edit_actionbuf, (STRPTR) undobuf, 0, 40, 0, 0, 0, 0, 0, 0, &stringex },
-	typeidsinfo = { (STRPTR) edit_typeidbuf, (STRPTR) undobuf, 0, 8, 0, 0, 0, 0, 0, 0, &stringex },
-	palettesinfo[3] =
+struct StringInfo namesinfo = { (STRPTR) edit_namebuf, (STRPTR) undobuf, 0, 0, 0, 0, 0, 0, 0, 0, &stringex };
+struct StringInfo stacksinfo = { (STRPTR) edit_stackbuf, (STRPTR) undobuf, 0, 7, 0, 0, 0, 0, 0, 0, &stringex };
+struct StringInfo prioritysinfo = { (STRPTR) edit_prioritybuf, (STRPTR) undobuf, 0, 5, 0, 0, 0, 0, 0, 0, &stringex };
+struct StringInfo delaysinfo = { (STRPTR) edit_delaybuf, (STRPTR) undobuf, 0, sizeof(edit_delaybuf), 0, 0, 0, 0, 0, 0, &stringex };
+struct StringInfo funcsinfo = { (STRPTR) edit_funcbuf, (STRPTR) undobuf, 0, 256, 0, 0, 0, 0, 0, 0, &stringex };
+struct StringInfo pathsinfo = { (STRPTR) edit_pathbuf, (STRPTR) undobuf, 0, 256, 0, 0, 0, 0, 0, 0, &stringex };
+struct StringInfo actionsinfo = { (STRPTR) edit_actionbuf, (STRPTR) undobuf, 0, 40, 0, 0, 0, 0, 0, 0, &stringex };
+struct StringInfo typeidsinfo = { (STRPTR) edit_typeidbuf, (STRPTR) undobuf, 0, 8, 0, 0, 0, 0, 0, 0, &stringex };
+struct StringInfo palettesinfo[3] =
 {
 	{ (STRPTR) palette_buf[0], (STRPTR) undobuf, 0, 4, 0, 0, 0, 0, 0, 0, &stringex },
 	{ (STRPTR) palette_buf[1], (STRPTR) undobuf, 0, 4, 0, 0, 0, 0, 0, 0, &stringex },
 	{ (STRPTR) palette_buf[2], (STRPTR) undobuf, 0, 4, 0, 0, 0, 0, 0, 0, &stringex }
-}, screenwidthsinfo = { (STRPTR) screenwidth_buf, (STRPTR) undobuf, 0, 6, 0, 0, 0, 0, 0, 0, &stringex },
-	screenheightsinfo = { (STRPTR) screenheight_buf, (STRPTR) undobuf, 0, 6, 0, 0, 0, 0, 0, 0, &stringex },
-	screendepthsinfo = { (STRPTR) screendepth_buf, (STRPTR) undobuf, 0, 4, 0, 0, 0, 0, 0, 0, &stringex },
-	formatlensinfo[5] =
+};
+struct StringInfo screenwidthsinfo = { (STRPTR) screenwidth_buf, (STRPTR) undobuf, 0, 6, 0, 0, 0, 0, 0, 0, &stringex };
+struct StringInfo screenheightsinfo = { (STRPTR) screenheight_buf, (STRPTR) undobuf, 0, 6, 0, 0, 0, 0, 0, 0, &stringex };
+struct StringInfo screendepthsinfo = { (STRPTR) screendepth_buf, (STRPTR) undobuf, 0, 4, 0, 0, 0, 0, 0, 0, &stringex };
+struct StringInfo formatlensinfo[5] =
 {
 	{ (STRPTR) formatlen_buf[0], (STRPTR) undobuf, 0, 5, 0, 0, 0, 0, 0, 0, &stringex },
 	{ (STRPTR) formatlen_buf[1], (STRPTR) undobuf, 0, 5, 0, 0, 0, 0, 0, 0, &stringex },
 	{ (STRPTR) formatlen_buf[2], (STRPTR) undobuf, 0, 5, 0, 0, 0, 0, 0, 0, &stringex },
 	{ (STRPTR) formatlen_buf[3], (STRPTR) undobuf, 0, 5, 0, 0, 0, 0, 0, 0, &stringex },
 	{ (STRPTR) formatlen_buf[4], (STRPTR) undobuf, 0, 5, 0, 0, 0, 0, 0, 0, &stringex }
-}, fontsizesinfo = { (STRPTR) fontsize_buf, (STRPTR) undobuf, 0, 4, 0, 0, 0, 0, 0, 0, &stringex};
+};
+struct StringInfo fontsizesinfo = { (STRPTR) fontsize_buf, (STRPTR) undobuf, 0, 4, 0, 0, 0, 0, 0, 0, &stringex};
 
-struct PropInfo menusliderprop = { PROPBORDERLESS | FREEVERT, 0, 0, 0, 0xffff },
-		paletteprop[3] =
+struct PropInfo menusliderprop = { PROPBORDERLESS | FREEVERT, 0, 0, 0, 0xffff };
+struct PropInfo paletteprop[3] =
 {
 	{ PROPBORDERLESS | FREEHORIZ, 0, 0, 0xfff, 0 },
 	{ PROPBORDERLESS | FREEHORIZ, 0, 0, 0xfff, 0 },
 	{ PROPBORDERLESS | FREEHORIZ, 0, 0, 0xfff, 0 }
-}, screenmodeprop = { PROPBORDERLESS | FREEHORIZ, 0, 0, 0x5555, 0 },
-	fileviewprop = { PROPBORDERLESS | FREEVERT, 0, 0, 0, 0xffff };
+};
+struct PropInfo screenmodeprop = { PROPBORDERLESS | FREEHORIZ, 0, 0, 0x5555, 0 };
+struct PropInfo fileviewprop = { PROPBORDERLESS | FREEVERT, 0, 0, 0, 0xffff };
 
-struct Image menusliderimage = { 0, 0, 8, 0, 1, NULL, 0, 1, NULL },
-	     paletteimage[3] =
+struct Image menusliderimage = { 0, 0, 8, 0, 1, NULL, 0, 1, NULL };
+struct Image paletteimage[3] =
 	     {
 		     { 0, 0, 0, 8, 1, NULL, 0, 1, NULL },
 		     { 0, 0, 0, 8, 1, NULL, 0, 1, NULL },
 		     { 0, 0, 0, 8, 1, NULL, 0, 1, NULL }
-	     }, screenmodeimage = { 0, 0, 0, 8, 1, NULL, 0, 1, NULL },
-	     fileviewimage = { 0, 0, 8, 0, 1, NULL, 0, 1, NULL};
+	     };
+struct Image screenmodeimage = { 0, 0, 0, 8, 1, NULL, 0, 1, NULL };
+struct Image fileviewimage = { 0, 0, 8, 0, 1, NULL, 0, 1, NULL};
 
 struct Gadget editfuncgadgets[15] = {
 	{&editfuncgadgets[1], 256, 54, 140, 8,
@@ -358,7 +416,8 @@ struct Gadget editfuncgadgets[15] = {
 	{NULL, 486, 31, 128, 14,
 	 GFLG_GADGHCOMP, GACT_RELVERIFY,
 	 GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, EDIT_EDITCLASS, NULL}
-}, editdrivegadgets[4] =
+};
+struct Gadget editdrivegadgets[4] =
 
 {
 	{
@@ -368,7 +427,8 @@ struct Gadget editfuncgadgets[15] = {
 	{
 	&editdrivegadgets[3], 150, 123, 28, 14, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, DRIVE_EDITREQ, NULL},
 	{
-NULL, 186, 126, 294, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_STRGADGET, NULL, NULL, NULL, 1, (APTR) & pathsinfo, DRIVE_EDITPATH, NULL}}, menuslidergads[3] =
+NULL, 186, 126, 294, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_STRGADGET, NULL, NULL, NULL, 1, (APTR) & pathsinfo, DRIVE_EDITPATH, NULL}};
+struct Gadget menuslidergads[3] =
 
 {
 	{
@@ -376,7 +436,8 @@ NULL, 186, 126, 294, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT
 	{
 	&menuslidergads[2], 612, 130, 16, 8, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, MENU_MOVEUP, NULL},
 	{
-NULL, 612, 138, 16, 8, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, MENU_MOVEDOWN, NULL}}, palettegads[6] =
+NULL, 612, 138, 16, 8, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, MENU_MOVEDOWN, NULL}};
+struct Gadget palettegads[6] =
 
 {
 	{
@@ -390,10 +451,12 @@ NULL, 612, 138, 16, 8, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_BOO
 	{
 	&palettegads[5], 254, 78, 36, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_LONGINT | GACT_STRINGRIGHT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & palettesinfo[1], PALETTE_STRING + 1, NULL},
 	{
-NULL, 254, 91, 36, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_LONGINT | GACT_STRINGRIGHT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & palettesinfo[2], PALETTE_STRING + 2, NULL}}, coloursgad =
+NULL, 254, 91, 36, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_LONGINT | GACT_STRINGRIGHT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & palettesinfo[2], PALETTE_STRING + 2, NULL}};
+struct Gadget coloursgad =
 
 {
-NULL, 254, 16, 244, 14, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, GAD_CYCLE, NULL, COLOURS_SELECT, NULL}, screenmodegads[7] =
+NULL, 254, 16, 244, 14, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, GAD_CYCLE, NULL, COLOURS_SELECT, NULL};
+struct Gadget screenmodegads[7] =
 
 {
 	{&screenmodegads[1], 303, 82, 58, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_LONGINT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & screenwidthsinfo, SCREENMODE_WIDTH, NULL},
@@ -403,7 +466,8 @@ NULL, 254, 16, 244, 14, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, N
 	{&screenmodegads[5], 381, 96, 26, 11, GFLG_GADGIMAGE | GFLG_GADGHIMAGE, GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_BOOLGADGET, (APTR) & copy_checkoffimage, (APTR) & copy_checkonimage, NULL, GAD_CHECK, NULL, SCREENMODE_DEFHEIGHT, NULL},
 	{&screenmodegads[6], 299, 126, 26, 11, GFLG_GADGIMAGE | GFLG_GADGHIMAGE, GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_BOOLGADGET, (APTR) & copy_checkoffimage, (APTR) & copy_checkonimage, NULL, GAD_CHECK, NULL, SCREENMODE_HALFHEIGHT, NULL},
 	{NULL, 345, 112, 165, 8, GFLG_GADGHNONE, GACT_RELVERIFY, GTYP_PROPGADGET, (APTR) & screenmodeimage, NULL, NULL, 0, (APTR) & screenmodeprop, SCREENMODE_SLIDER, NULL}
-}, formatgads[11 /* HUX: was 10 */ ] =
+};
+struct Gadget formatgads[11 /* HUX: was 10 */ ] =
 
 {
 	{
@@ -426,11 +490,12 @@ NULL, 254, 16, 244, 14, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, N
 	{
 	&formatgads[8], 552, 78, 40, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_LONGINT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & formatlensinfo[1], FORMAT_LENGTH + 1, NULL},
 	{
-	NULL, 552, 91, 40, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_LONGINT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & formatlensinfo[2], FORMAT_LENGTH + 2, NULL},
+	&formatgads[9], 552, 91, 40, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_LONGINT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & formatlensinfo[2], FORMAT_LENGTH + 2, NULL},
 	{
 	&formatgads[10], 552, 104, 40, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_LONGINT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & formatlensinfo[3], FORMAT_LENGTH + 3, NULL},
 	{
-NULL, 552, 117, 40, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_LONGINT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & formatlensinfo[4], FORMAT_LENGTH + 4, NULL}}, icongads[4] =
+NULL, 552, 117, 40, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_LONGINT, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & formatlensinfo[4], FORMAT_LENGTH + 4, NULL}};
+struct Gadget icongads[4] =
 
 {
 	{
@@ -440,13 +505,16 @@ NULL, 552, 117, 40, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_
 	{
 	&icongads[3], 140, 165, 28, 14, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, GAD_GLASS, NULL, ICON_TOOLREQ, NULL},
 	{
-NULL, 176, 168, 275, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_STRGADGET, NULL, NULL, NULL, 1, (APTR) & pathsinfo, ICON_TOOLPATH, NULL}}, hotkeymmbgad =
+NULL, 176, 168, 275, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_STRGADGET, NULL, NULL, NULL, 1, (APTR) & pathsinfo, ICON_TOOLPATH, NULL}};
+struct Gadget hotkeymmbgad =
 
 {
-NULL, 138, 97, 26, 11, GFLG_GADGIMAGE | GFLG_GADGHIMAGE, GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_BOOLGADGET, (APTR) & copy_checkoffimage, (APTR) & copy_checkonimage, NULL, GAD_CHECK, NULL, HOTKEY_MMB, NULL}, hotkeygad =
+NULL, 138, 97, 26, 11, GFLG_GADGIMAGE | GFLG_GADGHIMAGE, GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_BOOLGADGET, (APTR) & copy_checkoffimage, (APTR) & copy_checkonimage, NULL, GAD_CHECK, NULL, HOTKEY_MMB, NULL};
+struct Gadget hotkeygad =
 
 {
-&hotkeymmbgad, 514, 82, 104, 12, GFLG_GADGHCOMP, GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, HOTKEY_SAMPLE, NULL}, arrowgadgets[8] =
+&hotkeymmbgad, 514, 82, 104, 12, GFLG_GADGHCOMP, GACT_RELVERIFY | GACT_TOGGLESELECT, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, HOTKEY_SAMPLE, NULL};
+struct Gadget arrowgadgets[8] =
 
 {
 	{
@@ -464,10 +532,12 @@ NULL, 138, 97, 26, 11, GFLG_GADGIMAGE | GFLG_GADGHIMAGE, GACT_RELVERIFY | GACT_T
 	{
 	&arrowgadgets[7], 436, 161, 16, 11, GFLG_GADGHCOMP, GACT_RELVERIFY | GACT_IMMEDIATE, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, ARROWBASE + 6, NULL},
 	{
-NULL, 247, 23, 248, 14, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, GAD_CYCLE, NULL, ARROWCYCLE, NULL}}, fontsizegadget =
+NULL, 247, 23, 248, 14, GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, GAD_CYCLE, NULL, ARROWCYCLE, NULL}};
+struct Gadget fontsizegadget =
 
 {
-NULL, 570, 85, 44, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_STRINGCENTER, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & fontsizesinfo, FONT_SIZE, NULL}, editclassgadgets[14] =
+NULL, 570, 85, 44, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_RELVERIFY | GACT_TOGGLESELECT | GACT_STRINGCENTER, GTYP_STRGADGET, NULL, NULL, NULL, 0, (APTR) & fontsizesinfo, FONT_SIZE, NULL};
+struct Gadget editclassgadgets[14] =
 
 {
 	{
@@ -497,7 +567,8 @@ NULL, 570, 85, 44, 8, GFLG_GADGHCOMP | GFLG_STRINGEXTEND | GFLG_TABCYCLE, GACT_R
 	{
 	&editclassgadgets[13], 518, 66, 16, 8, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, CLASS_VIEWUP, NULL},
 	{
-NULL, 518, 74, 16, 8, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, CLASS_VIEWDOWN, NULL}}, screen_sliders_gadgets[] =
+NULL, 518, 74, 16, 8, GFLG_GADGHCOMP, GACT_IMMEDIATE | GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, CLASS_VIEWDOWN, NULL}};
+struct Gadget screen_sliders_gadgets[] =
 
 {
 	{
@@ -510,7 +581,8 @@ extern USHORT glass_data[2][18];
 extern USHORT uparrow_data[];
 extern USHORT downarrow_data[];
 
-char *windownames[2], *separatenames[3];
+char *windownames[2];
+char *separatenames[3];
 
 int gadflagvals[] = {
 	FF_AUTOICONIFY, FF_CDDEST, FF_CDSOURCE, FF_DOPUS2F, FF_DOALLFILES,
@@ -536,7 +608,8 @@ short editfuncgadgets_xy[15][2] = {
 	{584, 111},
 	{175, 57},
 	{484, 19}
-}, editdrivegadgets_xy[4][2] =
+};
+short editdrivegadgets_xy[4][2] =
 
 {
 	{
@@ -546,7 +619,8 @@ short editfuncgadgets_xy[15][2] = {
 	{
 	148, 113},
 	{
-184, 116}}, menuslidergads_xy[3][2] =
+184, 116}};
+short menuslidergads_xy[3][2] =
 
 {
 	{
@@ -554,7 +628,8 @@ short editfuncgadgets_xy[15][2] = {
 	{
 	610, 118},
 	{
-610, 126}}, palettegads_xy[6][2] =
+610, 126}};
+short palettegads_xy[6][2] =
 
 {
 	{
@@ -568,10 +643,12 @@ short editfuncgadgets_xy[15][2] = {
 	{
 	252, 66},
 	{
-252, 79}}, coloursgad_xy[2] =
+252, 79}};
+short coloursgad_xy[2] =
 
 {
-252, 4}, screenmodegads_xy[7][2] =
+252, 4};
+short screenmodegads_xy[7][2] =
 
 {
 	{
@@ -587,7 +664,8 @@ short editfuncgadgets_xy[15][2] = {
 	{
 	297, 111},
 	{
-343, 97}}, formatgads_xy[11 /* HUX: was 10 */ ][2] =
+343, 97}};
+short formatgads_xy[11 /* HUX: was 10 */ ][2] =
 
 {
 	{
@@ -611,7 +689,8 @@ short editfuncgadgets_xy[15][2] = {
 	{
 	550, 79},
 	{
-550, 92}}, icongads_xy[4][2] =
+550, 92}};
+short icongads_xy[4][2] =
 
 {
 	{
@@ -621,13 +700,16 @@ short editfuncgadgets_xy[15][2] = {
 	{
 	138, 153},
 	{
-174, 156}}, hotkeymmbgad_xy[2] =
+174, 156}};
+short hotkeymmbgad_xy[2] =
 
 {
-136, 85}, hotkeygad_xy[2] =
+136, 85};
+short hotkeygad_xy[2] =
 
 {
-512, 70}, arrowgadgets_xy[8][2] =
+512, 70};
+short arrowgadgets_xy[8][2] =
 
 {
 	{
@@ -645,10 +727,12 @@ short editfuncgadgets_xy[15][2] = {
 	{
 	434, 149},
 	{
-245, 11}}, fontsizegadget_xy[2] =
+245, 11}};
+short fontsizegadget_xy[2] =
 
 {
-568, 73}, editclassgadgets_xy[14][2] =
+568, 73};
+short editclassgadgets_xy[14][2] =
 
 {
 	{
@@ -678,7 +762,8 @@ short editfuncgadgets_xy[15][2] = {
 	{
 	514, 54},
 	{
-514, 62}}, screen_sliders_gadgets_xy[2][2] =
+514, 62}};
+short screen_sliders_gadgets_xy[2][2] =
 
 {
 	{

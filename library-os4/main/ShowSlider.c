@@ -58,10 +58,20 @@
 
 void _DOpus_ShowSlider(struct DOpusIFace *Self, struct Window *win, struct Gadget *gad)
 {
-	int ob, ot, y, old_pen, old_mode;
-	struct Image *image;
 	struct PropInfo *pinfo;
+	struct Image *image;
 	struct RastPort *r;
+
+	ULONG old_pen;
+	int old_mode;
+	int ob;
+	int ot;
+	int y;
+
+	if ( ( ! win ) || ( ! gad ) || ( ! gad->SpecialInfo ) || ( ! win->RPort ) )
+	{
+		return;
+	}
 
 	pinfo = (struct PropInfo *)gad->SpecialInfo;
 
@@ -73,9 +83,15 @@ void _DOpus_ShowSlider(struct DOpusIFace *Self, struct Window *win, struct Gadge
 
 	image = (struct Image *)gad->GadgetRender;
 
+	if ( ( ! image ) || ( image->Width <= 0 ) || ( image->Height <= 0 ) ||
+	     ( gad->Width <= 0 ) || ( gad->Height <= 0 ) )
+	{
+		return;
+	}
+
 	r = win->RPort;
-	old_pen = r->FgPen;
-	old_mode = r->DrawMode;
+	old_pen = IGraphics->GetAPen(r);
+	old_mode = IGraphics->GetDrMd(r);
 
 	IGraphics->SetAPen(r, gad->MutualExclude);
 	IGraphics->SetDrMd(r, JAM1);
@@ -85,10 +101,17 @@ void _DOpus_ShowSlider(struct DOpusIFace *Self, struct Window *win, struct Gadge
 		ob = image->TopEdge + image->Height;
 		ot = image->TopEdge;
 		y = gad->LeftEdge + gad->Width + 1;
+
 		if(ot >= 0)
+		{
 			IGraphics->RectFill(r, gad->LeftEdge - 2, gad->TopEdge - 1, y, gad->TopEdge + ot - 1);
+		}
+
 		if(ob <= gad->Height)
+		{
 			IGraphics->RectFill(r, gad->LeftEdge - 2, gad->TopEdge + ob, y, gad->TopEdge + gad->Height);
+		}
+
 		if(gad->MutualExclude)
 		{
 			IGraphics->RectFill(r, gad->LeftEdge - 2, gad->TopEdge + ot, gad->LeftEdge - 1, gad->TopEdge + ob);
@@ -100,10 +123,17 @@ void _DOpus_ShowSlider(struct DOpusIFace *Self, struct Window *win, struct Gadge
 		ob = image->LeftEdge + image->Width;
 		ot = image->LeftEdge;
 		y = gad->TopEdge + gad->Height + 1;
+
 		if(ot >= 0)
+		{
 			IGraphics->RectFill(r, gad->LeftEdge - 2, gad->TopEdge - 1, gad->LeftEdge + ot - 1, y - 1);
+		}
+
 		if(ob <= gad->Width)
+		{
 			IGraphics->RectFill(r, gad->LeftEdge + ob, gad->TopEdge - 1, gad->LeftEdge + gad->Width + 1, y - 1);
+		}
+
 		if(gad->MutualExclude)
 		{
 			IGraphics->RectFill(r, gad->LeftEdge + ot, gad->TopEdge - 1, gad->LeftEdge + ob, gad->TopEdge - 1);

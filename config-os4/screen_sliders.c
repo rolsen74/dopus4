@@ -31,7 +31,9 @@ the existing commercial status of Directory Opus 5.
 
 void show_slider_setup(int x, int y, int num)
 {
-	int pos, sx, bx;
+	int pos;
+	int sx;
+	int bx;
 
 	x += x_off;
 	y += y_off;

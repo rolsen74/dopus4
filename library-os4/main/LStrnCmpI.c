@@ -58,24 +58,14 @@
 
 int _DOpus_LStrnCmpI(struct DOpusIFace *Self, char *s1, char *s2, int len)
 {
-	int8 c1, c2, diff;
+	int difference;
 
-	while(1)
+	if ( len <= 0 )
 	{
-		c1 = IUtility->ToUpper(*s1++);
-		c2 = IUtility->ToUpper(*s2++);
-
-		diff = c1 - c2;
-
-		if(diff > 0)
-			return 1;
-		else if(diff < 0)
-			return -1;
-		else if((c1 == 0) || (len == 0))
-			break;
-		len--;
+		return( 0 );
 	}
 
-	return 0;
-}
+	difference = IUtility->Strnicmp(s1, s2, len);
 
+	return( ( difference > 0 ) - ( difference < 0 ) );
+}

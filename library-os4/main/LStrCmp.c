@@ -14,6 +14,7 @@
  */
 
 
+#include <string.h>
 #include <exec/exec.h>
 #include <proto/exec.h>
 #include <dos/dos.h>
@@ -56,6 +57,9 @@
 
 int _DOpus_LStrCmp(struct DOpusIFace *Self, char *s1, char *s2)
 {
-	return(Self->LStrnCmp(s1, s2, 0x7fff));
-}
+	int difference;
 
+	difference = strcmp(s1, s2);
+
+	return( ( difference > 0 ) - ( difference < 0 ) );
+}

@@ -60,159 +60,316 @@
 *
 */
 
-#define LIST_IDBASE 32767
-
 #define GAD_SLIDER 0
 #define GAD_UP     1
 #define GAD_DOWN   2
 
+#define TRACK_END_EVENTS (IDCMP_INACTIVEWINDOW | IDCMP_CLOSEWINDOW)
+
+static struct IntuiMessage *next_tracking_message(struct Window *window, struct Gadget *gadget, struct List *pending, ULONG classes)
+{
+	struct IntuiMessage *message;
+
+	while ( ( message = (struct IntuiMessage *)IExec->GetMsg(window->UserPort) ) )
+	{
+		if ( ( message->IDCMPWindow == window ) && ( message->Class & (classes | TRACK_END_EVENTS) ) &&
+			( ( message->Class != IDCMP_GADGETUP ) || ( message->IAddress == gadget ) ) &&
+			( ( message->Class != IDCMP_MOUSEBUTTONS ) ||
+				( message->Code == SELECTUP ) || ( ( ! gadget ) && ( message->Code == MENUUP ) ) ) )
+		{
+			return( message );
+		}
+
+		IExec->AddTail(pending, &message->ExecMessage.mn_Node);
+	}
+
+	return( NULL );
+}
+
+static BOOL tracking_stopped(struct IntuiMessage *message, struct List *pending, ULONG original_flags)
+{
+	if ( ! ( message->Class & TRACK_END_EVENTS ) )
+	{
+		return( FALSE );
+	}
+
+	if ( message->Class & original_flags )
+	{
+		IExec->AddTail(pending, &message->ExecMessage.mn_Node);
+	}
+	else
+	{
+		IExec->ReplyMsg(&message->ExecMessage);
+	}
+
+	return( TRUE );
+}
+
+static void restore_tracking_messages(struct Window *window, struct List *pending)
+{
+	struct Message *message;
+	struct MsgPort *port;
+
+	if ( IsListEmpty(pending) )
+	{
+		return;
+	}
+
+	port = window->UserPort;
+
+	while ( ( message = IExec->GetMsg(port) ) )
+	{
+		IExec->AddTail(pending, &message->mn_Node);
+	}
+
+	while ( ( message = (struct Message *)IExec->RemHead(pending) ) )
+	{
+		IExec->PutMsg(port, message);
+	}
+}
+
 struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpusListView *view, struct IntuiMessage *imsg)
 {
-	int gadgetid, list, x, y, rep, xo, histate = 0, offset, itemnum, newoffset, lastout = 0, temp;
-	ULONG class, idcmpflags;
+	struct IntuiWheelData *wheel_data;
+	struct Gadget *gadget;
+	struct Window *window;
+	struct List pending;
+
+	BOOL report_mouse;
+	ULONG idcmpflags;
+	BOOL first_step;
+	int newoffset;
+	int direction;
+	int gadgetid;
+	int itemnum;
+	int histate;
+	int lastout;
+	ULONG class;
 	USHORT code;
+	int offset;
+	BOOL done;
+	int temp;
+	int xo;
+	int x;
+	int y;
+
+	if ( ( ! view ) || ( ! imsg ) )
+	{
+		return( (struct DOpusListView *)-1 );
+	}
 
 	class = imsg->Class;
 	code = imsg->Code;
-	idcmpflags = view->window->IDCMPFlags;
+	window = imsg->IDCMPWindow;
 
-	if(class == IDCMP_GADGETUP || class == IDCMP_GADGETDOWN)
+	if ( ! window )
 	{
-		gadgetid = ((struct Gadget *)imsg->IAddress)->GadgetID;
-		if(gadgetid < LIST_IDBASE)
-			return ((struct DOpusListView *)-1);
-		gadgetid -= LIST_IDBASE;
-		list = gadgetid / 3;
-		gadgetid %= 3;
-		while (view)
+		return( (struct DOpusListView *)-1 );
+	}
+
+	idcmpflags = window->IDCMPFlags;
+	histate = 0;
+	lastout = 0;
+
+	if ( ( class == IDCMP_GADGETUP ) || ( class == IDCMP_GADGETDOWN ) )
+	{
+		gadget = imsg->IAddress;
+		gadgetid = 0;
+
+		while ( view )
 		{
-			if(view->listid == list && view->window == imsg->IDCMPWindow)
-				break;
+			if ( ( view->window == window ) && ( view->gadadd == 3 ) )
+			{
+				for ( gadgetid = GAD_SLIDER; gadgetid <= GAD_DOWN; ++gadgetid )
+				{
+					if ( gadget == &view->listgads[gadgetid] )
+					{
+						break;
+					}
+				}
+
+				if ( gadgetid <= GAD_DOWN )
+				{
+					break;
+				}
+			}
+
 			view = view->next;
 		}
-		if(!view)
-			return ((struct DOpusListView *)-1);
-		IExec->ReplyMsg((struct Message *)imsg);
 
-		if(!(idcmpflags & IDCMP_MOUSEMOVE))
-			IIntuition->ModifyIDCMP(view->window, idcmpflags|IDCMP_MOUSEMOVE);
-
-		switch (gadgetid)
+		if ( ! view )
 		{
-		case GAD_SLIDER:
-			view->topitem = Self->GetSliderPos(&view->listgads[0], view->count, view->lines);
-			DisplayView(Self, view);
-//			DisplayView(view);
-			if(view->sliderbgcol)
-				Self->ShowSlider(view->window, &view->listgads[0]);
-			if(class == IDCMP_GADGETDOWN)
+			return( (struct DOpusListView *)-1 );
+		}
+
+		IExec->ReplyMsg(&imsg->ExecMessage);
+
+		if ( class == IDCMP_GADGETUP )
+		{
+			if ( gadgetid == GAD_SLIDER )
 			{
-				FOREVER
+				view->topitem = Self->GetSliderPos(gadget, view->count, view->lines);
+				DisplayView(Self, view);
+
+				if ( view->sliderbgcol )
 				{
-					IExec->Wait(1 << view->window->UserPort->mp_SigBit);
-					while((imsg = (struct IntuiMessage *)IExec->GetMsg(view->window->UserPort)))
+					Self->ShowSlider(window, gadget);
+				}
+			}
+
+			return( NULL );
+		}
+
+		IExec->NewList(&pending);
+		done = FALSE;
+
+		if ( gadgetid == GAD_SLIDER )
+		{
+			IIntuition->ModifyIDCMP(window, idcmpflags | IDCMP_MOUSEMOVE | IDCMP_INACTIVEWINDOW);
+			view->topitem = Self->GetSliderPos(gadget, view->count, view->lines);
+			DisplayView(Self, view);
+
+			if ( view->sliderbgcol )
+			{
+				Self->ShowSlider(window, gadget);
+			}
+
+			while ( ! done )
+			{
+				while ( ( imsg = next_tracking_message(window, gadget, &pending, IDCMP_MOUSEMOVE | IDCMP_GADGETUP) ) )
+				{
+					if ( tracking_stopped(imsg, &pending, idcmpflags) )
 					{
-						class = imsg->Class;
-						IExec->ReplyMsg((struct Message *)imsg);
-						if(class == IDCMP_MOUSEMOVE)
-						{
-							view->topitem = Self->GetSliderPos(&view->listgads[0], view->count, view->lines);
-							if(view->sliderbgcol)
-								Self->ShowSlider(view->window, &view->listgads[0]);
-							DisplayView(Self, view);
-//							DisplayView(view);
-						}
-						else if(class == IDCMP_GADGETUP)
-							break;
+						done = TRUE;
+						break;
 					}
-					if(class == IDCMP_GADGETUP)
-						break;
-				}
-				view->topitem = Self->GetSliderPos(&view->listgads[0], view->count, view->lines);
-				if(view->sliderbgcol)
-					Self->ShowSlider(view->window, &view->listgads[0]);
-				DisplayView(Self, view);
-//				DisplayView(view);
-			}
-			break;
 
-		case GAD_UP:
-			if(view->topitem == 0)
-				break;
-			--view->topitem;
-		case GAD_DOWN:
-			if(gadgetid == GAD_DOWN)
-			{
-				if(view->topitem > view->count - (view->lines + 1))
-					break;
-				++view->topitem;
-			}
-			Self->FixSliderPot(view->window, &view->listgads[0], view->topitem, view->count, view->lines, 1);
-			DisplayView(Self, view);
-//			DisplayView(view);
-			IDOS->Delay(5);
-			FOREVER
-			{
-				if((imsg = (struct IntuiMessage *)IExec->GetMsg(view->window->UserPort)))
-				{
 					class = imsg->Class;
-					code = imsg->Code;
-					IExec->ReplyMsg((struct Message *)imsg);
-					if(class == IDCMP_GADGETUP || (class == IDCMP_MOUSEBUTTONS && code == SELECTUP))
+					IExec->ReplyMsg(&imsg->ExecMessage);
+					view->topitem = Self->GetSliderPos(gadget, view->count, view->lines);
+					DisplayView(Self, view);
+
+					if ( view->sliderbgcol )
+					{
+						Self->ShowSlider(window, gadget);
+					}
+
+					if ( class == IDCMP_GADGETUP )
+					{
+						done = TRUE;
 						break;
+					}
 				}
-				if(gadgetid == GAD_UP)
+
+				if ( ! done )
 				{
-					if(view->topitem == 0)
-						break;
-					--view->topitem;
+					IExec->Wait(1UL << window->UserPort->mp_SigBit);
 				}
-				else
-				{
-					if(view->topitem > view->count - (view->lines + 1))
-						break;
-					++view->topitem;
-				}
-				Self->FixSliderPot(view->window, &view->listgads[0], view->topitem, view->count, view->lines, 1);
-				DisplayView(Self, view);
-//				DisplayView(view);
-				if(view->flags & DLVF_SLOW)
-					IDOS->Delay(1);
-				else
-					IGraphics->WaitTOF();
-			}
-			break;
-		}
-		IIntuition->ModifyIDCMP(view->window, idcmpflags);
-		return (NULL);
-	}
-	else if(class == IDCMP_EXTENDEDMOUSE)
-	{
-		struct IntuiWheelData *iwd = imsg->IAddress;
-		code = imsg->Code;
-		IExec->ReplyMsg((struct Message *)imsg);
-		if(code & IMSGCODE_INTUIWHEELDATA)
-		{
-			if(iwd->WheelY < 0)
-			{
-				if(view->topitem != 0)
-				--view->topitem;
-			}
-			else if(iwd->WheelY > 0)
-			{
-				if(view->topitem <= view->count - (view->lines + 1))
-				++view->topitem;
 			}
 		}
-		Self->FixSliderPot(view->window, &view->listgads[0], view->topitem, view->count, view->lines, 1);
-		DisplayView(Self, view);
-//		DisplayView(view);
-		if(view->flags & DLVF_SLOW)
-			IDOS->Delay(1);
 		else
-			IGraphics->WaitTOF();
-		IIntuition->ModifyIDCMP(view->window, idcmpflags);
-		return (NULL);
+		{
+			IIntuition->ModifyIDCMP(window, idcmpflags | IDCMP_MOUSEBUTTONS | IDCMP_INACTIVEWINDOW);
+			direction = gadgetid == GAD_UP ? -1 : 1;
+			first_step = TRUE;
+
+			while ( ! done )
+			{
+				newoffset = view->topitem + direction;
+
+				if ( ( newoffset < 0 ) || ( newoffset > view->count - view->lines ) )
+				{
+					break;
+				}
+
+				view->topitem = newoffset;
+				Self->FixSliderPot(window, &view->listgads[GAD_SLIDER], view->topitem, view->count, view->lines, 1);
+				DisplayView(Self, view);
+
+				if ( first_step )
+				{
+					first_step = FALSE;
+					IDOS->Delay(5);
+				}
+				else if ( view->flags & DLVF_SLOW )
+				{
+					IDOS->Delay(1);
+				}
+				else
+				{
+					IGraphics->WaitTOF();
+				}
+
+				imsg = next_tracking_message(window, gadget, &pending, IDCMP_GADGETUP | IDCMP_MOUSEBUTTONS);
+
+				if ( imsg )
+				{
+					if ( ! tracking_stopped(imsg, &pending, idcmpflags) )
+					{
+						IExec->ReplyMsg(&imsg->ExecMessage);
+					}
+
+					done = TRUE;
+				}
+			}
+		}
+
+		IIntuition->ModifyIDCMP(window, idcmpflags);
+		restore_tracking_messages(window, &pending);
+
+		return( NULL );
+	}
+	else if ( class == IDCMP_EXTENDEDMOUSE )
+	{
+		wheel_data = imsg->IAddress;
+
+		if ( ( code != IMSGCODE_INTUIWHEELDATA ) || ( ! wheel_data ) ||
+			( wheel_data->Version != INTUIWHEELDATA_VERSION ) || ( ! wheel_data->WheelY ) )
+		{
+			return( (struct DOpusListView *)-1 );
+		}
+
+		x = imsg->MouseX;
+		y = imsg->MouseY;
+
+		while ( view )
+		{
+			if ( ( view->window == window ) && ( view->gadadd == 3 ) &&
+				( x >= view->x - 2 ) && ( x <= view->x + view->w + view->sliderwidth + 10 ) &&
+				( y >= view->y - 1 ) && ( y <= view->y + view->h + 1 ) )
+			{
+				break;
+			}
+
+			view = view->next;
+		}
+
+		if ( ! view )
+		{
+			return( (struct DOpusListView *)-1 );
+		}
+
+		newoffset = view->topitem + wheel_data->WheelY;
+		IExec->ReplyMsg(&imsg->ExecMessage);
+
+		if ( newoffset > view->count - view->lines )
+		{
+			newoffset = view->count - view->lines;
+		}
+
+		if ( newoffset < 0 )
+		{
+			newoffset = 0;
+		}
+
+		if ( newoffset != view->topitem )
+		{
+			view->topitem = newoffset;
+			Self->FixSliderPot(window, &view->listgads[GAD_SLIDER], view->topitem, view->count, view->lines, 1);
+			DisplayView(Self, view);
+		}
+
+		return( NULL );
 	}
 	else if(class == IDCMP_MOUSEBUTTONS && code == SELECTDOWN)
 	{
@@ -221,19 +378,29 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 
 		while (view)
 		{
-			if(view->window == imsg->IDCMPWindow && !(view->flags & DLVF_DUMB))
+			if ( ( view->window == window ) && ( view->gadadd == 3 ) && ( ! ( view->flags & DLVF_DUMB ) ) )
 			{
 				if(view->flags & DLVF_CHECK)
+				{
 					xo = view->xo - 22;
+				}
 				else
+				{
 					xo = view->xo;
-				if(x >= xo && x < view->mx && y >= view->yo && y < view->my)
+				}
+
+				if ( ( x >= xo ) && ( x <= view->mx ) && ( y >= view->yo ) && ( y <= view->my ) )
+				{
 					break;
+				}
 			}
 			view = view->next;
 		}
 		if(!view)
+		{
 			return ((struct DOpusListView *)-1);
+		}
+
 		IExec->ReplyMsg((struct Message *)imsg);
 
 		offset = (y - view->yo) / view->fh;
@@ -242,13 +409,17 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 		{
 			itemnum = view->count - 1;
 			offset = itemnum - view->topitem;
+
 			if(offset < 0)
+			{
 				return (NULL);
+			}
 		}
 
-		IIntuition->ModifyIDCMP(view->window, idcmpflags|IDCMP_MOUSEBUTTONS|IDCMP_MOUSEMOVE|IDCMP_INTUITICKS);
-		if(!(rep = view->window->Flags & WFLG_REPORTMOUSE))
-			view->window->Flags |= WFLG_REPORTMOUSE;
+		IExec->NewList(&pending);
+		IIntuition->ModifyIDCMP(window, idcmpflags | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_INTUITICKS | IDCMP_INACTIVEWINDOW);
+		report_mouse = (window->Flags & WFLG_REPORTMOUSE) != 0;
+		IIntuition->ReportMouse(TRUE, window);
 
 		savepens(view);
 		if(view_valid(view, itemnum))
@@ -257,10 +428,24 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 			histate = 1;
 		}
 
-		FOREVER
+		done = FALSE;
+
+		while ( ! done )
 		{
-			while((imsg = (struct IntuiMessage *)IExec->GetMsg(view->window->UserPort)))
+			while ( ( imsg = next_tracking_message(window, NULL, &pending, IDCMP_MOUSEMOVE | IDCMP_INTUITICKS | IDCMP_MOUSEBUTTONS) ) )
 			{
+				if ( tracking_stopped(imsg, &pending, idcmpflags) )
+				{
+					if ( histate )
+					{
+						histate = 0;
+						dohilite(view, offset);
+					}
+
+					done = TRUE;
+					break;
+				}
+
 				class = imsg->Class;
 				code = imsg->Code;
 				x = imsg->MouseX;
@@ -269,8 +454,12 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 
 				if(class == IDCMP_MOUSEBUTTONS)
 				{
-					if(code == SELECTUP)
+					if ( code == SELECTUP )
+					{
+						done = TRUE;
 						break;
+					}
+
 					if(code == MENUUP)
 					{
 						if(histate)
@@ -278,6 +467,7 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 							histate = 0;
 							dohilite(view, offset);
 						}
+						done = TRUE;
 						break;
 					}
 				}
@@ -286,7 +476,6 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 					if((newoffset = ((y - view->yo) / view->fh)) != offset)
 					{
 						newoffset = scroll_view(Self, view, newoffset, &histate, offset);
-//						newoffset = scroll_view(view, newoffset, &histate, offset);
 						if(newoffset >= 0 && newoffset < view->lines)
 						{
 							offset = newoffset;
@@ -302,27 +491,38 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 				}
 				else if(class == IDCMP_MOUSEMOVE)
 				{
-					if((newoffset = ((y - view->yo) / view->fh)) != offset || x < xo || x >= view->mx || y < view->yo)
+					if((newoffset = ((y - view->yo) / view->fh)) != offset || x < xo || x > view->mx || y < view->yo)
 					{
 						if(y < view->yo || y > view->yo + view->h)
 						{
 							if(lastout)
+							{
 								continue;
+							}
+
 							lastout = 1;
 						}
 						else
+						{
 							lastout = 0;
+						}
+
 						if(view->count < view->lines && newoffset >= view->count && offset >= view->count - 1 && histate)
+						{
 							continue;
+						}
+
 						if(histate)
 						{
 							histate = 0;
 							dohilite(view, offset);
 						}
-						if(x < xo || x >= view->mx)
+						if(x < xo || x > view->mx)
+						{
 							continue;
+						}
+
 						newoffset = scroll_view(Self, view, newoffset, &histate, 0);
-//						newoffset = scroll_view(view, newoffset, &histate, 0);
 						if(newoffset >= 0 && newoffset < view->lines)
 						{
 							offset = newoffset;
@@ -344,9 +544,10 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 					}
 				}
 			}
-			if(class == IDCMP_MOUSEBUTTONS && (code == SELECTUP || code == MENUUP))
-				break;
-			IExec->Wait(1 << view->window->UserPort->mp_SigBit);
+			if ( ! done )
+			{
+				IExec->Wait(1UL << window->UserPort->mp_SigBit);
+			}
 		}
 
 		if(histate)
@@ -376,7 +577,10 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 								Self->DrawCheckMark(view->window->RPort, view->xo - 18, view->yo + (view->fh * offset) + view->ty, 0);
 							}
 							else
+							{
 								dohilite(view, offset);
+							}
+
 							view->chk = -1;
 						}
 						else
@@ -386,7 +590,10 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 								Self->DrawCheckMark(view->window->RPort, view->xo - 18, view->yo + (view->fh * offset) + view->ty, 1);
 							}
 							else
+							{
 								dohilite(view, offset);
+							}
+
 							view->chk = view->itemselected;
 						}
 					}
@@ -398,7 +605,10 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 						Self->DrawCheckMark(view->window->RPort, view->xo - 18, view->yo + (view->fh * offset) + view->ty, 1);
 					}
 					else
+					{
 						dohilite(view, offset);
+					}
+
 					if(view->chk > -1)
 					{
 						y = view->chk - view->topitem;
@@ -409,19 +619,23 @@ struct DOpusListView * _DOpus_ListViewIDCMP(struct DOpusIFace *Self, struct DOpu
 								Self->DrawCheckMark(view->window->RPort, view->xo - 18, view->yo + (view->fh * y) + view->ty, 0);
 							}
 							else
+							{
 								dohilite(view, y);
+							}
 						}
 					}
 					view->chk = itemnum;
 				}
 			}
 			else
+			{
 				dohilite(view, offset);
+			}
 		}
-		if(!rep)
-			view->window->Flags &= ~WFLG_REPORTMOUSE;
-		IIntuition->ModifyIDCMP(view->window, idcmpflags);
+		IIntuition->ReportMouse(report_mouse, window);
+		IIntuition->ModifyIDCMP(window, idcmpflags);
 		restorepens(view);
+		restore_tracking_messages(window, &pending);
 		if(histate)
 		{
 			view->itemselected = itemnum;

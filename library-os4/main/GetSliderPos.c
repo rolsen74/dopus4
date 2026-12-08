@@ -57,22 +57,28 @@
 
 int _DOpus_GetSliderPos(struct DOpusIFace *Self, struct Gadget *gad, int count, int lines)
 {
-	int i;
-	uint16 vertpot;
-	struct PropInfo *pinfo = NULL;
+	struct PropInfo *property;
 
-	pinfo = (struct PropInfo *)gad->SpecialInfo;
-	if(pinfo->Flags & FREEVERT)
-		vertpot = pinfo->VertPot;
-	else
-		vertpot = pinfo->HorizPot;
+	int64 position;
+	int64 range;
+	USHORT pot;
 
-	if(count < lines || vertpot == 0)
-		return (0);
-	i = (((count - lines) + 1) * (int64)vertpot) >> 16 /*/0xffff */ ;
-	if(i > (count - lines))
-		i = count - lines;
-	if(i < 0)
-		i = 0;
-	return (i);
+	range = (int64)count - (lines > 0 ? lines : 0);
+
+	if ( ( ! gad ) || ( ! gad->SpecialInfo ) || ( range <= 0 ) )
+	{
+		return( 0 );
+	}
+
+	property = (struct PropInfo *)gad->SpecialInfo;
+	pot = ( property->Flags & FREEVERT ) ? property->VertPot : property->HorizPot;
+
+	if ( pot == 0xffff )
+	{
+		return( range );
+	}
+
+	position = ((range + 1) * pot) >> 16;
+
+	return( position > range ? range : position );
 }

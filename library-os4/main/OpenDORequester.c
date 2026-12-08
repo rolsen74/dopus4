@@ -14,6 +14,7 @@
  */
 
 
+#include <string.h>
 #include <exec/exec.h>
 #include <proto/exec.h>
 #include <proto/intuition.h>
@@ -68,191 +69,232 @@ const struct TextAttr topazfont = { (STRPTR)"topaz.font", 8, 0, 0 };
 
 struct Window *_DOpus_OpenDORequester(struct DOpusIFace *Self, struct RequesterBase *reqbase)
 {
+	struct TextFont *fallback_font;
+	struct Window *center_window;
+	struct Screen *public_screen;
+	struct TextFont *window_font;
 	struct NewWindow newwin;
-	struct Screen *screen = NULL, screendata;
-	struct Window *window = NULL, *center_window = NULL;
-	short width, height, attempt;
+	struct Window *window;
+	struct Screen *screen;
 
-	/* Forbid to prevent changes to Screen lists */
+	int height;
+	int width;
+	int left;
+	int top;
 
-	IExec->Forbid();
+	if ( ! reqbase )
+	{
+		return( NULL );
+	}
 
-	newwin.Type = 0;
+	memset(&newwin, 0, sizeof(newwin));
+	center_window = NULL;
+	fallback_font = NULL;
+	public_screen = NULL;
+	window = NULL;
 
-	if(reqbase->rb_flags & RBF_WINDOWCENTER)
+	if ( reqbase->rb_flags & RBF_WINDOWCENTER )
+	{
 		center_window = reqbase->rb_window;
+	}
+
 	reqbase->rb_window = NULL;
-
-	/* rb_screen overrides rb_screenname; if this is initialised then try
-	   to open the window on the CUSTOMSCREEN given */
-
-	if(reqbase->rb_screen)
-	{
-		newwin.Type = CUSTOMSCREEN;
-		newwin.Screen = reqbase->rb_screen;
-		screen = reqbase->rb_screen;
-	}
-
-	/* Otherwise, if rb_screenname is given, search screen lists for that
-	   screen */
-
-	else if(reqbase->rb_screenname)
-	{
-
-		/* Look for it as a public screen first (2.0 only) */
-
-		if((screen = IIntuition->LockPubScreen(reqbase->rb_screenname)))
-		{
-			newwin.Type = PUBLICSCREEN;
-			newwin.Screen = screen;
-		}
-
-	}
-
-	/* If the screen type is still unset, just open on the Workbench screen
-	   (or default public screen) */
-
-	if(!newwin.Type)
-	{
-		newwin.Type = WBENCHSCREEN;
-		Self->GetWBScreen(&screendata);
-		screen = &screendata;
-	}
-
-	/* Check font pointer; if not set, use screen's font */
-
-	if(!reqbase->rb_font)
-		reqbase->rb_font = screen->RastPort.Font;
-
-	/* If font is proportional, use system default font */
-
-	if(reqbase->rb_font->tf_Flags & FPF_PROPORTIONAL)
-		reqbase->rb_font = ((struct GfxBase *)(IGraphics->Data.LibBase))->DefaultFont;
-
-	/* Attempt this twice; first with the selected font, and if
-	   the window is too large, again with topaz/8 */
-
-	for(attempt = 0; attempt < 2; attempt++)
-	{
-
-		/* Setup window size for selected font */
-
-		width = (reqbase->rb_width * reqbase->rb_font->tf_XSize) + reqbase->rb_widthfine;
-		height = (reqbase->rb_height * reqbase->rb_font->tf_YSize) + reqbase->rb_heightfine;
-
-		if(reqbase->rb_flags & RBF_BORDERS)
-		{
-			width += screen->WBorLeft + screen->WBorRight;
-			height += screen->WBorTop + screen->WBorBottom + screen->Font->ta_YSize + 1;
-		}
-
-		/* If it's not going to fit on the screen, don't even attempt
-		   to open it. Otherwise, fill in NewWindow structure */
-
-		if(width <= screen->Width && height <= screen->Height)
-		{
-
-			if((reqbase->rb_flags & RBF_WINDOWCENTER) && center_window)
-			{
-				newwin.LeftEdge = center_window->LeftEdge + ((center_window->Width - width) / 2);
-				newwin.TopEdge = center_window->TopEdge + ((center_window->Height - height) / 2);
-			}
-			else
-			{
-				newwin.LeftEdge = (screen->Width - width) / 2;
-				newwin.TopEdge = (screen->Height - height) / 2;
-			}
-
-			if(newwin.LeftEdge < 0)
-				newwin.LeftEdge = 0;
-			else if(newwin.LeftEdge + width > screen->Width)
-				newwin.LeftEdge = screen->Width - width;
-			if(newwin.TopEdge < 0)
-				newwin.TopEdge = 0;
-			else if(newwin.TopEdge + height > screen->Height)
-				newwin.TopEdge = screen->Height - height;
-
-			newwin.Width = width;
-			newwin.Height = height;
-			newwin.DetailPen = 255;
-			newwin.BlockPen = 255;
-
-			if(reqbase->rb_idcmpflags)
-				newwin.IDCMPFlags = reqbase->rb_idcmpflags;
-			else
-				newwin.IDCMPFlags = IDCMP_GADGETUP|IDCMP_GADGETDOWN|IDCMP_MOUSEBUTTONS|IDCMP_MOUSEMOVE|IDCMP_RAWKEY|IDCMP_VANILLAKEY|IDCMP_DISKREMOVED|IDCMP_DISKINSERTED;
-
-			if(reqbase->rb_flags & RBF_BORDERS)
-			{
-				newwin.Flags = WFLG_DRAGBAR|WFLG_DEPTHGADGET|WFLG_RMBTRAP|WFLG_ACTIVATE|WFLG_NEWLOOKMENUS;
-				if(reqbase->rb_flags & RBF_CLOSEGAD)
-				{
-					newwin.Flags |= WFLG_CLOSEGADGET;
-					newwin.IDCMPFlags |= IDCMP_CLOSEWINDOW;
-				}
-			}
-			else
-			{
-				newwin.Flags = WFLG_BORDERLESS|WFLG_RMBTRAP|WFLG_ACTIVATE | WFLG_NEWLOOKMENUS;
-			}
-
-			newwin.FirstGadget = NULL;
-			newwin.CheckMark = NULL;
-			newwin.Title = reqbase->rb_title;
-
-			/* Try to open window; if we succeed, then render border and fill
-			   in background */
-
-			if((window = IIntuition->OpenWindow(&newwin)))
-			{
-				IGraphics->SetFont(window->RPort, reqbase->rb_font);
-				if(!(reqbase->rb_flags & RBF_BORDERS))
-				{
-					Self->Do3DBox(window->RPort, 2, 1, window->Width - 4, window->Height - 2, reqbase->rb_shine, reqbase->rb_shadow);
-				}
-				IGraphics->SetAPen(window->RPort, reqbase->rb_bg);
-				IGraphics->RectFill(window->RPort, window->BorderLeft + 2, window->BorderTop + 1, window->Width - 3 - window->BorderRight, window->Height - 2 - window->BorderBottom);
-				IGraphics->SetAPen(window->RPort, reqbase->rb_fg);
-				IGraphics->SetBPen(window->RPort, reqbase->rb_bg);
-				IGraphics->SetDrMd(window->RPort, JAM2);
-				break;
-			}
-		}
-
-		/* If we failed with the custom font, try again with topaz/8 */
-
-		if(attempt == 0)
-		{
-			if(!(reqbase->rb_font = IGraphics->OpenFont(&topazfont)))
-				break;
-			reqbase->rb_privateflags |= RBP_CLOSEFONT;
-		}
-	}
-
-	/* Unlock the public screen we may have locked earlier */
-
-	if(screen && (newwin.Type == PUBLICSCREEN))
-		IIntuition->UnlockPubScreen(NULL, screen);
-
-	/* Fix StringExtend function for current font */
-
-	if(reqbase->rb_extend && window)
-		reqbase->rb_extend->Font = reqbase->rb_font;
-
-	/* Restore multitasking */
-
-	IExec->Permit();
-
-	/* Initialise other data */
-
 	reqbase->rb_objects = NULL;
 	reqbase->rb_memory = NULL;
-	reqbase->rb_privatedata = Self->LAllocRemember(&reqbase->rb_memory, sizeof(struct PrivateData), MEMF_CLEAR);
+	reqbase->rb_privatedata = NULL;
+	reqbase->rb_privateflags &= ~RBP_CLOSEFONT;
+	screen = reqbase->rb_screen;
 
-	/* Fill out rb_window pointer in RequesterBase structure. We also
-	   return the window pointer to indicate success or failure */
+	if ( screen )
+	{
+		newwin.Type = CUSTOMSCREEN;
+	}
+	else
+	{
+		if ( reqbase->rb_screenname )
+		{
+			public_screen = IIntuition->LockPubScreen(reqbase->rb_screenname);
+		}
+
+		if ( ! public_screen )
+		{
+			public_screen = IIntuition->LockPubScreen(NULL);
+		}
+
+		if ( ! public_screen )
+		{
+			return( NULL );
+		}
+
+		screen = public_screen;
+		newwin.Type = PUBLICSCREEN;
+	}
+
+	newwin.Screen = screen;
+	window_font = reqbase->rb_font;
+
+	if ( ! window_font )
+	{
+		window_font = screen->RastPort.Font;
+	}
+
+	if ( ( window_font ) && ( window_font->tf_Flags & FPF_PROPORTIONAL ) )
+	{
+		window_font = ((struct GfxBase *)IGraphics->Data.LibBase)->DefaultFont;
+	}
+
+	newwin.DetailPen = 255;
+	newwin.BlockPen = 255;
+	newwin.Title = reqbase->rb_title;
+	newwin.IDCMPFlags = reqbase->rb_idcmpflags;
+
+	if ( ! newwin.IDCMPFlags )
+	{
+		newwin.IDCMPFlags = IDCMP_GADGETUP | IDCMP_GADGETDOWN | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE |
+			IDCMP_RAWKEY | IDCMP_VANILLAKEY | IDCMP_DISKREMOVED | IDCMP_DISKINSERTED;
+	}
+
+	newwin.Flags = WFLG_RMBTRAP | WFLG_ACTIVATE | WFLG_NEWLOOKMENUS;
+
+	if ( reqbase->rb_flags & RBF_BORDERS )
+	{
+		newwin.Flags |= WFLG_DRAGBAR | WFLG_DEPTHGADGET;
+
+		if ( reqbase->rb_flags & RBF_CLOSEGAD )
+		{
+			newwin.Flags |= WFLG_CLOSEGADGET;
+			newwin.IDCMPFlags |= IDCMP_CLOSEWINDOW;
+		}
+	}
+	else
+	{
+		newwin.Flags |= WFLG_BORDERLESS;
+	}
+
+	for (;;)
+	{
+		if ( window_font )
+		{
+			width = reqbase->rb_width * window_font->tf_XSize + reqbase->rb_widthfine;
+			height = reqbase->rb_height * window_font->tf_YSize + reqbase->rb_heightfine;
+
+			if ( reqbase->rb_flags & RBF_BORDERS )
+			{
+				width += screen->WBorLeft + screen->WBorRight;
+				height += screen->WBorTop + screen->WBorBottom + screen->Font->ta_YSize + 1;
+			}
+
+			if ( ( width > 0 ) && ( height > 0 ) && ( width <= screen->Width ) && ( height <= screen->Height ) )
+			{
+				if ( ( center_window ) && ( center_window->WScreen == screen ) )
+				{
+					left = center_window->LeftEdge + (center_window->Width - width) / 2;
+					top = center_window->TopEdge + (center_window->Height - height) / 2;
+				}
+				else
+				{
+					left = (screen->Width - width) / 2;
+					top = (screen->Height - height) / 2;
+				}
+
+				if ( left < 0 )
+				{
+					left = 0;
+				}
+				else if ( left + width > screen->Width )
+				{
+					left = screen->Width - width;
+				}
+
+				if ( top < 0 )
+				{
+					top = 0;
+				}
+				else if ( top + height > screen->Height )
+				{
+					top = screen->Height - height;
+				}
+
+				newwin.LeftEdge = left;
+				newwin.TopEdge = top;
+				newwin.Width = width;
+				newwin.Height = height;
+				window = IIntuition->OpenWindow(&newwin);
+
+				if ( window )
+				{
+					break;
+				}
+			}
+		}
+
+		if ( fallback_font )
+		{
+			break;
+		}
+
+		fallback_font = IGraphics->OpenFont(&topazfont);
+
+		if ( ! fallback_font )
+		{
+			break;
+		}
+
+		window_font = fallback_font;
+	}
+
+	if ( public_screen )
+	{
+		IIntuition->UnlockPubScreen(NULL, public_screen);
+	}
+
+	if ( window )
+	{
+		reqbase->rb_privatedata = Self->LAllocRemember(&reqbase->rb_memory, sizeof(struct PrivateData), MEMF_CLEAR);
+
+		if ( ! reqbase->rb_privatedata )
+		{
+			IIntuition->CloseWindow(window);
+			Self->LFreeRemember(&reqbase->rb_memory);
+			window = NULL;
+		}
+	}
+
+	if ( ! window )
+	{
+		if ( fallback_font )
+		{
+			IGraphics->CloseFont(fallback_font);
+		}
+
+		return( NULL );
+	}
 
 	reqbase->rb_window = window;
+	reqbase->rb_font = window_font;
 
-	return (window);
+	if ( fallback_font )
+	{
+		reqbase->rb_privateflags |= RBP_CLOSEFONT;
+	}
+
+	if ( reqbase->rb_extend )
+	{
+		reqbase->rb_extend->Font = window_font;
+	}
+
+	IGraphics->SetFont(window->RPort, window_font);
+
+	if ( ! ( reqbase->rb_flags & RBF_BORDERS ) )
+	{
+		Self->Do3DBox(window->RPort, 2, 1, window->Width - 4, window->Height - 2, reqbase->rb_shine, reqbase->rb_shadow);
+	}
+
+	IGraphics->SetAPen(window->RPort, reqbase->rb_bg);
+	IGraphics->RectFill(window->RPort, window->BorderLeft + 2, window->BorderTop + 1, window->Width - 3 - window->BorderRight, window->Height - 2 - window->BorderBottom);
+	IGraphics->SetAPen(window->RPort, reqbase->rb_fg);
+	IGraphics->SetBPen(window->RPort, reqbase->rb_bg);
+	IGraphics->SetDrMd(window->RPort, JAM2);
+
+	return( window );
 }

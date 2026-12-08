@@ -1,86 +1,111 @@
 
 /*
-** 
+**
 ** Directory Opus 4
 ** Original GPL release version 4.12
 ** Copyright 1993-2000 Jonathan Potter
-** 
+**
 ** This program is free software; you can redistribute it and/or
 ** modify it under the terms of the GNU General Public License
 ** as published by the Free Software Foundation; either version 2
 ** of the License, or (at your option) any later version.
-** 
+**
 ** This program is distributed in the hope that it will be useful,
 ** but WITHOUT ANY WARRANTY; without even the implied warranty of
 ** MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 ** GNU General Public License for more details.
-** 
+**
 ** You should have received a copy of the GNU General Public License
 ** along with this program; if not, write to the Free Software
 ** Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-** 
+**
 ** All users of Directory Opus 4 distributed under the GPL may be entitled
 ** to upgrade to the latest versions of Directory Opus at a reduced price.
 ** Please see http://www.gpsoft.com.au for more information.
-** 
+**
 ** The release of Directory Opus 4 under the GPL in NO WAY affects
 ** the existing commercial status of Directory Opus 5.
-** 
+**
 */
 
-#include "DOpus4.h"
+// --
+
+#include "GlobalData.h"
+
+// --
 
 /* Allocate or free directory buffers as necessary to achieve desired
    buffer count in each window */
 
-void allocdirbuffers(int newnum)
+void
+allocdirbuffers ( int newnum )
 {
-	int win, a, num;
-	struct DirectoryWindow *dir, *next;
+	struct DirectoryWindow * next;
+	struct DirectoryWindow * dir;
 
-	for(win = 0; win < 2; win++)
+	int win;
+	int num;
+	int a;
+
+	for ( win = 0; win < 2; win++ )
 	{
-		if(data_buffer_count[win] > newnum)
+		if ( data_buffer_count[win] > newnum )
 		{
 			dir = dopus_firstwin[win];
-			for(a = 0; a < newnum; a++)
+
+			for ( a = 0; a < newnum; a++ )
+			{
 				dir = dir->next;
-			dir->last->next = dopus_firstwin[win];
+			}
+
+			dir->last->next			  = dopus_firstwin[win];
 			dopus_firstwin[win]->last = dir->last;
-			num = data_buffer_count[win];
-			for(a = newnum; a < num; a++)
+			num						  = data_buffer_count[win];
+			for ( a = newnum; a < num; a++ )
 			{
 				next = dir->next;
-				freedir(dir, -1);
-				if(dopus_curwin[win] == dir)
+				freedir ( dir, -1 );
+
+				if ( dopus_curwin[win] == dir )
+				{
 					dopus_curwin[win] = dopus_firstwin[win];
-				IExec->FreeVec(dir);
-				if((--data_buffer_count[win]) < 1)
+				}
+
+				IExec->FreeVec ( dir );
+
+				if ( ( --data_buffer_count[win] ) < 1 )
+				{
 					break;
+				}
+
 				dir = next;
 			}
 		}
-		else if(data_buffer_count[win] < newnum)
+		else if ( data_buffer_count[win] < newnum )
 		{
 			dir = dopus_firstwin[win];
-			for(a = 0; a < data_buffer_count[win] - 1; a++)
-				dir = dir->next;
-			for(a = data_buffer_count[win]; a < newnum; a++)
+
+			for ( a = 0; a < data_buffer_count[win] - 1; a++ )
 			{
-				if((next = doAllocVec(sizeof(struct DirectoryWindow), MEMF_CLEAR)))
+				dir = dir->next;
+			}
+
+			for ( a = data_buffer_count[win]; a < newnum; a++ )
+			{
+				if ( ( next = doAllocVec ( sizeof ( struct DirectoryWindow ), MEMF_CLEAR ) ) )
 				{
-					if(!dir)
+					if ( ! dir )
 					{
 						dopus_firstwin[win] = next;
-						dopus_curwin[win] = next;
-						dir = next;
+						dopus_curwin[win]	= next;
+						dir					= next;
 					}
-					dir->next = next;
-					next->last = dir;
-					next->next = dopus_firstwin[win];
+					dir->next				  = next;
+					next->last				  = dir;
+					next->next				  = dopus_firstwin[win];
 					dopus_firstwin[win]->last = next;
-					next->number = a;
-					next->hlen = 145;
+					next->number			  = a;
+					next->hlen				  = 145;
 					++data_buffer_count[win];
 					dir = next;
 				}
@@ -92,77 +117,97 @@ void allocdirbuffers(int newnum)
 /* Searches both buffer lists for a given directory, and displays it in
    the active window if found (copying it over if necessary) */
 
-int bringinbuffer(char *dirbuf, int win, int read)
+int
+bringinbuffer ( char * dirbuf, int win, int read )
 {
-	int a, otherwin;
-	struct DirectoryWindow *dir;
+	struct DirectoryWindow * dir;
 
-	if(status_iconified || !dirbuf)
-		return (0);
-	checkcurrentbuffer(win);
-	if(!(findbuffer(dirbuf, win, 0, 0)))
+	int otherwin;
+	int a;
+
+	if ( status_iconified || ! dirbuf )
 	{
-		otherwin = 1 - data_active_window;
-		dir = dopus_firstwin[otherwin];
-		for(a = 0; a < data_buffer_count[otherwin]; a++, dir = dir->next)
+		return ( 0 );
+	}
+
+	checkcurrentbuffer ( win );
+	if ( ! ( findbuffer ( dirbuf, win, 0, 0 ) ) )
+	{
+		otherwin = 1 - win;
+		dir		 = dopus_firstwin[otherwin];
+		for ( a = 0; a < data_buffer_count[otherwin]; a++, dir = dir->next )
 		{
-			if((strcmp(dirbuf, dir->directory)) == 0)
+			if ( ! ( dir->flags & DWF_ABORTED ) && strcmp ( dirbuf, dir->directory ) == 0 )
 			{
-				incrementbuf(data_active_window, 1, 0);
-				copydirwin(dir, dopus_curwin[data_active_window], data_active_window);
-				check_old_buffer(data_active_window);
-				return (1);
+				incrementbuf ( win, 1, 0 );
+				copydirwin ( dir, dopus_curwin[win], win );
+				check_old_buffer ( win );
+				return ( 1 );
 			}
 		}
-		if(read)
+		if ( read )
 		{
-			strlcpy(str_pathbuffer[data_active_window], dirbuf, sizeof(str_pathbuffer[0]));
-			startgetdir(data_active_window, SGDFLAGS_CANMOVEEMPTY);
+			strlcpy ( str_pathbuffer[win], dirbuf, sizeof ( str_pathbuffer[win] ) );
+			startgetdir ( win, SGDFLAGS_CANMOVEEMPTY );
 		}
 		else
-			return (0);
+		{
+			return ( 0 );
+		}
 	}
-	return (1);
+	return ( 1 );
 }
 
 /* Searches forward from the current buffer to find an empty one, or one
    with the same name (it looks first for one with the same name).
    If a buffer is not found, it uses the current buffer */
 
-void findemptybuffer(int win)
+void
+findemptybuffer ( int win )
 {
-	struct DirectoryWindow *dir = dopus_curwin[win], *oldestdir;
-	int a, ok = 0;
+	struct DirectoryWindow * oldestdir;
+	struct DirectoryWindow * dir;
+
 	char fullbuf[256];
+	int	 ok;
+	int	 a;
 
-	if(dir->flags & DWF_ARCHIVE)
-		return;
+	dir = dopus_curwin[win];
+	ok	= 0;
 
-	expand_path(str_pathbuffer[win], fullbuf);
-	checkdir(str_pathbuffer[win], NULL);
-	checkdir(fullbuf, NULL);
-
-	for(a = 0; a < data_buffer_count[win]; a++)
+	if ( dir->flags & DWF_ARCHIVE )
 	{
-		if(strcmp(dir->directory, str_pathbuffer[win]) == 0 || strcmp(dir->directory, fullbuf) == 0)
+		return;
+	}
+
+	expand_path ( str_pathbuffer[win], fullbuf );
+	checkdir ( str_pathbuffer[win], NULL );
+	checkdir ( fullbuf, NULL );
+
+	for ( a = 0; a < data_buffer_count[win]; a++ )
+	{
+		if ( strcmp ( dir->directory, str_pathbuffer[win] ) == 0 || strcmp ( dir->directory, fullbuf ) == 0 )
 		{
 			ok = 1;
 			break;
 		}
 		dir = dir->next;
 	}
-	if(!ok)
+	if ( ! ok )
 	{
 		oldestdir = dir = dopus_curwin[win];
-		for(a = 0; a < data_buffer_count[win]; a++)
+		for ( a = 0; a < data_buffer_count[win]; a++ )
 		{
-			if(!dir->directory[0])
+			if ( ! dir->directory[0] )
 			{
 				oldestdir = dir;
 				break;
 			}
-			if(IDOS->CompareDates(&oldestdir->dirstamp, &dir->dirstamp) < 0)
+			if ( IDOS->CompareDates ( &oldestdir->dirstamp, &dir->dirstamp ) < 0 )
+			{
 				oldestdir = dir;
+			}
+
 			dir = dir->next;
 		}
 		dir = oldestdir;
@@ -172,239 +217,310 @@ void findemptybuffer(int win)
 
 /* Sets up and reads a new directory */
 
-void startgetdir(int win, int flags)
+void
+startgetdir ( int win, int flags )
 {
-	checkcurrentbuffer(win);
-	if(!(config->dirflags & DIRFLAGS_CHECKBUFS && (flags & SGDFLAGS_CANCHECKBUFS)) || !(findbuffer(str_pathbuffer[win], win, 1, 0)))
+	checkcurrentbuffer ( win );
+	if ( ! ( config->dirflags & DIRFLAGS_CHECKBUFS && ( flags & SGDFLAGS_CANCHECKBUFS ) )
+		 || ! ( findbuffer ( str_pathbuffer[win], win, 1, 0 ) ) )
 	{
-		if((config->dirflags & DIRFLAGS_FINDEMPTY) && (flags & SGDFLAGS_CANMOVEEMPTY))
+		if ( ( config->dirflags & DIRFLAGS_FINDEMPTY ) && ( flags & SGDFLAGS_CANMOVEEMPTY ) )
 		{
-			findemptybuffer(win);
+			findemptybuffer ( win );
 		}
-		if(str_pathbuffer[win][0] == 0)
+		if ( str_pathbuffer[win][0] == 0 )
 		{
-			expand_path("", str_pathbuffer[win]);
+			expand_path ( "", str_pathbuffer[win] );
 		}
-		checkdir(str_pathbuffer[win], &path_strgadget[win]);
-		strlcpy(dopus_curwin[win]->directory, str_pathbuffer[win], sizeof(dopus_curwin[win]->directory));
-		getdir(dopus_curwin[win], win, (flags & SGDFLAGS_REREADINGOLD));
+		checkdir ( str_pathbuffer[win], &path_strgadget[win] );
+		strlcpy ( dopus_curwin[win]->directory, str_pathbuffer[win], sizeof ( dopus_curwin[win]->directory ) );
+		getdir ( dopus_curwin[win], win, ( flags & SGDFLAGS_REREADINGOLD ) );
 	}
-	seename(win);
-	refreshwindow(win, 0);
+	seename ( win );
+	refreshwindow ( win, 0 );
 }
 
 /* Moves forward or backward a buffer and refreshes display */
 
-void incrementbuf(int win, S32 dir, int show)
+void
+incrementbuf ( int win, S32 dir, int show )
 {
-	advancebuf(win, dir);
-	strlcpy(str_pathbuffer[win], dopus_curwin[win]->directory, sizeof(str_pathbuffer[win]));
-	checkdir(str_pathbuffer[win], &path_strgadget[win]);
-	checksize(win);
-	check_old_buffer(win);
-	if(show)
+	advancebuf ( win, dir );
+	strlcpy ( str_pathbuffer[win], dopus_curwin[win]->directory, sizeof ( str_pathbuffer[win] ) );
+	checkdir ( str_pathbuffer[win], &path_strgadget[win] );
+	checksize ( win );
+	check_old_buffer ( win );
+	if ( show )
 	{
-		seename(win);
-		refreshwindow(win, 1);
-		doselinfo(win);
+		seename ( win );
+		refreshwindow ( win, 1 );
+		doselinfo ( win );
 	}
-	startnotify(win);
+	startnotify ( win );
 }
 
 /* Copies the contents of one window to another */
 
-void copydirwin(struct DirectoryWindow *sourcewin, struct DirectoryWindow *destwin, S32 dest)
+void
+copydirwin ( struct DirectoryWindow * sourcewin, struct DirectoryWindow * destwin, S32 dest )
 {
-	struct Directory *copy;
+	struct Directory * copy;
 
-	if(status_iconified)
-		return;
-	busy();
-	freedir(destwin, dest);
-	copy = sourcewin->firstentry;
-	strlcpy(destwin->realdevice, sourcewin->realdevice, sizeof(destwin->realdevice));
-	while(copy)
+	if ( status_iconified || sourcewin == destwin )
 	{
-		if(!(addfile(destwin, dest, copy->name, copy->size, copy->type, &copy->date, copy->comment, copy->protection, copy->subtype, FALSE, copy->dispstr, NULL, copy->owner_id, copy->group_id)))
+		return;
+	}
+
+	busy ();
+	if ( destwin->flags & DWF_ARCHIVE )
+	{
+		freearchive ( destwin );
+		destwin->flags &= ~DWF_ARCHIVE;
+	}
+	if ( sourcewin->flags & DWF_ARCHIVE )
+	{
+		strlcpy ( str_pathbuffer[dest], sourcewin->directory, sizeof ( str_pathbuffer[dest] ) );
+		startgetdir ( dest, 0 );
+		unbusy ();
+		return;
+	}
+	freedir ( destwin, dest );
+	copy = sourcewin->firstentry;
+	strlcpy ( destwin->realdevice, sourcewin->realdevice, sizeof ( destwin->realdevice ) );
+	while ( copy )
+	{
+		if ( ! ( addfile ( destwin, dest, copy->name, copy->size, copy->type, &copy->date, copy->comment, copy->protection,
+						   copy->subtype, FALSE, copy->dispstr, NULL, copy->owner_id, copy->group_id ) ) )
+		{
 			break;
+		}
+
 		copy = copy->next;
 	}
-	strlcpy(str_pathbuffer[dest], sourcewin->directory, sizeof(str_pathbuffer[dest]));
-	strlcpy(destwin->directory, sourcewin->directory, sizeof(destwin->directory));
-	strlcpy(destwin->diskname, sourcewin->diskname, sizeof(destwin->diskname));
-	destwin->hlen = sourcewin->hlen;
+	strlcpy ( str_pathbuffer[dest], sourcewin->directory, sizeof ( str_pathbuffer[dest] ) );
+	strlcpy ( destwin->directory, sourcewin->directory, sizeof ( destwin->directory ) );
+	strlcpy ( destwin->diskname, sourcewin->diskname, sizeof ( destwin->diskname ) );
+	destwin->hlen  = sourcewin->hlen;
 	destwin->flags = sourcewin->flags;
-	copy_datestamp(&sourcewin->dirstamp, &destwin->dirstamp);
-	refreshwindow(dest, 1);
-	checkdir(str_pathbuffer[dest], &path_strgadget[dest]);
-	checksize(dest);
+	copy_datestamp ( &sourcewin->dirstamp, &destwin->dirstamp );
+	refreshwindow ( dest, 1 );
+	checkdir ( str_pathbuffer[dest], &path_strgadget[dest] );
+	checksize ( dest );
 	last_selected_entry = NULL;
-	okay();
-	unbusy();
+	okay ();
+	unbusy ();
 }
 
 /* Swaps the contents of the two windows */
 
-void swapdirwin(void)
+void
+swapdirwin ( void )
 {
-	int tmp;
 	struct DirectoryWindow tempwin;
 
-	if(status_iconified)
-		return;
+	int tmp;
 
-	IExec->CopyMem((STR)dopus_curwin[0], (STR)&tempwin, sizeof(struct DirectoryWindow));
-	tempwin.next = dopus_curwin[1]->next;
-	tempwin.number = dopus_curwin[1]->number;
-	tempwin.last = dopus_curwin[1]->last;
-	dopus_curwin[1]->next = dopus_curwin[0]->next;
-	dopus_curwin[1]->number = dopus_curwin[0]->number;
-	dopus_curwin[1]->last = dopus_curwin[0]->last;
-	IExec->CopyMem((STR)dopus_curwin[1], (STR)dopus_curwin[0], sizeof(struct DirectoryWindow));
-	IExec->CopyMem((STR)&tempwin, (STR)dopus_curwin[1], sizeof(struct DirectoryWindow));
-
-	for(tmp = 0; tmp < 2; tmp++)
+	if ( status_iconified )
 	{
-		strlcpy(str_pathbuffer[tmp], dopus_curwin[tmp]->directory, sizeof(str_pathbuffer[0]));
-		refreshwindow(tmp, 1);
-		checkdir(str_pathbuffer[tmp], &path_strgadget[tmp]);
-		checksize(tmp);
+		return;
 	}
-	okay();
+
+	IExec->CopyMem ( (STR)dopus_curwin[0], (STR)&tempwin, sizeof ( struct DirectoryWindow ) );
+	tempwin.next			= dopus_curwin[1]->next;
+	tempwin.number			= dopus_curwin[1]->number;
+	tempwin.last			= dopus_curwin[1]->last;
+	dopus_curwin[1]->next	= dopus_curwin[0]->next;
+	dopus_curwin[1]->number = dopus_curwin[0]->number;
+	dopus_curwin[1]->last	= dopus_curwin[0]->last;
+	IExec->CopyMem ( (STR)dopus_curwin[1], (STR)dopus_curwin[0], sizeof ( struct DirectoryWindow ) );
+	IExec->CopyMem ( (STR)&tempwin, (STR)dopus_curwin[1], sizeof ( struct DirectoryWindow ) );
+
+	for ( tmp = 0; tmp < 2; tmp++ )
+	{
+		strlcpy ( str_pathbuffer[tmp], dopus_curwin[tmp]->directory, sizeof ( str_pathbuffer[0] ) );
+		refreshwindow ( tmp, 1 );
+		checkdir ( str_pathbuffer[tmp], &path_strgadget[tmp] );
+		checksize ( tmp );
+	}
+	okay ();
 }
 
 /* Moves forwards or backwards a directory */
 
-void advancebuf(int win, S32 dir)
+void
+advancebuf ( int win, S32 dir )
 {
 	int a;
 
-	endnotify(win);
-	if(!checkcurrentbuffer(win))
+	endnotify ( win );
+	if ( ! checkcurrentbuffer ( win ) )
 	{
-		if(dir > 0)
+		if ( dir > 0 )
 		{
-			for(a = 0; a < dir; a++)
+			for ( a = 0; a < dir; a++ )
+			{
 				dopus_curwin[win] = dopus_curwin[win]->next;
+			}
 		}
 		else
 		{
-			for(a = dir; a < 0; a++)
+			for ( a = dir; a < 0; a++ )
+			{
 				dopus_curwin[win] = dopus_curwin[win]->last;
+			}
 		}
 	}
 }
 
 /* Clears the contents of all unshown buffers */
 
-void clearbuffers(void)
+void
+clearbuffers ( void )
 {
-	int a, win;
-	struct DirectoryWindow *dir;
+	struct DirectoryWindow * dir;
 
-	busy();
-	for(win = 0; win < 2; win++)
+	int win;
+	int a;
+
+	busy ();
+	for ( win = 0; win < 2; win++ )
 	{
 		dir = dopus_firstwin[win];
-		for(a = 0; a < data_buffer_count[win]; a++)
+		for ( a = 0; a < data_buffer_count[win]; a++ )
 		{
-			if(dopus_curwin[win] != dir)
+			if ( dopus_curwin[win] != dir )
 			{
-				freedir(dir, -1);
+				freedir ( dir, -1 );
 				dir->directory[0] = 0;
 			}
 			dir = dir->next;
 		}
 	}
-	unbusy();
-	dostatustext(globstring[STR_BUFFERS_CLEARED]);
+	unbusy ();
+	dostatustext ( globstring[STR_BUFFERS_CLEARED] );
 }
 
 /* Searches backwards for a named buffer and moves to it if found */
 
-struct DirectoryWindow *findbuffer(char *dirbuf, int win, S32 canchecklocks, int onlyreturn)
+struct DirectoryWindow *
+findbuffer ( char * dirbuf, int win, S32 canchecklocks, int onlyreturn )
 {
-	int a, founddir = 0, ret = 0, try, checklocks = 0;
-	struct DirectoryWindow *dir;
-	BPTR lock = 0, testlock;
-	char tempbuf[300];
+	struct DirectoryWindow * dir;
 
-	if(status_iconified)
+	char tempbuf[300];
+	int	 checklocks;
+	BPTR testlock;
+	BPTR lock;
+	int
+	try
+		;
+	int ret;
+	int a;
+
+	ret		   = 0;
+	checklocks = 0;
+	lock	   = 0;
+
+	if ( status_iconified )
 	{
 		goto failed;
 	}
 	dir = dopus_curwin[win];
-	if(dir->flags & DWF_ARCHIVE)
+	if ( dir->flags & DWF_ARCHIVE )
 	{
 		goto failed;
 	}
-	IDOS->SetProcWindow((PTR)-1L);
+	IDOS->SetProcWindow ( (PTR)-1L );
 
-	strlcpy(tempbuf, dirbuf, 300);
+	strlcpy ( tempbuf, dirbuf, 300 );
 
-	if(config->dirflags & DIRFLAGS_EXPANDPATHS)
+	if ( config->dirflags & DIRFLAGS_EXPANDPATHS )
 	{
 		canchecklocks = 0;
-		expand_path(dirbuf, tempbuf);
+		expand_path ( dirbuf, tempbuf );
 	}
-	IDOpus->TackOn(tempbuf, NULL, 300);
+	IDOpus->TackOn ( tempbuf, NULL, 300 );
 
-	for(try = 0; try < 2; try++)
+	for ( try = 0; try < 2; try ++)
 	{
-		if(checklocks && !(lock = IDOS->Lock(tempbuf, ACCESS_READ)))
-			break;
-
-		for(a = 0; a < data_buffer_count[win]; a++, dir = dir->last)
+		if ( checklocks && ! ( lock = IDOS->Lock ( tempbuf, ACCESS_READ ) ) )
 		{
-			if(dir->directory[0])
-			{
-				if(checklocks && (testlock = IDOS->Lock(dir->directory, ACCESS_READ)))
-				{
-					if(IDOS->SameLock(lock, testlock) == LOCK_SAME)
-						founddir = 1;
-					IDOS->UnLock(testlock);
-					if(!founddir)
-						continue;
-				}
-				if(founddir || (strcmp(tempbuf, dir->directory)) == 0)
-				{
-					struct ExamineData *data = NULL;
+			break;
+		}
 
-					if((data = IDOS->ExamineObjectTags(EX_StringName, tempbuf, TAG_END)))
+		for ( a = 0; a < data_buffer_count[win]; a++, dir = dir->last )
+		{
+			int founddir;
+
+			founddir = 0;
+
+			if ( dir->directory[0] && ! ( dir->flags & DWF_ABORTED ) )
+			{
+				if ( checklocks && ( testlock = IDOS->Lock ( dir->directory, ACCESS_READ ) ) )
+				{
+					if ( IDOS->SameLock ( lock, testlock ) == LOCK_SAME )
 					{
-						if(IDOS->CompareDates(&data->Date, &dir->dirstamp) != 0)
+						founddir = 1;
+					}
+
+					IDOS->UnLock ( testlock );
+
+					if ( ! founddir )
+					{
+						continue;
+					}
+				}
+				if ( founddir || ( strcmp ( tempbuf, dir->directory ) ) == 0 )
+				{
+					struct ExamineData * data;
+
+					data = NULL;
+
+					if ( ( data = IDOS->ExamineObjectTags ( EX_StringName, tempbuf, TAG_END ) ) )
+					{
+						if ( IDOS->CompareDates ( &data->Date, &dir->dirstamp ) != 0 )
 						{
-							IDOS->FreeDosObject(DOS_EXAMINEDATA, data);
+							IDOS->FreeDosObject ( DOS_EXAMINEDATA, data );
 							continue;
 						}
-						IDOS->FreeDosObject(DOS_EXAMINEDATA, data);
+						IDOS->FreeDosObject ( DOS_EXAMINEDATA, data );
 					}
 					else
 					{
 						continue;
 					}
 
-					if(!onlyreturn)
-						go_to_buffer(win, dir);
+					if ( ! onlyreturn )
+					{
+						go_to_buffer ( win, dir );
+					}
+
 					ret = 1;
 					break;
 				}
 			}
 		}
-		if(ret)
+		if ( ret )
+		{
 			break;
-		if(canchecklocks)
+		}
+
+		if ( canchecklocks )
+		{
 			checklocks = 1;
+		}
 		else
+		{
 			break;
+		}
 	}
-	IDOS->UnLock(lock);
-	if(config->errorflags & ERROR_ENABLE_DOS)
+	IDOS->UnLock ( lock );
+	if ( config->errorflags & ERROR_ENABLE_DOS )
 	{
-		IDOS->SetProcWindow(Window);
+		IDOS->SetProcWindow ( Window );
 	}
 
-	return ((ret) ? dir : NULL);
+	return ( ( ret ) ? dir : NULL );
 
 failed:
 	return NULL;
@@ -412,264 +528,350 @@ failed:
 
 /* Checks all buffers for a pathname and changes it to the new pathname if found */
 
-void renamebuffers(char *old, char *new)
+void
+renamebuffers ( char * old, char * new )
 {
-	int a, win;
-	struct DirectoryWindow *dir;
+	struct DirectoryWindow * dir;
 
-	for(win = 0; win < 2; win++)
+	int win;
+	int a;
+
+	for ( win = 0; win < 2; win++ )
 	{
 		dir = dopus_firstwin[win];
-		for(a = 0; a < data_buffer_count[win]; a++)
+		for ( a = 0; a < data_buffer_count[win]; a++ )
 		{
-			if(replacepart(dir->directory, old, new) && dopus_curwin[win] == dir)
+			if ( replacepart ( dir->directory, old, new ) && dopus_curwin[win] == dir )
 			{
-				strlcpy(str_pathbuffer[win], dir->directory, sizeof(str_pathbuffer[0]));
-				checkdir(str_pathbuffer[win], &path_strgadget[win]);
+				strlcpy ( str_pathbuffer[win], dir->directory, sizeof ( str_pathbuffer[0] ) );
+				checkdir ( str_pathbuffer[win], &path_strgadget[win] );
 			}
 			dir = dir->next;
 		}
 	}
 }
 
-int replacepart(char *string, char *old, char *new)
+int
+replacepart ( char * string, char * old, char * new )
 {
-	int oldlen, stringlen;
-	char tempbuf[256];
+	char   tempbuf[256];
+	size_t oldlen;
 
-	oldlen = strlen(old);
-	if(strncmp(string, old, oldlen))
-		return (0);
-	if((stringlen = strlen(string)) > oldlen)
+	oldlen = strlen ( old );
+
+	if ( strncmp ( string, old, oldlen ) )
 	{
-		stringlen -= oldlen;
-		strlcpy(tempbuf, &string[oldlen], stringlen);
-		tempbuf[stringlen] = 0;
+		return ( 0 );
 	}
-	else
-		stringlen = 0;
-	strlcpy(string, new, 256);
-	if(stringlen > 0)
-		strlcat(string, tempbuf, 256);
-	return (1);
+
+	if ( strlcpy ( tempbuf, new, sizeof ( tempbuf ) ) >= sizeof ( tempbuf )
+		 || strlcat ( tempbuf, string + oldlen, sizeof ( tempbuf ) ) >= sizeof ( tempbuf ) )
+	{
+		return ( 0 );
+	}
+
+	strlcpy ( string, tempbuf, sizeof ( tempbuf ) );
+	return ( 1 );
 }
 
 /* Generates a list of all available buffers in a window */
 
-void dolistbuffers(int destwin)
+void
+dolistbuffers ( int destwin )
 {
-	int a, b, c, win;
-	struct DateStamp ds;
-	struct DirectoryWindow *dir;
+	struct DirectoryWindow * dir;
+	struct DateStamp		 ds;
+
 	char name[2];
+	int	 win;
+	int	 a;
+	int	 b;
+	int	 c;
 
-	if(status_iconified)
+	if ( status_iconified )
+	{
 		return;
-	makespecialdir(destwin, globstring[STR_BUFFER_LIST_TITLE]);
+	}
 
-	busy();
-	b = 0 /*scrdata_dispwin_nchars[destwin] */ ;
+	makespecialdir ( destwin, globstring[STR_BUFFER_LIST_TITLE] );
+
+	busy ();
+	b		= 0 /*scrdata_dispwin_nchars[destwin] */;
 	name[0] = 0;
-	IDOS->DateStamp(&ds);
-	for(win = 0; win < 2; win++)
+	IDOS->DateStamp ( &ds );
+	for ( win = 0; win < 2; win++ )
 	{
 		dir = dopus_firstwin[win];
-		for(a = 0; a < data_buffer_count[win]; a++)
+		for ( a = 0; a < data_buffer_count[win]; a++ )
 		{
-			if(dir->directory[0])
+			if ( dir->directory[0] )
 			{
-				addfile(dopus_curwin[destwin], destwin, name, 0, ENTRY_CUSTOM, &ds, dir->directory, 0, CUSTOMENTRY_BUFFERLIST, FALSE, dir->directory, NULL, 0, 0);
-				if((c = strlen(dir->directory)) > b)
+				addfile ( dopus_curwin[destwin], destwin, name, 0, ENTRY_CUSTOM, &ds, dir->directory, 0, CUSTOMENTRY_BUFFERLIST,
+						  FALSE, dir->directory, NULL, 0, 0 );
+
+				if ( ( c = strlen ( dir->directory ) ) > b )
+				{
 					b = c;
+				}
 			}
 			dir = dir->next;
 		}
 	}
 	b *= scrdata_font_xsize;
 	b += 2;
-	if(b < scrdata_dispwin_nchars[destwin])
+
+	if ( b < scrdata_dispwin_nchars[destwin] )
+	{
 		b = scrdata_dispwin_nchars[destwin];
+	}
+
 	dopus_curwin[destwin]->hlen = b;
-	refreshwindow(destwin, 3);
-	unbusy();
-	okay();
+	refreshwindow ( destwin, 3 );
+	unbusy ();
+	okay ();
 }
 
 /* Check if buffer is a special buffer, and return to normal if so */
 
-int checkcurrentbuffer(int win)
+int
+checkcurrentbuffer ( int win )
 {
-	if(dopus_curwin[win] == dopus_specialwin[win])
+	if ( dopus_curwin[win] == dopus_specialwin[win] )
 	{
 		dopus_curwin[win] = dopus_oldwin[win];
-		return (1);
+		return ( 1 );
 	}
-	return (0);
+	return ( 0 );
 }
 
 /* Send message to custom entry handler */
 
-void userentrymessage(struct DirectoryWindow *dir, struct Directory *entry, int type)
+static struct MsgPort * userentry_reply_port;
+static U32				userentry_replies_pending;
+
+static BOOL
+collect_userentry_reply ( struct RexxMsg * wanted )
 {
-	struct RexxMsg *msg, *reply;
-	struct MsgPort *port;
-	int fail = 0;
+	struct RexxMsg * reply;
 
-	/* If no customhandler installed or rexx library is not there, return */
-	if(!dir->custhandler[0])	// || !RexxSysBase)
-		return;
+	BOOL found;
 
-	/* Attempt to create the message packet */
-	if(!(msg = IRexxSys->CreateRexxMsg(general_port, NULL, str_arexx_portname)))
-		fail = 1;
-	else
+	found = FALSE;
+
+	while ( ( reply = (struct RexxMsg *)IExec->GetMsg ( userentry_reply_port ) ) )
 	{
-		/* Set message type (and argument count of 4) */
-		msg->rm_Action = RXFUNC | 4;
+		if ( reply == wanted )
+		{
+			found = TRUE;
+		}
 
-		/* Fill out argument pointers.
-
-		   Arg0   = operation type
-		   Arg1   = entry number
-		   Arg2   = entry text
-		   Arg3   = userdata          */
-
-		msg->rm_Args[0] = (STR) type;
-		msg->rm_Args[1] = entry->name;
-		msg->rm_Args[2] = entry->comment;
-		msg->rm_Args[3] = (STR) entry->protection;
-
-		/* Fill in the message correctly.
-		   Arguments are integer/string/string/integer
-		   1       0      0      1       = 9 */
-
-		if(!(IRexxSys->FillRexxMsg(msg, 4, 9)))
-			fail = 1;
+		IRexxSys->ClearRexxMsg ( reply, 4 );
+		IRexxSys->DeleteRexxMsg ( reply );
+		userentry_replies_pending--;
 	}
 
-	/* If we failed to create the message properly, release it and return */
-	if(fail)
+	return ( found );
+}
+
+BOOL
+drain_userentry_replies ( BOOL closing )
+{
+	if ( ! userentry_reply_port )
 	{
-		if(msg)
-			IRexxSys->DeleteRexxMsg(msg);
-		doerror(ERROR_NO_FREE_STORE);
-		return;
+		return ( TRUE );
 	}
 
-	/* Forbid() to find the port */
-	IExec->Forbid();
-	if(!(port = IExec->FindPort(dir->custhandler)))
+	collect_userentry_reply ( NULL );
+
+	if ( closing )
 	{
-		char message[200];
+		while ( userentry_replies_pending )
+		{
+			IExec->Wait ( rexx_signalbit );
+			rexx_dispatch ( 0 );
+		}
 
-		/* Port was not out there; put up an error requester */
-		snprintf(message, sizeof(message), globstring[STR_CUSTPORT_NOT_FOUND], dir->custhandler);
-		simplerequest(TDRIMAGE_ERROR, message, str_okaystring, NULL);
+		IExec->FreeSysObject ( ASOT_PORT, userentry_reply_port );
+		userentry_reply_port = NULL;
+	}
 
-		/* Clear message and return */
-		IRexxSys->ClearRexxMsg(msg, 4);
-		IRexxSys->DeleteRexxMsg(msg);
-		IExec->Permit();
+	return ( userentry_replies_pending == 0 );
+}
+
+void
+userentrymessage ( struct DirectoryWindow * dir, struct Directory * entry, int type )
+{
+	struct MsgPort * handler_port;
+	struct RexxMsg * msg;
+
+	char message[200];
+	U32	 signals;
+
+	if ( ( ! dir->custhandler[0] ) || ( ! IRexxSys ) || ( ! arexx_port ) )
+	{
 		return;
 	}
 
-	/* Turn busy pointer on and send the message */
-	busy();
-	IExec->PutMsg(port, (struct Message *)msg);
-
-	IExec->Permit();
-	IExec->SetSignal(0, SIGBREAKF_CTRL_C);
-
-	for(;;)
+	if ( ! userentry_reply_port )
 	{
-		/* If abort sequence hit, break out immediately. The message is now lost to us, we can never free it */
-		if((IExec->Wait(1 << general_port->mp_SigBit | SIGBREAKF_CTRL_C)) & SIGBREAKF_CTRL_C)
+		userentry_reply_port
+			= IExec->AllocSysObjectTags ( ASOT_PORT, ASOPORT_AllocSig, FALSE, ASOPORT_Signal, arexx_port->mp_SigBit,
+										  ASOPORT_Action, PA_SIGNAL, ASOPORT_Target, main_proc, TAG_END );
+
+		if ( ! userentry_reply_port )
+		{
+			doerror ( ERROR_NO_FREE_STORE );
+
+			return;
+		}
+	}
+
+	msg = IRexxSys->CreateRexxMsg ( userentry_reply_port, NULL, str_arexx_portname );
+
+	if ( ! msg )
+	{
+		doerror ( ERROR_NO_FREE_STORE );
+
+		return;
+	}
+
+	msg->rm_Action	= RXFUNC | 4;
+	msg->rm_Args[0] = (STR)type;
+	msg->rm_Args[1] = entry->name;
+	msg->rm_Args[2] = entry->comment;
+	msg->rm_Args[3] = (STR)entry->protection;
+
+	if ( ! IRexxSys->FillRexxMsg ( msg, 4, 9 ) )
+	{
+		IRexxSys->DeleteRexxMsg ( msg );
+		doerror ( ERROR_NO_FREE_STORE );
+
+		return;
+	}
+
+	IExec->SetSignal ( 0, SIGBREAKF_CTRL_C );
+	IExec->Forbid ();
+	handler_port = IExec->FindPort ( dir->custhandler );
+
+	if ( handler_port )
+	{
+		userentry_replies_pending++;
+		IExec->PutMsg ( handler_port, (struct Message *)msg );
+	}
+
+	IExec->Permit ();
+
+	if ( ! handler_port )
+	{
+		IRexxSys->ClearRexxMsg ( msg, 4 );
+		IRexxSys->DeleteRexxMsg ( msg );
+		snprintf ( message, sizeof ( message ), globstring[STR_CUSTPORT_NOT_FOUND], dir->custhandler );
+		simplerequest ( TDRIMAGE_ERROR, message, str_okaystring, NULL );
+
+		return;
+	}
+
+	busy ();
+
+	while ( ! collect_userentry_reply ( msg ) )
+	{
+		signals = IExec->Wait ( rexx_signalbit | SIGBREAKF_CTRL_C );
+
+		if ( signals & SIGBREAKF_CTRL_C )
 		{
 			status_haveaborted = status_justabort = 0;
 			break;
 		}
-
-		/* If message has been replied, free it and break out */
-		if((reply = (struct RexxMsg *)IExec->GetMsg(general_port)))
-		{
-			IRexxSys->ClearRexxMsg(msg, 4);
-			IRexxSys->DeleteRexxMsg(msg);
-			break;
-		}
 	}
-	unbusy();
-	okay();
+
+	/* Restore any ARexx work signaled while the custom handler was active. */
+	IExec->Signal ( (struct Task *)main_proc, rexx_signalbit );
+	unbusy ();
+	okay ();
 }
 
 /* Opens the "special" dir in the window for a custom list */
 
-void makespecialdir(int win, char *title)
+void
+makespecialdir ( int win, char * title )
 {
-	freedir(dopus_specialwin[win], win);
-	if(dopus_curwin[win] != dopus_specialwin[win])
+	freedir ( dopus_specialwin[win], win );
+	if ( dopus_curwin[win] != dopus_specialwin[win] )
 	{
 		dopus_oldwin[win] = dopus_curwin[win];
 		dopus_curwin[win] = dopus_specialwin[win];
 	}
-	strlcpy(dopus_curwin[win]->diskname, title, sizeof(dopus_curwin[win]->diskname));
+	strlcpy ( dopus_curwin[win]->diskname, title, sizeof ( dopus_curwin[win]->diskname ) );
 	str_pathbuffer[win][0] = 0;
-	checkdir(str_pathbuffer[win], &path_strgadget[win]);
-	freedir(dopus_curwin[win], win);
+	checkdir ( str_pathbuffer[win], &path_strgadget[win] );
+	freedir ( dopus_curwin[win], win );
 	dopus_curwin[win]->diskfree = dopus_curwin[win]->disktot = dopus_curwin[win]->diskblock = -1;
 }
 
 /* Checks buffers to see if they need re-reading */
 
-void check_old_buffer(int win)
+void
+check_old_buffer ( int win )
 {
-	int reread = 0;
+	int reread;
 
-	if(config->dirflags & DIRFLAGS_REREADOLD && dopus_curwin[win]->directory[0])
+	reread = 0;
+
+	if ( config->dirflags & DIRFLAGS_REREADOLD && dopus_curwin[win]->directory[0] )
 	{
-		if(dopus_curwin[win]->firstentry && ((dopus_curwin[win]->firstentry->type == ENTRY_CUSTOM) || (dopus_curwin[win]->firstentry->type == ENTRY_DEVICE) || (dopus_curwin[win]->flags & DWF_ARCHIVE)))
+		if ( dopus_curwin[win]->flags & DWF_ABORTED )
+		{
+			reread = 1;
+		}
+		else if ( dopus_curwin[win]->firstentry
+				  && ( ( dopus_curwin[win]->firstentry->type == ENTRY_CUSTOM )
+					   || ( dopus_curwin[win]->firstentry->type == ENTRY_DEVICE )
+					   || ( dopus_curwin[win]->flags & DWF_ARCHIVE ) ) )
 		{
 			return;
 		}
 		else
 		{
-			struct ExamineData *data = NULL;
+			struct ExamineData * data;
 
-			IDOS->SetProcWindow((PTR)-1L);
+			data = NULL;
 
-			if((data = IDOS->ExamineObjectTags(EX_StringName, dopus_curwin[win]->directory, TAG_END)))
+			IDOS->SetProcWindow ( (PTR)-1L );
+
+			if ( ( data = IDOS->ExamineObjectTags ( EX_StringName, dopus_curwin[win]->directory, TAG_END ) ) )
 			{
-				if(IDOS->CompareDates(&dopus_curwin[win]->dirstamp, &data->Date) != 0)
+				if ( IDOS->CompareDates ( &dopus_curwin[win]->dirstamp, &data->Date ) != 0 )
 				{
 					reread = 1;
 				}
-				else if(!(config->dirflags & DIRFLAGS_EXPANDPATHS) && dopus_curwin[win]->volumename[0])
+				else if ( ! ( config->dirflags & DIRFLAGS_EXPANDPATHS ) && dopus_curwin[win]->volumename[0] )
 				{
 
 					char rootname[256];
 
-					strlcpy(rootname, dopus_curwin[win]->directory, sizeof(rootname));
-					if(getroot(rootname, NULL) && (strcmp(rootname, dopus_curwin[win]->volumename)) != 0)
+					strlcpy ( rootname, dopus_curwin[win]->directory, sizeof ( rootname ) );
+					if ( getroot ( rootname, NULL ) && ( strcmp ( rootname, dopus_curwin[win]->volumename ) ) != 0 )
 					{
 						reread = 1;
 					}
 				}
-				IDOS->FreeDosObject(DOS_EXAMINEDATA, data);
+				IDOS->FreeDosObject ( DOS_EXAMINEDATA, data );
 			}
 
-			if(config->errorflags & ERROR_ENABLE_DOS)
+			if ( config->errorflags & ERROR_ENABLE_DOS )
 			{
-				IDOS->SetProcWindow(Window);
+				IDOS->SetProcWindow ( Window );
 			}
 		}
-		if(reread)
+		if ( reread )
 		{
 			struct DirWindowPars notifypars;
 
 			notifypars.reselection_list = NULL;
-			makereselect(&notifypars, win);
-			startgetdir(win, SGDFLAGS_REREADINGOLD);
-			doreselect(&notifypars, 0);
-			makereselect(&notifypars, -1);
+			makereselect ( &notifypars, win );
+			startgetdir ( win, SGDFLAGS_REREADINGOLD );
+			doreselect ( &notifypars, 0 );
+			makereselect ( &notifypars, -1 );
 		}
 	}
 	return;
@@ -677,38 +879,48 @@ void check_old_buffer(int win)
 
 /* Refresh the display of a window */
 
-void refreshwindow(int win, int type)
+void
+refreshwindow ( int win, int type )
 {
-	if(win > -1)
+	if ( win > -1 )
 	{
-		if(dopus_curwin[win]->offset > dopus_curwin[win]->total - scrdata_dispwin_lines)
-			dopus_curwin[win]->offset = dopus_curwin[win]->total - scrdata_dispwin_lines;
-		if(dopus_curwin[win]->offset < 0)
-			dopus_curwin[win]->offset = 0;
-
-		if(type & 1)
+		if ( dopus_curwin[win]->offset > dopus_curwin[win]->total - scrdata_dispwin_lines )
 		{
-			fixprop(win);
-			fixhorizprop(win);
+			dopus_curwin[win]->offset = dopus_curwin[win]->total - scrdata_dispwin_lines;
 		}
-		if(type & 2)
-			displayname(win, 1);
+
+		if ( dopus_curwin[win]->offset < 0 )
+		{
+			dopus_curwin[win]->offset = 0;
+		}
+
+		if ( type & 1 )
+		{
+			fixprop ( win );
+			fixhorizprop ( win );
+		}
+		if ( type & 2 )
+		{
+			displayname ( win, 1 );
+		}
+
 		dopus_curwin[win]->oldoff = dopus_curwin[win]->oldhoff = -1;
-		displaydir(win);
+		displaydir ( win );
 	}
 }
 
 /* Move to a buffer */
 
-void go_to_buffer(int win, struct DirectoryWindow *dir)
+void
+go_to_buffer ( int win, struct DirectoryWindow * dir )
 {
-	endnotify(win);
+	endnotify ( win );
 	dopus_curwin[win] = dir;
-	strlcpy(str_pathbuffer[win], dir->directory, sizeof(str_pathbuffer[win]));
-	checkdir(str_pathbuffer[win], &path_strgadget[win]);
-	checksize(win);
-	check_old_buffer(win);
-	refreshwindow(win, 1);
-	doselinfo(win);
-	startnotify(win);
+	strlcpy ( str_pathbuffer[win], dir->directory, sizeof ( str_pathbuffer[win] ) );
+	checkdir ( str_pathbuffer[win], &path_strgadget[win] );
+	checksize ( win );
+	check_old_buffer ( win );
+	refreshwindow ( win, 1 );
+	doselinfo ( win );
+	startnotify ( win );
 }

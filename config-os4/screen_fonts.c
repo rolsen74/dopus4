@@ -30,128 +30,159 @@ the existing commercial status of Directory Opus 5.
 #include <ctype.h>
 #include "config.h"
 
-#define ABS(x) ((x)<0?-(x):(x))
-
 int initfontlist(int num, int move, int flags)
 {
-	int a, b, dist = 0, one, val, size = -1;
-	char name[80], *ptr;
+	char name[sizeof(config->fontbufs[0]) + sizeof(".font")];
+	char ***sizeLists;
+	char *extension;
+	int family;
+	int size;
+	int row;
 
-	if(!fontlist)
-		return (0);
-	if(!flags)
-		fontlistview.items = fontlist;
-	else if(flags == FFLAG_8ONLY)
+	fontlistview.itemselected = -1;
+	fontsizelistview.itemselected = -1;
+	fontsizelistview.items = NULL;
+	fontlistview.items = fontlist;
+	sizeLists = fontsizelist;
+
+	if ( flags == FFLAG_8ONLY )
+	{
 		fontlistview.items = only8list;
-	else if(flags == FFLAG_NOPROP)
-		fontlistview.items = noproplist;
-	strlcpy(name, config->fontbufs[num], sizeof(name));
-	if((ptr = strstri(name, ".font")))
-	{
-		*ptr = 0;
 	}
-	for(a = 0;; a++)
+	else if ( flags == FFLAG_NOPROP )
 	{
-		if(!fontlistview.items[a])
-			break;
-		if(strcmp(name, fontlistview.items[a]) == 0)
+		fontlistview.items = noproplist;
+		sizeLists = nopropsizelist;
+	}
+
+	strlcpy(name, config->fontbufs[num], sizeof(name));
+	extension = strstri(name, ".font");
+
+	if ( extension )
+	{
+		*extension = 0;
+	}
+
+	size = config->fontsizes[num];
+
+	for ( family = 0; ( fontlistview.items ) && ( fontlistview.items[family] ); ++family )
+	{
+		if ( strcasecmp(name, fontlistview.items[family]) == 0 )
 		{
-			fontlistview.itemselected = a;
-			if(move)
+			fontlistview.itemselected = family;
+
+			if ( ( move ) && ( ( family < fontlistview.topitem ) || ( family >= fontlistview.topitem + fontlistview.lines ) ) )
 			{
-				if(a < fontlistview.topitem || a > fontlistview.topitem + 7)
-					fontlistview.topitem = a;
+				fontlistview.topitem = family;
 			}
-			if(fontsizelist)
+
+			if ( flags == FFLAG_8ONLY )
 			{
-				if(!flags)
-					fontsizelistview.items = fontsizelist[a];
-				else if(flags == FFLAG_8ONLY)
-					fontsizelistview.items = only8sizelist;
-				else if(flags == FFLAG_NOPROP)
-					fontsizelistview.items = nopropsizelist[a];
-				if(fontsizelistview.items)
-				{
-					one = -1;
-					for(b = 0;; b++)
-					{
-						if(!fontsizelistview.items[b])
-							break;
-						if((val = atoi(fontsizelistview.items[b])) == (int)config->fontsizes[num])
-						{
-							fontsizelistview.itemselected = b;
-							if(move)
-							{
-								if(b < fontsizelistview.topitem || b > fontsizelistview.topitem + fontsizelistview.lines)
-									fontsizelistview.topitem = b;
-							}
-							one = -1;
-							break;
-						}
-						else if(one == -1 || ABS((val - (int)config->fontsizes[num])) < dist)
-						{
-							dist = ABS((val - (int)config->fontsizes[num]));
-							one = b;
-						}
-					}
-					if(one != -1)
-					{
-						size = config->fontsizes[num];
-						snprintf(fontsize_buf, sizeof(fontsize_buf), "%d", size);
-						IDOpus->RefreshStrGad(&fontsizegadget, Window);
-						fontsizelistview.itemselected = -1;
-					}
-					else
-						size = (int)config->fontsizes[num];
-				}
+				fontsizelistview.items = only8sizelist;
 			}
+			else
+			{
+				fontsizelistview.items = sizeLists[family];
+			}
+
 			break;
 		}
 	}
-	IDOpus->RefreshListView(&fontlistview, 2);
-	if(size > -1)
+
+	if ( fontsizelistview.items )
 	{
-		strlcat(name, ".font", sizeof(name));
-		dofontdemo(name, size, sizeof(name));
+		for ( row = 0; fontsizelistview.items[row]; ++row )
+		{
+			if ( atoi(fontsizelistview.items[row]) == size )
+			{
+				fontsizelistview.itemselected = row;
+
+				if ( ( move ) && ( ( row < fontsizelistview.topitem ) || ( row >= fontsizelistview.topitem + fontsizelistview.lines ) ) )
+				{
+					fontsizelistview.topitem = row;
+				}
+
+				break;
+			}
+		}
 	}
-	return (size);
+
+	if ( ( fontsizelistview.itemselected < 0 ) && ( size > 0 ) )
+	{
+		snprintf(fontsize_buf, sizeof(fontsize_buf), "%d", size);
+	}
+	else
+	{
+		fontsize_buf[0] = 0;
+	}
+
+	IDOpus->RefreshStrGad(&fontsizegadget, Window);
+	IDOpus->RefreshListView(&fontlistview, 2);
+	strlcat(name, ".font", sizeof(name));
+	dofontdemo(name, size, sizeof(name));
+
+	return( size );
 }
 
 void sortfontlist(struct AvailFonts *avail, int num, int type)
 {
-	int gap, i, j, k;
+	int gap;
+	int i;
+	int j;
+	int k;
 
 	for(gap = num / 2; gap > 0; gap /= 2)
+	{
 		for(i = gap; i < num; i++)
+		{
 			for(j = i - gap; j >= 0; j -= gap)
 			{
 				k = j + gap;
 				if(type == 0)
 				{
 					if(strcasecmp((STR)avail[j].af_Attr.ta_Name, (STR)avail[k].af_Attr.ta_Name) <= 0)
+					{
 						break;
+					}
 				}
 				else
 				{
 					if(strcasecmp((STR)avail[j].af_Attr.ta_Name, (STR)avail[k].af_Attr.ta_Name))
+					{
 						break;
+					}
+
 					if(avail[j].af_Attr.ta_YSize <= avail[k].af_Attr.ta_YSize)
+					{
 						break;
+					}
 				}
 				SwapMem((STR)&avail[j], (STR)&avail[k], sizeof(struct AvailFonts));
 			}
+		}
+	}
 }
 
 void dofontdemo(STRPTR name, int size, int namesize)
 {
+	struct Region *previousRegion;
+	struct TextExtent textExtent;
+	struct Region *region;
 	struct TextFont *font;
-	struct Region *reg, *oldreg = NULL;
 	struct Rectangle clip;
-	char buf[2][256];
-	int y, c, l, a;
+
+	char previewName[80];
+	char sample[2][256];
+	int baseline;
+	BOOL hasClip;
+	int letter;
+	int count;
+	int index;
+	int row;
+	int x;
 
 	clip.MinX = x_off + 146;
-	clip.MinY = y_off + 93;
+	clip.MinY = y_off + 94;
 	clip.MaxX = x_off + 611;
 	clip.MaxY = y_off + 167;
 	IDOpus->Do3DBox(rp, x_off + 146, y_off + 93, 468, 76, screen_pens[config->gadgetbotcol].pen, screen_pens[config->gadgettopcol].pen);
@@ -160,52 +191,104 @@ void dofontdemo(STRPTR name, int size, int namesize)
 	IGraphics->SetAPen(rp, screen_pens[1].pen);
 	busy();
 	IDOpus->UScoreText(rp, cfg_string[STR_LOADING_FONT], x_off + 329, y_off + 133, -1);
-	if((font = getfont(name, &size, 0, namesize)))
+
+	strlcpy(previewName, name, namesize < sizeof(previewName) ? namesize : sizeof(previewName));
+	font = NULL;
+
+	if ( size > 0 )
 	{
-		IGraphics->SetAPen(rp, screen_pens[0].pen);
-		IGraphics->RectFill(rp, x_off + 146, y_off + 94, x_off + 613, y_off + 167);
-		IGraphics->SetAPen(rp, screen_pens[1].pen);
+		font = getfont(previewName, &size, 0, sizeof(previewName));
+	}
+
+	IGraphics->SetAPen(rp, screen_pens[0].pen);
+	IGraphics->RectFill(rp, x_off + 146, y_off + 94, x_off + 613, y_off + 167);
+	IGraphics->SetAPen(rp, screen_pens[1].pen);
+
+	if ( ( font ) && ( font->tf_YSize ) && ( strcasecmp(previewName, name) == 0 ) )
+	{
 		IGraphics->SetFont(rp, font);
-		if((reg = IGraphics->NewRegion()))
+		region = NULL;
+		previousRegion = NULL;
+		hasClip = FALSE;
+
+		if ( ( ILayers ) && ( Window->WLayer ) )
 		{
-			IGraphics->OrRectRegion(reg, &clip);
-			oldreg = ILayers->InstallClipRegion(Window->WLayer, reg);
-			l = 255;
+			region = IGraphics->NewRegion();
+
+			if ( ( region ) && ( IGraphics->OrRectRegion(region, &clip) ) )
+			{
+				previousRegion = ILayers->InstallClipRegion(Window->WLayer, region);
+				hasClip = TRUE;
+			}
 		}
-		else
-			l = 464 / font->tf_XSize;
-		y = font->tf_Baseline;
-		c = 'a';
-		for(a = 0; a < 256; a++)
+
+		letter = 'a';
+
+		for ( index = 0; index < sizeof(sample[0]); ++index )
 		{
-			buf[0][a] = c++;
-			if(c == '{')
-				c = '0';
+			sample[0][index] = letter;
+			sample[1][index] = isupper(letter) ? IUtility->ToLower(letter) : IUtility->ToUpper(letter);
+			++letter;
+
+			if ( letter == '{' )
+			{
+				letter = '0';
+			}
 		}
-		for(a = 0; a < 256; a++)
+
+		row = 0;
+
+		for ( baseline = clip.MinY + font->tf_Baseline; baseline - font->tf_Baseline <= clip.MaxY; baseline += font->tf_YSize )
 		{
-			if(isupper(buf[0][a]))
-				buf[1][a] = IUtility->ToLower(buf[0][a]);
-			else
-				buf[1][a] = IUtility->ToUpper(buf[0][a]);
+			x = clip.MinX + 2;
+			count = sizeof(sample[row]);
+
+			if ( ! hasClip )
+			{
+				count = IGraphics->TextFit(rp, sample[row], count, &textExtent, NULL, 1, clip.MaxX - x + 1, clip.MaxY - clip.MinY + 1);
+
+				if ( ( ! count ) || ( baseline + textExtent.te_Extent.MinY < clip.MinY ) || ( baseline + textExtent.te_Extent.MaxY > clip.MaxY ) )
+				{
+					break;
+				}
+
+				if ( x + textExtent.te_Extent.MinX < clip.MinX )
+				{
+					x = clip.MinX - textExtent.te_Extent.MinX;
+				}
+
+				if ( x + textExtent.te_Extent.MaxX > clip.MaxX )
+				{
+					break;
+				}
+			}
+
+			IGraphics->Move(rp, x, baseline);
+			IGraphics->Text(rp, sample[row], count);
+			row ^= 1;
 		}
-		a = 0;
-		while(y < 76 + font->tf_Baseline)
+
+		if ( hasClip )
 		{
-			IGraphics->Move(rp, x_off + 148, y + y_off + 94);
-			IGraphics->Text(rp, buf[a], l);
-			a = a ? 0 : 1;
-			y += font->tf_YSize;
+			ILayers->InstallClipRegion(Window->WLayer, previousRegion);
 		}
-		if(reg)
+
+		if ( region )
 		{
-			ILayers->InstallClipRegion(Window->WLayer, oldreg);
-			IGraphics->DisposeRegion(reg);
+			IGraphics->DisposeRegion(region);
 		}
+
 		IGraphics->SetFont(rp, tfont);
-		IGraphics->CloseFont(font);
 	}
 	else
+	{
 		IDOpus->UScoreText(rp, cfg_string[STR_FONT_COULD_NOT_BE_LOADED], x_off + 289, y_off + 133, -1);
+	}
+
+	if ( font )
+	{
+		IGraphics->CloseFont(font);
+	}
+
 	unbusy();
 }

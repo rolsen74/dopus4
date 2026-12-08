@@ -62,63 +62,81 @@
 
 void _DOpus_FixSliderPot(struct DOpusIFace *Self, struct Window *win, struct Gadget *gad, int off, int count, int lines, int show)
 {
-	USHORT vert, vh, gh, ih, te, oh;
-	float div;
+	struct PropInfo *property;
 	struct Image *image;
-	struct PropInfo *pinfo;
+
+	BOOL vertical;
+	int position;
+	int previous;
+	int64 range;
+	USHORT pot;
+	int track;
+	int knob;
+
+	if ( ( ! gad ) || ( ! gad->SpecialInfo ) )
+	{
+		return;
+	}
+
+	property = (struct PropInfo *)gad->SpecialInfo;
+	range = (int64)count - (lines > 0 ? lines : 0);
+	pot = 0;
+	vertical = ( property->Flags & FREEVERT ) != 0;
+
+	if ( ( range > 0 ) && ( off > 0 ) )
+	{
+		pot = off >= range ? 0xffff : (uint64)off * 0xffff / range;
+	}
+
+	if ( vertical )
+	{
+		property->VertPot = pot;
+	}
+	else
+	{
+		property->HorizPot = pot;
+	}
+
+	if ( property->Flags & AUTOKNOB )
+	{
+		if ( ( show ) && ( win ) )
+		{
+			IIntuition->NewModifyProp(gad, win, NULL, property->Flags, property->HorizPot,
+				property->VertPot, property->HorizBody, property->VertBody, 1);
+		}
+
+		return;
+	}
 
 	image = (struct Image *)gad->GadgetRender;
-	pinfo = (struct PropInfo *)gad->SpecialInfo;
-	if(pinfo->Flags & FREEVERT)
+
+	if ( ! image )
 	{
-		vh = 0;
-		gh = gad->Height;
-		ih = image->Height;
-	}
-	else
-	{
-		vh = 1;
-		gh = gad->Width;
-		ih = image->Width;
+		return;
 	}
 
-	if(count <= lines)
-		vert = 0;
-	else
-		vert = ((float)off * 0xffff) / (count - lines);
-	if(vert == 0)
-		te = 0;
-	else
+	track = vertical ? gad->Height : gad->Width;
+	knob = vertical ? image->Height : image->Width;
+	position = 0;
+
+	if ( ( knob >= 0 ) && ( track > knob ) )
 	{
-		div = (float)0xffff / (float)vert;
-		if(div == 0)
-			div = 1;
-		te = (int)((float)((float)(gh - ih) / div));
-	}
-	if(vh)
-		pinfo->HorizPot = vert;
-	else
-		pinfo->VertPot = vert;
-	if(pinfo->Flags & AUTOKNOB)
-	{
-		if(show && win)
-			IIntuition->NewModifyProp(gad, win, NULL, pinfo->Flags, pinfo->HorizPot, pinfo->VertPot, pinfo->HorizBody, pinfo->VertBody, 1);
-	}
-	else
-	{
-		if(vh)
-		{
-			oh = image->LeftEdge;
-			image->LeftEdge = te;
-		}
-		else
-		{
-			oh = image->TopEdge;
-			image->TopEdge = te;
-		}
-		if(show && win && (oh != te || show == 2))
-			Self->ShowSlider(win, gad);
+		position = (uint32)(track - knob) * pot / 0xffff;
 	}
 
-	return;
+	if ( vertical )
+	{
+		previous = image->TopEdge;
+		image->TopEdge = position;
+	}
+	else
+	{
+		previous = image->LeftEdge;
+		image->LeftEdge = position;
+	}
+
+	if ( ( show ) && ( win ) && ( ( previous != position ) || ( show == 2 ) ) )
+	{
+		Self->ShowSlider(win, gad);
+	}
 }

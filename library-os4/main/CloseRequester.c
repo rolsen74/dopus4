@@ -57,13 +57,29 @@
 
 void _DOpus_CloseRequester(struct DOpusIFace *Self, struct RequesterBase *reqbase)
 {
-	if(reqbase->rb_window)
+	if ( ! reqbase )
+	{
+		return;
+	}
+
+	if ( reqbase->rb_window )
 	{
 		IIntuition->CloseWindow(reqbase->rb_window);
 		reqbase->rb_window = NULL;
 	}
-	if((reqbase->rb_privateflags & RBP_CLOSEFONT) && reqbase->rb_font)
-		IGraphics->CloseFont(reqbase->rb_font);
+	if ( ( reqbase->rb_privateflags & RBP_CLOSEFONT ) && ( reqbase->rb_font ) )
+	{
+		if ( ( reqbase->rb_extend ) && ( reqbase->rb_extend->Font == reqbase->rb_font ) )
+		{
+			reqbase->rb_extend->Font = NULL;
+		}
 
+		IGraphics->CloseFont(reqbase->rb_font);
+		reqbase->rb_font = NULL;
+	}
+
+	reqbase->rb_privateflags &= ~RBP_CLOSEFONT;
 	Self->LFreeRemember(&reqbase->rb_memory);
+	reqbase->rb_privatedata = NULL;
+	reqbase->rb_objects = NULL;
 }

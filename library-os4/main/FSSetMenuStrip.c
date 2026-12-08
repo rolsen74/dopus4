@@ -60,30 +60,49 @@
 
 int _DOpus_FSSetMenuStrip(struct DOpusIFace *Self, struct Window *window, struct Menu *firstmenu)
 {
-	struct Menu *menu;
-	struct MenuItem *item;
-	struct DrawInfo *drinfo;
-	int fpen, bpen;
-	int y, offset, xpos = 0, iwidth, comwidth, checkwidth;
 	struct IntuiText testtext;
 	struct TextAttr testattr;
+	struct DrawInfo *drinfo;
+	struct MenuItem *item;
+	struct Menu *menu;
+
+	int checkwidth;
+	int comwidth;
+	int offset;
+	int iwidth;
+	int fpen;
+	int bpen;
+	int xpos;
+	int y;
+
+	xpos = 0;
 
 	comwidth = COMMWIDTH;
 	checkwidth = CHECKWIDTH;
 
 	IGraphics->AskFont(&window->WScreen->RastPort, &testattr);
 	testtext.FrontPen = 1;
+	testtext.BackPen = 0;
 	testtext.DrawMode = JAM1;
+	testtext.LeftEdge = 0;
+	testtext.TopEdge = 0;
 	testtext.NextText = NULL;
 
 	if((drinfo = IIntuition->GetScreenDrawInfo(window->WScreen)))
 	{
 		fpen = drinfo->dri_Pens[BARDETAILPEN];
 		bpen = drinfo->dri_Pens[BARBLOCKPEN];
+
 		if(drinfo->dri_AmigaKey)
+		{
 			comwidth = drinfo->dri_AmigaKey->Width;
+		}
+
 		if(drinfo->dri_CheckMark)
+		{
 			checkwidth = drinfo->dri_CheckMark->Width;
+		}
+
 		IIntuition->FreeScreenDrawInfo(window->WScreen,drinfo);
 	}
 	else
@@ -97,9 +116,14 @@ int _DOpus_FSSetMenuStrip(struct DOpusIFace *Self, struct Window *window, struct
 	while(menu)
 	{
 		if(xpos == 0)
+		{
 			xpos = menu->LeftEdge;
+		}
 		else
+		{
 			menu->LeftEdge = xpos;
+		}
+
 		menu->Width = IGraphics->TextLength(&window->WScreen->RastPort, menu->MenuName, strlen(menu->MenuName)) + window->WScreen->RastPort. Font->tf_XSize;
 		xpos += menu->Width + 16;
 
@@ -114,9 +138,13 @@ int _DOpus_FSSetMenuStrip(struct DOpusIFace *Self, struct Window *window, struct
   			if(item->Flags & ITEMTEXT)
 			{
 				struct IntuiText *text;
-				int wid, mwidth = 0, first = 0;
 
-				item->Height = offset - 1;
+				int mwidth;
+				int first;
+				int wid;
+
+				mwidth = 0;
+				first = 0;
 
 				text = (struct IntuiText *)item->ItemFill;
 				while(text)
@@ -126,44 +154,75 @@ int _DOpus_FSSetMenuStrip(struct DOpusIFace *Self, struct Window *window, struct
 
 					if(first == 0)
 					{
-						if (strncmp((STR)text->IText, "   ", 3) == 0)
+						if (strncmp((STRPTR)text->IText, "   ", 3) == 0)
+						{
 							text->IText = &text->IText[3];
+						}
+
 						if(item->Flags & CHECKIT)
+						{
 							text->LeftEdge = checkwidth;
+						}
 						else
+						{
 							text->LeftEdge = 0;
+						}
 					}
 
 					if(text->ITextFont)
+					{
 						testtext.ITextFont = text->ITextFont;
+					}
 					else
+					{
 						testtext.ITextFont = &testattr;
+					}
+
 					testtext.IText = text->IText;
 
 					wid = text->LeftEdge + IIntuition->IntuiTextLength(&testtext) + window->WScreen->RastPort.Font->tf_XSize;
-					if(wid > mwidth)
-						mwidth = wid;
 
-					if((text = text->NextText))
+					if(wid > mwidth)
 					{
-						y += offset;
-						text->TopEdge = offset + 3;
+						mwidth = wid;
 					}
+
+					if ( first > 0 )
+					{
+						text->TopEdge = first * offset + 1;
+					}
+
 					++first;
+					text = text->NextText;
 				}
 				if(item->Flags & COMMSEQ)
-					mwidth += comwidth + IGraphics->TextLength(&window->WScreen->RastPort, (STR)&item->Command, 1);
-				if(mwidth > iwidth)
-					iwidth = mwidth;
+				{
+					mwidth += comwidth + IGraphics->TextLength(&window->WScreen->RastPort, (STRPTR)&item->Command, 1);
+				}
 
-				y += offset;
+				if(mwidth > iwidth)
+				{
+					iwidth = mwidth;
+				}
+
+				if ( first == 0 )
+				{
+					first = 1;
+				}
+
+				item->Height = first * offset - 1;
+				y += item->Height + 1;
 			}
 			else
 			{
 				struct Image *image;
+
+				int bottom;
+				int height;
 				int wid;
 
 				++item->TopEdge;
+				height = 0;
 
 				image = (struct Image *)item->ItemFill;
 				while(image)
@@ -176,15 +235,24 @@ int _DOpus_FSSetMenuStrip(struct DOpusIFace *Self, struct Window *window, struct
 					else
 					{
 						wid = image->LeftEdge + image->Width;
+
 						if(wid > iwidth)
+						{
 							iwidth = wid;
+						}
 					}
 
-					y += image->TopEdge + image->Height;
+					bottom = image->TopEdge + image->Height;
+
+					if ( bottom > height )
+					{
+						height = bottom;
+					}
 
 					image = image->NextImage;
 				}
-				y += 3;
+				item->Height = height;
+				y += height + 3;
 			}
 			item = item->NextItem;
 		}
@@ -201,7 +269,10 @@ int _DOpus_FSSetMenuStrip(struct DOpusIFace *Self, struct Window *window, struct
 				while(image)
 				{
 					if(image->ImageData == NULL)
+					{
 						image->Width = iwidth;
+					}
+
 					image = image->NextImage;
 				}
 			}

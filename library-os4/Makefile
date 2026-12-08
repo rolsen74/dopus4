@@ -4,7 +4,7 @@ NAME := dopus.library
 DESTDIR  := ../.bin
 TARGET   := $(DESTDIR)/$(NAME)
 
-CC     = ppc-amigaos-gcc 
+CC     = ppc-amigaos-gcc
 STRIP  = ppc-amigaos-strip
 TOUCH = touch
 MAKEDIR = mkdir -p
@@ -12,12 +12,10 @@ REMOVE = rm -r -f
 
 # Change these as required
 OPTIMIZE = -O3
-DEBUG = -gstabs
-#CFLAGS = -maltivec -mcrt=newlib -Wall -Wwrite-strings -I../include-os4 -I. $(OPTIMIZE) $(DEBUG)
+DEBUG = -g
 CFLAGS = -mcrt=newlib -Wall -Wwrite-strings -I../include-os4 -I. $(OPTIMIZE) $(DEBUG)
 
 # Flags passed to gcc during linking
-#LINK = -maltivec -mcrt=newlib
 LINK = -mcrt=newlib
 
 ifdef REVISE
@@ -60,29 +58,45 @@ OBJS = $(main_SRCS:.c=.o)  $(SRCS:.c=.o)
 
 # Rules for building
 
-all: $(BUMPREV) $(TARGET)
+.PHONY: all debug clean revision
+all: $(TARGET)
 
-.PHONY: debug setdebug
-debug: setdebug all
-setdebug:
-	$(eval override CFLAGS += -DDEBUG)
+debug: all
+ifneq ($(filter debug,$(MAKECMDGOALS)),)
+CFLAGS += -DDEBUG
+BUILD_MODE = debug
+OTHER_MODE = release
+else
+BUILD_MODE = release
+OTHER_MODE = debug
+endif
 
 %.o : %.c
 	@echo ">>>>>Compiling $<"
-	@$(CC) -c $< $(CFLAGS) -o $@
+	@$(CC) -c $< $(CFLAGS) -MMD -MP -o $@
 
-$(TARGET): $(OBJS)
+$(TARGET): $(TARGET).debug
+	$(STRIP) -s $< -o $@
+
+$(TARGET).debug: $(OBJS)
 	@$(MAKEDIR) $(DESTDIR)
-	$(CC) $(LINK) -nostartfiles -o $(TARGET).debug $(OBJS)
-	$(STRIP) -s $(TARGET).debug -o $(TARGET)
+	$(CC) $(LINK) -nostartfiles -o $@ $(OBJS)
 
-init.o: init.c dopus.library_rev.h
+$(OBJS): .build-$(BUILD_MODE).d
 
-.PHONY: clean
+.build-$(BUILD_MODE).d:
+	@$(REMOVE) .build-$(OTHER_MODE).d
+	@$(TOUCH) $@
+
+init.o: dopus.library_rev.h dopus_vectors.c
+ifdef BUMPREV
+init.o: $(BUMPREV)
+endif
+
 clean:
-	@$(REMOVE) $(TARGET) $(TARGET).debug $(OBJS)
+	@$(REMOVE) $(TARGET) $(TARGET).debug $(OBJS) $(OBJS:.o=.d) .build-release.d .build-debug.d
 
-.PHONY: revision
 revision:
 	revbump $(NAME) $(REVISE)
 
+-include $(OBJS:.o=.d)

@@ -39,6 +39,9 @@ the existing commercial status of Directory Opus 5.
 
 */
 
+#ifndef CONFIGOPUS_STRINGS_H
+#define CONFIGOPUS_STRINGS_H
+
 extern char **cfg_string;
 
 enum
@@ -47,3 +50,5 @@ enum
 
     STR_STRING_COUNT
 };
+
+#endif

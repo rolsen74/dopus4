@@ -66,26 +66,51 @@
 
 void _DOpus_CreateGadgetBorders(struct DOpusIFace *Self, struct DOpusRemember **key, int w, int h, struct Border **selborder, struct Border **unselborder, int dogear, int shine, int shadow)
 {
-	short *shine_data, *shadow_data;
+	struct Border *unselected;
+	struct Border *selected;
+
+	short *shadow_data;
+	short *shine_data;
+
+	if ( ( ! selborder ) || ( ! unselborder ) )
+	{
+		return;
+	}
 
 	*selborder = NULL;
 	*unselborder = NULL;
 
-	if((shine_data = Self->LAllocRemember(key, 10 * sizeof(short), MEMF_CLEAR)) && (shadow_data = Self->LAllocRemember(key, 10 * sizeof(short), MEMF_CLEAR)))
+	if ( ( ! key ) || ( w <= 0 ) || ( h <= 0 ) )
 	{
-		fill_out_border_data(shine_data, shadow_data, w - 1, h - 1);
-		if(dogear)
-		{
-			shine_data[0] = w - 6;
-			shadow_data[5] = 4;
-			shadow_data[7] = 4;
-		}
-
-		if ((*selborder = Self->LAllocRemember(key, sizeof(struct Border) * 2, MEMF_CLEAR)) && (*unselborder = Self->LAllocRemember(key, sizeof(struct Border) * 2, MEMF_CLEAR)))
-		{
-			fill_out_border(*selborder, shadow, shine, shine_data, shadow_data);
-			fill_out_border(*unselborder, shine, shadow, shine_data, shadow_data);
-		}
+		return;
 	}
-	return;
+
+	shine_data = Self->LAllocRemember(key, 10 * sizeof(*shine_data), MEMF_CLEAR);
+	shadow_data = Self->LAllocRemember(key, 10 * sizeof(*shadow_data), MEMF_CLEAR);
+	selected = Self->LAllocRemember(key, 2 * sizeof(*selected), MEMF_CLEAR);
+	unselected = Self->LAllocRemember(key, 2 * sizeof(*unselected), MEMF_CLEAR);
+
+	if ( ( ! shine_data ) || ( ! shadow_data ) || ( ! selected ) || ( ! unselected ) )
+	{
+		Self->LFreeRemEntry(key, (char *)shine_data);
+		Self->LFreeRemEntry(key, (char *)shadow_data);
+		Self->LFreeRemEntry(key, (char *)selected);
+		Self->LFreeRemEntry(key, (char *)unselected);
+
+		return;
+	}
+
+	fill_out_border_data(shine_data, shadow_data, w - 1, h - 1);
+
+	if ( dogear )
+	{
+		shine_data[0] = w - 6;
+		shadow_data[5] = 4;
+		shadow_data[7] = 4;
+	}
+
+	fill_out_border(selected, shadow, shine, shine_data, shadow_data);
+	fill_out_border(unselected, shine, shadow, shine_data, shadow_data);
+	*selborder = selected;
+	*unselborder = unselected;
 }

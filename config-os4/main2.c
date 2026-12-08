@@ -29,23 +29,99 @@ the existing commercial status of Directory Opus 5.
 
 #include "config.h"
 
-static struct dopusgadgetbanks *currentbank, *selbank;
+static struct dopusgadgetbanks *currentbank;
+static struct dopusgadgetbanks *selbank;
+
+static struct newdopusfunction *stage_function_entries(struct newdopusfunction *source, int count)
+{
+	struct newdopusfunction *staged;
+
+	int entry;
+
+	staged = doAllocVec(count * sizeof(*staged), MEMF_CLEAR);
+
+	if ( ! staged )
+	{
+		return( NULL );
+	}
+
+	for ( entry = 0; entry < count; entry++ )
+	{
+		staged[entry] = source[entry];
+		staged[entry].name = getcopy(source[entry].name, -1, NULL);
+		staged[entry].function = getcopy(source[entry].function, -1, NULL);
+
+		if ( ( ( source[entry].name ) && ( ! staged[entry].name ) ) ||
+		     ( ( source[entry].function ) && ( ! staged[entry].function ) ) )
+		{
+			while ( entry >= 0 )
+			{
+				freenewfunction(&staged[entry--]);
+			}
+
+			IExec->FreeVec(staged);
+
+			return( NULL );
+		}
+	}
+
+	return( staged );
+}
+
+static void replace_function_entries(struct newdopusfunction *destination, struct newdopusfunction *staged, int count)
+{
+	int entry;
+
+	for ( entry = 0; entry < count; entry++ )
+	{
+		freenewfunction(&destination[entry]);
+		destination[entry] = staged[entry];
+	}
+
+	IExec->FreeVec(staged);
+}
 
 int dogadgetconfig()
 {
-	ULONG class;
-	USHORT code, gadgetid = GAD_CANCEL;
-	struct ConfigUndo *undo;
-	struct DOpusRemember *gadkey = NULL;
-	struct dopusgadgetbanks *bank, *bank2;
 	struct newdopusfunction *secondgad;
-	struct Gadget *gad = NULL;
-	struct Border *unselborder, *selborder;
+	struct newdopusfunction *staged;
+	struct dopusgadgetbanks *bank2;
+	struct dopusgadgetbanks *bank;
+	struct DOpusRemember *gadkey;
+	struct Border *unselborder;
+	struct Border *selborder;
+	struct ConfigUndo *undo;
+	struct Gadget *gad;
+
+	int original_rows;
+	USHORT gadgetid;
 	char buf[80];
-	int a, b, x, y, mode = -1;
+	ULONG class;
+	USHORT code;
+	int mode;
+	int a;
+	int b;
+	int x;
+	int y;
+
+	gadgetid = GAD_CANCEL;
+	gadkey = NULL;
+	gad = NULL;
+	mode = -1;
 
 	if(!(gadgads = (struct Gadget *)IDOpus->LAllocRemember(&gadkey, sizeof(struct Gadget) * GADCOUNT, MEMF_CLEAR)))
+	{
 		return (0);
+	}
+
+	undo = makeundo(UNDO_GADGET);
+
+	if ( ! undo )
+	{
+		IDOpus->LFreeRemember(&gadkey);
+		gadgads = NULL;
+		return( 0 );
+	}
 
 	IDOpus->CreateGadgetBorders(&gadkey, 80, 10, &selborder, &unselborder, 0, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen);
 
@@ -71,8 +147,11 @@ int dogadgetconfig()
 		if((x += 80) >= x_off + 598)
 		{
 			x = x_off + 38;
+
 			if((y += 10) == y_off + 64)
+			{
 				y += 14;
+			}
 		}
 	}
 
@@ -86,12 +165,16 @@ int dogadgetconfig()
 	for(a = 0; a < 5; a++)
 	{
 		if(config->gadgetrows == rowtrans[a])
+		{
 			gadrowsitems[a].Flags |= CHECKED;
+		}
 		else
+		{
 			gadrowsitems[a].Flags &= ~CHECKED;
+		}
 	}
 	IDOpus->FSSetMenuStrip(Window, &projectmenu);
-	undo = makeundo(UNDO_GADGET);
+	original_rows = config->gadgetrows;
 	currentbank = firstbank;
 	showgadgets(currentbank, 1);
 	nextbankrmb.x = maingad[0].LeftEdge;
@@ -119,14 +202,20 @@ int dogadgetconfig()
 			{
 			case IDCMP_MENUPICK:
 				if(code == MENUNULL)
+				{
 					break;
+				}
+
 				switch (MENUNUM(code))
 				{
 				case 0:
 					if(selgad)
 					{
 						if(selbank == currentbank)
+						{
 							select_gadget(seligad, 0);
+						}
+
 						selbank = NULL;
 						seligad = NULL;
 						selgad = NULL;
@@ -146,13 +235,21 @@ int dogadgetconfig()
 							if((bank = firstbank))
 							{
 								while(bank->next)
+								{
 									bank = bank->next;
+								}
+
 								currentbank = bank;
 								showgadgets(currentbank, 1);
+
 								if(a)
+								{
 									dogadgetinfo(cfg_string[STR_NEW_GADGET_BANKS_APPENDED]);
+								}
 								else
+								{
 									dogadgetinfo(cfg_string[STR_DEFAULT_GADGET_BANKS_APPENDED]);
+								}
 							}
 						}
 						break;
@@ -174,7 +271,10 @@ int dogadgetconfig()
 							}
 						}
 						else
+						{
 							paint_state = 0;
+						}
+
 						showgadgets(currentbank, 0);
 					}
 					break;
@@ -190,27 +290,47 @@ int dogadgetconfig()
 						if(currentbank)
 						{
 							if(mode == -1)
+							{
 								dogadgetinfo(NULL);
+							}
+
 							if(selgad && selbank == currentbank)
+							{
 								select_gadget(seligad, 0);
+							}
+
 							bank2 = currentbank;
 							if(!(bank = lastbank(currentbank)))
 							{
 								bank = firstbank;
+
 								while(bank && bank->next)
+								{
 									bank = bank->next;
+								}
 							}
 							currentbank = bank;
+
 							if(currentbank != bank2)
+							{
 								showgadgets(currentbank, 1);
+							}
+
 							if(selgad && selbank == currentbank)
+							{
 								select_gadget(seligad, 1);
+							}
 						}
 						else
+						{
 							dogadgetinfo(cfg_string[STR_NO_GADGET_BANKS_CONFIGURED]);
+						}
 					}
 					else if(a == 1)
+					{
 						makenewbank(1);
+					}
+
 					fixrmbimage(&nextbankrmb, maingad, 1, -1, -1);
 				}
 				break;
@@ -221,9 +341,15 @@ int dogadgetconfig()
 					if(selgad)
 					{
 						if(gadgetid != GAD_NEXTBANK)
+						{
 							selgad = NULL;
+						}
+
 						if(selbank == currentbank)
+						{
 							select_gadget(seligad, 0);
+						}
+
 						if(gadgetid != GAD_NEXTBANK)
 						{
 							selbank = NULL;
@@ -244,8 +370,12 @@ int dogadgetconfig()
 					if(gadgetid != GAD_NEWBANK && !firstbank)
 					{
 						dogadgetinfo(cfg_string[STR_NO_GADGET_BANKS_CONFIGURED]);
+
 						if(gad->Activation & GACT_TOGGLESELECT)
+						{
 							select_gadget(gad, 0);
+						}
+
 						break;
 					}
 				}
@@ -276,16 +406,24 @@ int dogadgetconfig()
 							seligad = gad;
 							selbank = currentbank;
 							select_gadget(gad, 1);
+
 							if(mode == GAD_COPYGADGET)
+							{
 								dogadgetinfo(cfg_string[STR_SELECT_GADGET_TO_COPY]);
+							}
 							else if(mode == GAD_SWAPGADGET)
+							{
 								dogadgetinfo(cfg_string[STR_SELECT_GADGET_TO_SWAP]);
+							}
 						}
 						else
 						{
 							secondgad = &(currentbank->gadgets[a]);
+
 							if(selgad == secondgad)
+							{
 								select_gadget(gad, 0);
+							}
 							else
 							{
 								if(mode == GAD_COPYGADGET)
@@ -296,7 +434,10 @@ int dogadgetconfig()
 									secondgad->function = getcopy(selgad->function, -1, NULL);
 								}
 								else if(mode == GAD_SWAPGADGET)
-									SwapMem((STR)selgad, (STR)secondgad, sizeof(struct dopusfunction));
+								{
+									SwapMem((STR)selgad, (STR)secondgad, sizeof(*selgad));
+								}
+
 								showgadgetname(secondgad, gad);
 								if(selbank == currentbank)
 								{
@@ -307,10 +448,15 @@ int dogadgetconfig()
 							selgad = NULL;
 							seligad = NULL;
 							selbank = NULL;
+
 							if(mode == GAD_COPYGADGET)
+							{
 								dogadgetinfo(cfg_string[STR_SELECT_A_GADGET_TO_COPY]);
+							}
 							else if(mode == GAD_SWAPGADGET)
+							{
 								dogadgetinfo(cfg_string[STR_SELECT_FIRST_GADGET_TO_SWAP]);
+							}
 						}
 					}
 					else
@@ -339,12 +485,22 @@ int dogadgetconfig()
 				{
 				case GAD_NEXTBANK:
 					bank2 = currentbank;
+
 					if(!(currentbank = currentbank->next))
+					{
 						currentbank = firstbank;
+					}
+
 					if(currentbank != bank2)
+					{
 						showgadgets(currentbank, 1);
+					}
+
 					if(mode == -1)
+					{
 						dogadgetinfo(NULL);
+					}
+
 					break;
 				case GAD_NEWBANK:
 					makenewbank(0);
@@ -352,53 +508,110 @@ int dogadgetconfig()
 				case GAD_COPYBANK:
 					dogadgetinfo(NULL);
 					buf[0] = 0;
+
 					if(!getstring(cfg_string[STR_ENTER_BANK_TO_COPY], buf, 5, SRF_LONGINT | SRF_CENTJUST))
+					{
 						break;
+					}
+
 					a = atoi(buf) - 1;
+
 					if(a < 0)
+					{
 						break;
+					}
+
 					bank2 = currentbank;
 					bank = firstbank;
+
 					for(b = 0; b < a; b++)
+					{
 						if(!(bank = bank->next))
+						{
 							break;
-					if(bank)
+						}
+					}
+
+					if ( bank == currentbank )
+					{
+						break;
+					}
+
+					if ( bank )
 					{
 						showgadgets(bank, 1);
-						if(!(request(cfg_string[STR_BANK_ALREADY_EXISTS])))
+
+						if ( ! request(cfg_string[STR_BANK_ALREADY_EXISTS]) )
 						{
 							showgadgets(currentbank, 1);
 							break;
 						}
-						freegadgetbank(bank, 0);
-						currentbank = bank;
-						dogadgetinfo(cfg_string[STR_GADGET_BANK_COPIED]);
 					}
-					else if(!makenewbank(0))
+
+					staged = stage_function_entries(bank2->gadgets, GADCOUNT);
+
+					if ( ! staged )
+					{
+						showgadgets(currentbank, 1);
+						IIntuition->DisplayBeep(NULL);
 						break;
-					IExec->CopyMem((STR)bank2, (STR)currentbank, sizeof(struct newdopusfunction) * GADCOUNT);
-					copygadgets(bank2, currentbank, NULL);
+					}
+
+					if ( bank )
+					{
+						currentbank = bank;
+					}
+					else if ( ! makenewbank(0) )
+					{
+						for ( b = 0; b < GADCOUNT; b++ )
+						{
+							freenewfunction(&staged[b]);
+						}
+
+						IExec->FreeVec(staged);
+						break;
+					}
+
+					replace_function_entries(currentbank->gadgets, staged, GADCOUNT);
+					dogadgetinfo(cfg_string[STR_GADGET_BANK_COPIED]);
 					showgadgets(currentbank, 1);
 					break;
 				case GAD_SWAPBANK:
 					dogadgetinfo(NULL);
 					buf[0] = 0;
+
 					if(!getstring(cfg_string[STR_ENTER_BANK_TO_SWAP], buf, 5, SRF_LONGINT | SRF_CENTJUST))
+					{
 						break;
+					}
+
 					a = atoi(buf) - 1;
+
 					if(a < 0)
+					{
 						break;
+					}
+
 					bank = firstbank;
+
 					for(b = 0; b < a; b++)
+					{
 						if(!(bank = bank->next))
+						{
 							break;
+						}
+					}
+
 					if(!bank)
 					{
 						dogadgetinfo(cfg_string[STR_BANK_DOES_NOT_EXIST]);
 						break;
 					}
 					if(bank == currentbank)
+					{
 						break;
+					}
+
 					SwapMem((STR)bank, (STR)currentbank, sizeof(struct newdopusfunction) * GADCOUNT);
 					showgadgets(currentbank, 1);
 					dogadgetinfo(cfg_string[STR_BANKS_SWAPPED]);
@@ -408,21 +621,40 @@ int dogadgetconfig()
 					if(currentbank == firstbank && !currentbank->next)
 					{
 						if(!request(cfg_string[STR_ONLY_BANK_CONFIGURED]))
+						{
 							break;
+						}
 					}
 					else if(!request(cfg_string[STR_REALLY_DELETE_BANK]))
+					{
 						break;
+					}
+
 					if((bank = lastbank(currentbank)))
+					{
 						bank->next = currentbank->next;
+					}
+
 					if(firstbank == currentbank)
+					{
 						firstbank = currentbank->next;
+					}
+
 					freegadgetbank(currentbank, 1);
+
 					if(bank && bank->next)
+					{
 						currentbank = bank->next;
+					}
 					else if(bank)
+					{
 						currentbank = bank;
+					}
 					else
+					{
 						currentbank = firstbank;
+					}
+
 					dogadgetinfo(cfg_string[STR_BANK_DELETED]);
 					showgadgets(currentbank, 1);
 					break;
@@ -440,6 +672,7 @@ int dogadgetconfig()
 					break;
 				case GAD_CANCEL:
 					doundo(undo, UNDO_GADGET);
+					config->gadgetrows = original_rows;
 				case GAD_OKAY:
 					doundo(undo, 0);
 					IIntuition->RemoveGList(Window, gadgads, GADCOUNT);
@@ -458,9 +691,11 @@ int dogadgetconfig()
 
 void showgadgets(struct dopusgadgetbanks *bank, int show)
 {
-	int a;
 	struct dopusgadgetbanks *bank2;
-	char buf[60], *ptr;
+
+	char buf[60];
+	char *ptr;
+	int a;
 
 	if(show)
 	{
@@ -469,11 +704,16 @@ void showgadgets(struct dopusgadgetbanks *bank, int show)
 			if(bank)
 			{
 				showgadgetname(&bank->gadgets[a], &gadgads[a]);
+
 				if(selgad == &bank->gadgets[a])
+				{
 					select_gadget(&gadgads[a], 1);
+				}
 			}
 			else
+			{
 				showgadgetname(NULL, &gadgads[a]);
+			}
 		}
 	}
 	if(bank)
@@ -486,26 +726,42 @@ void showgadgets(struct dopusgadgetbanks *bank, int show)
 			bank2 = bank2->next;
 		}
 		snprintf(buf, sizeof(buf), "%s %d", cfg_string[STR_GADGET_BANK_NUMBER], a + 1);
+
 		if(paint_state)
+		{
 			strlcat(buf, cfg_string[STR_PAINT_STATE], sizeof(buf));
+		}
+
 		ptr = buf;
 	}
 	else
+	{
 		ptr = cfg_string[STR_GADGET_SCREEN_NO_BANKS];
+	}
+
 	doscreentitle(ptr);
 }
 
 void showgadgetname(struct newdopusfunction *gad, struct Gadget *gadget)
 {
-	int a, x, y, l;
+	int a;
+	int x;
+	int y;
+	int l;
 
 	x = gadget->LeftEdge;
 	y = gadget->TopEdge;
 	l = (80 - 8) / rp->Font->tf_XSize;
+
 	if(gad)
+	{
 		IGraphics->SetAPen(rp, screen_pens[gad->bpen].pen);
+	}
 	else
+	{
 		IGraphics->SetAPen(rp, screen_pens[0].pen);
+	}
+
 	IGraphics->RectFill(rp, x + 2, y + 1, x + 77, y + 8);
 	if(gad)
 	{
@@ -522,7 +778,9 @@ void showgadgetname(struct newdopusfunction *gad, struct Gadget *gadget)
 
 int makenewbank(int insert)
 {
-	struct dopusgadgetbanks *bank, *bank2;
+	struct dopusgadgetbanks *bank2;
+	struct dopusgadgetbanks *bank;
+
 	int a;
 
 	if(!(bank = doAllocVec(sizeof(struct dopusgadgetbanks), MEMF_CLEAR)))
@@ -540,7 +798,9 @@ int makenewbank(int insert)
 			bank->gadgets[a].bpen = paint_bg;
 		}
 		else
+		{
 			bank->gadgets[a].fpen = 1;
+		}
 	}
 	if(insert && firstbank)
 	{
@@ -555,7 +815,10 @@ int makenewbank(int insert)
 			while(bank2->next)
 			{
 				if(bank2->next == currentbank)
+				{
 					break;
+				}
+
 				bank2 = bank2->next;
 			}
 			if(bank2->next == currentbank)
@@ -564,18 +827,26 @@ int makenewbank(int insert)
 				bank->next = currentbank;
 			}
 			else
+			{
 				bank2->next = bank;
+			}
 		}
 	}
 	else
 	{
 		if(!firstbank)
+		{
 			firstbank = bank;
+		}
 		else
 		{
 			bank2 = firstbank;
+
 			while(bank2->next)
+			{
 				bank2 = bank2->next;
+			}
+
 			bank2->next = bank;
 		}
 	}
@@ -590,14 +861,21 @@ struct dopusgadgetbanks *lastbank(struct dopusgadgetbanks *bank)
 	struct dopusgadgetbanks *temp;
 
 	temp = firstbank;
+
 	while(temp && temp->next != bank)
+	{
 		temp = temp->next;
+	}
+
 	return (temp);
 }
 
 void dogadgetinfo(STRPTR str)
 {
-	int tx, ex, len, x;
+	int len;
+	int tx;
+	int ex;
+	int x;
 
 	x = (Window->Width - 580) / 2;
 
@@ -613,12 +891,21 @@ void dogadgetinfo(STRPTR str)
 		ex = rp->cp_x;
 	}
 	else
+	{
 		ex = x;
+	}
+
 	IGraphics->SetAPen(rp, screen_pens[0].pen);
+
 	if(tx > x)
+	{
 		IGraphics->RectFill(rp, x, y_off + 145, tx - 1, y_off + 153);
+	}
+
 	if(ex < x + 579)
+	{
 		IGraphics->RectFill(rp, ex, y_off + 145, x + 579, y_off + 153);
+	}
 }
 
 static struct newdopusfunction *selmenu;
@@ -626,17 +913,45 @@ static int menuoffset;
 
 int domenuconfig()
 {
-	ULONG class;
-	USHORT code, gadgetid = MENU_CANCEL;
-	struct ConfigUndo *undo;
-	struct Gadget *gad = NULL;
-	struct DOpusRemember *menukey = NULL;
 	struct newdopusfunction *secondmenu;
-	int a, b, x, y, mode = -1, gid, mnum = -1, omnum;
+	struct newdopusfunction *staged;
+	struct DOpusRemember *menukey;
+	struct ConfigUndo *undo;
+	struct Gadget *gad;
+
+	USHORT gadgetid;
 	char buf[100];
+	ULONG class;
+	USHORT code;
+	int omnum;
+	int mode;
+	int mnum;
+	int gid;
+	int a;
+	int b;
+	int x;
+	int y;
+
+	gadgetid = MENU_CANCEL;
+	gad = NULL;
+	menukey = NULL;
+	mode = -1;
+	mnum = -1;
 
 	if(!(menugads = (struct Gadget *)IDOpus->LAllocRemember(&menukey, sizeof(struct Gadget) * (MENUCOUNT + 5 - (HIDDENLINES * 5)), MEMF_CLEAR)))
+	{
 		return (0);
+	}
+
+	undo = makeundo(UNDO_MENU);
+
+	if ( ! undo )
+	{
+		IDOpus->LFreeRemember(&menukey);
+		menugads = NULL;
+		return( 0 );
+	}
+
 	selgad = NULL;
 	selbank = NULL;
 	menuoffset = 0;
@@ -683,7 +998,6 @@ int domenuconfig()
 	IDOpus->FSSetMenuStrip(Window, &projectmenu);
 
 	paint_state = 0;
-	undo = makeundo(UNDO_MENU);
 	showmenus(7);
 
 	for(;;)
@@ -703,7 +1017,10 @@ int domenuconfig()
 			{
 			case IDCMP_MENUPICK:
 				if(code == MENUNULL)
+				{
 					break;
+				}
+
 				switch (MENUNUM(code))
 				{
 				case 0:
@@ -725,10 +1042,15 @@ int domenuconfig()
 						if((b = doload(CFG_MENU, a)))
 						{
 							showmenus(5);
+
 							if(a)
+							{
 								dogadgetinfo(cfg_string[(b == 1) ? STR_NEW_MENUS_LOADED : STR_MENU_MAX_REACHED]);
+							}
 							else
+							{
 								dogadgetinfo(cfg_string[(b == 1) ? STR_DEFAULT_MENUS_LOADED : STR_MENU_MAX_REACHED]);
+							}
 						}
 						break;
 					}
@@ -746,7 +1068,10 @@ int domenuconfig()
 							}
 						}
 						else
+						{
 							paint_state = 0;
+						}
+
 						do_menuscreen_title(STR_MENU_SCREEN);
 					}
 					break;
@@ -776,7 +1101,10 @@ int domenuconfig()
 				if(gadgetid > 199)
 				{
 					if((a = gadgetid - 200) < 0 || a > 4)
+					{
 						break;
+					}
+
 					if(mode == MENU_DELETEMENU || mode == MENU_SORTMENU || mode == MENU_COPYMENU || mode == MENU_SWAPMENU)
 					{
 						gadgetid = 100 + (a * 20);
@@ -784,7 +1112,10 @@ int domenuconfig()
 					else
 					{
 						if(getstring(cfg_string[STR_ENTER_MENU_TITLE], config->menutit[a], 14, SRF_CENTJUST))
+						{
 							showmenus(4);
+						}
+
 						break;
 					}
 				}
@@ -815,8 +1146,12 @@ int domenuconfig()
 						case MENU_INSERTITEM:
 							x = ((a + 20) / 20) * 20 - 1;
 							freenewfunction(&config->menu[x]);
+
 							for(b = x - 1; b >= a; b--)
+							{
 								IExec->CopyMem((STR)&config->menu[b], &config->menu[b + 1], sizeof(struct dopusfunction));
+							}
+
 							clearmenu(&config->menu[a]);
 							config->menu[a].name = NULL;
 							config->menu[a].function = NULL;
@@ -887,19 +1222,27 @@ int domenuconfig()
 										break;
 									case MENU_COPYMENU:
 										if(omnum < 0 || mnum == omnum)
-											break;
-										IExec->CopyMem((STR)&config->menu[omnum * 20], (STR)&config->menu[mnum * 20], sizeof(struct newdopusfunction) * 20);
-										b = (mnum * 20) + 20;
-										for(a = mnum * 20; a < b; a++)
 										{
-											config->menu[a].name = getcopy(config->menu[a].name, -1, NULL);
-											config->menu[a].function = getcopy(config->menu[a].function, -1, NULL);
+											break;
 										}
+
+										staged = stage_function_entries(&config->menu[omnum * 20], 20);
+
+										if ( ! staged )
+										{
+											IIntuition->DisplayBeep(NULL);
+											break;
+										}
+
+										replace_function_entries(&config->menu[mnum * 20], staged, 20);
 										strlcpy(config->menutit[mnum], config->menutit[omnum], sizeof(config->menutit[0]));
 										break;
 									case MENU_SWAPMENU:
 										if(omnum < 0 || mnum == omnum)
+										{
 											break;
+										}
+
 										SwapMem((STR)&config->menu[omnum * 20], (STR)&config->menu[mnum * 20], sizeof(struct newdopusfunction) * 20);
 										SwapMem(config->menutit[mnum], config->menutit[omnum], 16);
 										break;
@@ -950,7 +1293,10 @@ int domenuconfig()
 					return ((gadgetid == MENU_OKAY));
 				}
 				if(gadgetid < MENU_OKAY)
+				{
 					mode = doinitmenutext(gadgetid);
+				}
+
 				break;
 
 			case IDCMP_GADGETDOWN:
@@ -959,8 +1305,12 @@ int domenuconfig()
 				case MENU_SLIDER:
 					a = menuoffset;
 					menuoffset = IDOpus->GetSliderPos(&menuslidergads[0], 20, 20 - HIDDENLINES);
+
 					if(a != menuoffset)
+					{
 						showmenus(1);
+					}
+
 					for(;;)
 					{
 						IExec->Wait(1 << Window->UserPort->mp_SigBit);
@@ -968,18 +1318,27 @@ int domenuconfig()
 						{
 							class = IMsg->Class;
 							IExec->ReplyMsg((struct Message *)IMsg);
+
 							if(class == IDCMP_GADGETUP)
+							{
 								break;
+							}
+
 							if(class == IDCMP_MOUSEMOVE)
 							{
 								a = menuoffset;
 								menuoffset = IDOpus->GetSliderPos(&menuslidergads[0], 20, 20 - HIDDENLINES);
+
 								if(a != menuoffset)
+								{
 									showmenus(1);
+								}
 							}
 						}
 						if(class == IDCMP_GADGETUP)
+						{
 							break;
+						}
 					}
 					IDOpus->ShowSlider(Window, &menuslidergads[0]);
 					break;
@@ -1006,11 +1365,17 @@ int domenuconfig()
 						{
 							class = IMsg->Class;
 							IExec->ReplyMsg((struct Message *)IMsg);
+
 							if(class == IDCMP_GADGETUP)
+							{
 								break;
+							}
 						}
 						if(class == IDCMP_GADGETUP)
+						{
 							break;
+						}
+
 						if(gadgetid == MENU_MOVEUP)
 						{
 							--menuoffset;
@@ -1042,7 +1407,10 @@ int domenuconfig()
 
 void showmenus(int disp)
 {
-	int a, b, x, y;
+	int a;
+	int b;
+	int x;
+	int y;
 
 	a = 0;
 	IGraphics->SetDrMd(rp, JAM2);
@@ -1051,8 +1419,11 @@ void showmenus(int disp)
 		if(disp & 1)
 		{
 			b = (x * 20) + menuoffset;
+
 			for(y = 0; y < 20 - HIDDENLINES; y++, a++, b++)
+			{
 				showmenuname(&config->menu[b], &menugads[a]);
+			}
 		}
 		if(disp & 2)
 		{
@@ -1068,15 +1439,19 @@ void showmenus(int disp)
 
 void showmenuname(struct newdopusfunction *menu, struct Gadget *gadget)
 {
-	int x, y;
+	int x;
+	int y;
 
 	x = gadget->LeftEdge;
 	y = gadget->TopEdge;
 	if(menu)
 	{
 		showmenutext(menu->name, x, y, menu->fpen, menu->bpen);
+
 		if(menu == selmenu)
+		{
 			IDOpus->HiliteGad(gadget, rp);
+		}
 	}
 	else
 	{
@@ -1087,7 +1462,8 @@ void showmenuname(struct newdopusfunction *menu, struct Gadget *gadget)
 
 void showmenutext(STRPTR txt, int x, int y, int fp, int bp)
 {
-	int a, l;
+	int a;
+	int l;
 
 	l = (14 * 8) / rp->Font->tf_XSize;
 	IGraphics->SetAPen(rp, screen_pens[fp].pen);
@@ -1098,14 +1474,23 @@ void showmenutext(STRPTR txt, int x, int y, int fp, int bp)
 		if((a = strlen(txt)) > 0)
 		{
 			if(a > l)
+			{
 				a = l;
+			}
+
 			IGraphics->Text(rp, txt, a);
 		}
 	}
 	else
+	{
 		a = 0;
+	}
+
 	if(a < l)
+	{
 		IGraphics->Text(rp, spacestring, l - a);
+	}
+
 	IGraphics->SetAPen(rp, screen_pens[bp].pen);
 	IGraphics->RectFill(rp, x + (l * rp->Font->tf_XSize), y, x + 111, y + 7);
 	IGraphics->SetBPen(rp, screen_pens[0].pen);
@@ -1134,7 +1519,9 @@ void clearmenu(struct newdopusfunction *menu)
 
 int doinitmenutext(int id)
 {
-	int mode = -1;
+	int mode;
+
+	mode = -1;
 
 	switch (id)
 	{
@@ -1176,27 +1563,43 @@ int doinitmenutext(int id)
 
 void sortmenustrip(int m)
 {
-	int gap, i, j, k;
-	char *ptr1, *ptr2, *zstr = (STR)"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f";
+	char *second_name;
+	char *first_name;
+	int gap;
+	int i;
+	int j;
+	int k;
 
 	m *= 20;
-	for(gap = 10; gap > 0; gap /= 2)
-		for(i = gap; i < 20; i++)
-			for(j = i - gap; j >= 0; j -= gap)
+
+	for ( gap = 10; gap > 0; gap /= 2 )
+	{
+		for ( i = gap; i < 20; i++ )
+		{
+			for ( j = i - gap; j >= 0; j -= gap )
 			{
 				k = j + gap;
-				ptr1 = (config->menu[j + m].name && config->menu[j + m].name[0]) ? config->menu[j + m].name : zstr;
-				ptr2 = (config->menu[k + m].name && config->menu[k + m].name[0]) ? config->menu[k + m].name : zstr;
-				if(strncasecmp(ptr1, ptr2, sizeof(config->menu[0].name)) <= 0)
+				first_name = config->menu[j + m].name;
+				second_name = config->menu[k + m].name;
+
+				if ( ( ! second_name ) || ( ! second_name[0] ) ||
+				     ( ( first_name ) && ( first_name[0] ) && ( strcasecmp(first_name, second_name) <= 0 ) ) )
+				{
 					break;
-				SwapMem((STR)&config->menu[j + m], (STR)&config->menu[k + m], sizeof(struct newdopusfunction));
+				}
+
+				SwapMem((STR)&config->menu[j + m], (STR)&config->menu[k + m], sizeof(config->menu[0]));
 			}
+		}
+	}
 }
 
 void do_menuscreen_title(int title)
 {
 	if(!paint_state)
+	{
 		doscreentitle(cfg_string[title]);
+	}
 	else
 	{
 		char temp[80];

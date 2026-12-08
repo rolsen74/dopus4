@@ -60,7 +60,9 @@
 void _DOpus_DisableGadget(struct DOpusIFace *Self, struct Gadget *gad, struct RastPort *rp, int xoff, int yoff)
 {
 	if(gad->Flags & GFLG_DISABLED)
+	{
 		return;
+	}
 
 	gad->Flags |= GFLG_DISABLED;
 	Self->GhostGadget(gad, rp, xoff, yoff);

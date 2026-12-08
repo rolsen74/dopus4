@@ -57,17 +57,30 @@ int _DOpus_CheckConfig(struct DOpusIFace *Self, struct ConfigStuff *cstuff)
 {
 	struct Config *config;
 
-	if(!(config = cstuff->config))
-		return (0);
+	if ( ( ! cstuff ) || ( ! cstuff->config ) )
+	{
+		return( 0 );
+	}
+
+	config = cstuff->config;
 
 	if(config->sliderheight < 5)
+	{
 		config->sliderheight = 5;
+	}
 	else if(config->sliderheight > 49)
+	{
 		config->sliderheight = 49;
+	}
+
 	if(config->sliderwidth < 8)
+	{
 		config->sliderwidth = 8;
+	}
 	else if(config->sliderwidth > 108)
+	{
 		config->sliderwidth = 108;
+	}
 
 	return 1;
 }

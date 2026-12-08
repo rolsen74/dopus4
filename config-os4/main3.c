@@ -33,47 +33,102 @@ the existing commercial status of Directory Opus 5.
 
 #define NUM_TYPES 5
 
+static void deleteentry(STRPTR *funclist, STRPTR functype, STRPTR *displist, int selitem);
+static int commit_function_entry(STRPTR *funclist, STRPTR functype, STRPTR *displist, int selitem);
+static int fixeditfunction(struct dopusfunction *func, STRPTR flagsel, STRPTR *funclist, STRPTR functype,
+                           STRPTR *displist, int *selitem, int type, APTR data, int curtype);
+
 int editfunction(struct dopusfunction *func, int type, APTR data)
 {
-	int a, selitem, x, y, b, ofp, obp, curtype = 0, tof, waitbits;
-	ULONG class;
-	USHORT code, qual, gadgetid;
-	struct Gadget *gad = NULL;
-	char flagsel[NUMFLAGS], *funclist[MAXFUNCS + 1], functype[MAXFUNCS];
-	char *displist[MAXFUNCS + 1], buf[256], buf1[256], *ptr, t;
-	struct DOpusRemember *key = NULL;
+	struct dopusfiletype *ftype;
 	struct DOpusListView *view;
+	struct dopushotkey *hotkey;
+	struct DOpusRemember *key;
 	struct fileclass fclass;
-	struct dopusfiletype *ftype = NULL;
-	struct dopushotkey *hotkey = NULL;
+	struct Gadget *gad;
+
+	char *funclist[MAXFUNCS + 1];
+	char *displist[MAXFUNCS + 1];
+	char functype[MAXFUNCS];
+	char flagsel[NUMFLAGS];
+	USHORT original_qual;
+	USHORT original_key;
+	USHORT gadgetid;
 	unsigned char c;
+	char buf1[256];
+	char buf[256];
+	int waitbits;
+	int selitem;
+	int curtype;
+	ULONG class;
+	USHORT code;
+	USHORT qual;
+	char *ptr;
+	int ofp;
+	int obp;
+	int tof;
+	char t;
+	int a;
+	int x;
+	int y;
+	int b;
+
+	curtype = 0;
+	gad = NULL;
+	key = NULL;
+	ftype = NULL;
+	hotkey = NULL;
 
 	if(type == CFG_FILETYPE)
+	{
 		ftype = (struct dopusfiletype *)data;
+	}
 	else if(type == CFG_HOTKEYS)
+	{
 		hotkey = (struct dopushotkey *)data;
-
-	add_appobject(1);
+	}
 
 	for(a = 0; a < NUMFLAGS; a++)
 	{
 		if(type != CFG_HOTKEYS || gadflagvals[a] == FF_OUTPUTWIN || gadflagvals[a] == FF_NOQUOTE || gadflagvals[a] == FF_SHELLSTARTUP || gadflagvals[a] == FF_DOPUSSTARTUP)
+		{
 			flagsel[a] = 0;
+		}
 		else
+		{
 			flagsel[a] = LVARRAY_DISABLED;
+		}
 	}
 
 	selitem = -1;
 	displist[0] = IDOpus->LAllocRemember(&key, MAXFUNCLISTLEN * (MAXFUNCS + 1), MEMF_CLEAR);
-	for(a = 1; a <= MAXFUNCS; a++)
+	if ( ! displist[0] )
 	{
-		if(displist[0])
-			displist[a] = displist[a - 1] + MAXFUNCLISTLEN;
-		else
-			displist[a] = NULL;
+		IIntuition->DisplayBeep(NULL);
+		return( 0 );
 	}
+
+	for ( a = 1; a < MAXFUNCS; a++ )
+	{
+		displist[a] = displist[a - 1] + MAXFUNCLISTLEN;
+	}
+
+	add_appobject(1);
 	ofp = func->fpen;
 	obp = func->bpen;
+	original_key = 0;
+	original_qual = 0;
+
+	if ( hotkey )
+	{
+		original_key = hotkey->code;
+		original_qual = hotkey->qualifier;
+	}
+	else if ( type != CFG_FILETYPE )
+	{
+		original_key = func->key;
+		original_qual = func->qual;
+	}
 	editfuncgadgets[1].Flags &= ~GFLG_SELECTED;
 	edit_actionbuf[0] = 0;
 	makehelpname(cfg_string[STR_EDIT]);
@@ -103,10 +158,16 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 	else if(type == CFG_GADGET || type == CFG_MENU)
 	{
 		namesinfo.MaxChars = 64;
+
 		if(((struct newdopusfunction *)func)->name)
+		{
 			strlcpy(edit_namebuf, ((struct newdopusfunction *)func)->name, sizeof(edit_namebuf));
+		}
 		else
+		{
 			edit_namebuf[0] = 0;
+		}
+
 		editfuncgadgets[1].NextGadget = &editfuncgadgets[2];
 		editfuncgadgets[12].NextGadget = NULL;
 		editfuncgadgets[0].LeftEdge = x_off + 188;
@@ -118,8 +179,12 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 	{
 		curtype = fixfunctypelist(ftype);
 		editfuncgadgets[12].NextGadget = &editfuncgadgets[13];
+
 		if(curtype == -1)
+		{
 			curtype = 0;
+		}
+
 		editlists[1].next = &editlists[2];
 		editlists[2].topitem = curtype;
 		editlists[2].itemselected = curtype;
@@ -142,13 +207,18 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 		showkey(hotkey->code, hotkey->qualifier, x_off + 130, y_off + 55, 374, 10);
 	}
 	if(type != CFG_FILETYPE)
+	{
 		fixrmbimage(&sampleclearrmb, &editfuncgadgets[1], 2, -1, -1);
+	}
 
 	editgadsoff();
 
 	waitbits = 1 << Window->UserPort->mp_SigBit;
+
 	if(appobject)
+	{
 		waitbits |= 1 << appport->mp_SigBit;
+	}
 
 	for(;;)
 	{
@@ -164,17 +234,18 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 					{
 						if((*appmsg->am_ArgList[a].wa_Name))
 						{
-							if(selitem > -1)
+							if ( selitem >= 0 )
 							{
-								freestring(funclist[selitem]);
-								funclist[selitem] = NULL;
-								if(edit_funcbuf[0])
-									makenewentry(funclist, functype, displist, selitem);
-								else if(selitem < editlists[0].count)
-									deleteentry(funclist, functype, displist, selitem);
+								if ( ! commit_function_entry(funclist, functype, displist, selitem) )
+								{
+									IIntuition->DisplayBeep(NULL);
+									break;
+								}
+
 								endedit();
 								selitem = -1;
 							}
+
 							if(editlists[0].count < MAXFUNCS)
 							{
 								selitem = editlists[0].count;
@@ -187,14 +258,18 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 								tof = 1;
 							}
 							else
+							{
 								IIntuition->DisplayBeep(NULL);
+							}
 						}
 					}
 				}
 				IExec->ReplyMsg((struct Message *)appmsg);
 			}
 			if(tof && Screen)
+			{
 				IIntuition->ScreenToFront(Screen);
+			}
 		}
 		while((IMsg = getintuimsg()))
 		{
@@ -215,11 +290,20 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 				{
 				case IDCMP_MENUPICK:
 					if(code == MENUNULL)
+					{
 						break;
+					}
+
 					switch (ITEMNUM(code))
 					{
 					case 0:
 					case 1:
+						if ( ! commit_function_entry(funclist, functype, displist, selitem) )
+						{
+							IIntuition->DisplayBeep(NULL);
+							break;
+						}
+
 						if(type == CFG_FILETYPE)
 						{
 							strlcpy(edit_namebuf, ftype->type, 23);
@@ -228,14 +312,29 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 							strlcat(edit_namebuf, buf, 28);
 						}
 						copytoclip(func, funclist, functype, flagsel);
+						endedit();
+						selitem = -1;
+
 						if(ITEMNUM(code) == 1)
+						{
 							break;
+						}
+
 					case 2:
 						if(ITEMNUM(code) == 2 && !(pasteclip(func, funclist, functype, displist, flagsel)))
+						{
 							break;
+						}
+
 					case 4:
-						if(ITEMNUM(code) != 2)
+						if ( ITEMNUM(code) != 2 )
+						{
 							erasefunction(func, funclist, displist, flagsel);
+						}
+
+						endedit();
+						selitem = -1;
+
 						if(type == CFG_GADGET || type == CFG_MENU)
 						{
 							edit_namebuf[255] = 0;
@@ -258,6 +357,7 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 						{
 							IDOpus->LFreeRemember(&clipkey);
 							firstclip = NULL;
+							clipcount = 0;
 							IDOS->Delete("t:configopus.clip");
 						}
 						break;
@@ -266,7 +366,10 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 
 				case IDCMP_RAWKEY:
 					if((code >= 0x60 && code <= 0x67) || code & 0x80)
+					{
 						break;
+					}
+
 					if((type != CFG_GADGET && type != CFG_MENU && type != CFG_HOTKEYS) || !(editfuncgadgets[1].Flags & GFLG_SELECTED))
 					{
 						buf[0] = 0;
@@ -275,7 +378,9 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 						if(c == getkeyshortcut(cfg_string[STR_EDIT_NAME]))
 						{
 							if(type == CFG_GADGET || type == CFG_MENU || type == CFG_HOTKEYS)
+							{
 								IDOpus->ActivateStrGad(&editfuncgadgets[0], Window);
+							}
 						}
 						else if((c == getkeyshortcut(cfg_string[STR_HOTKEY_USCORE])) || (c == getkeyshortcut(cfg_string[STR_SHORTCUT_KEY])))
 						{
@@ -288,14 +393,25 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 							}
 						}
 						else if(c == getkeyshortcut(cfg_string[STR_EDIT_STACKSIZE]))
+						{
 							IDOpus->ActivateStrGad(&editfuncgadgets[6], Window);
+						}
 						else if(c == getkeyshortcut(cfg_string[STR_EDIT_PRIORITY]))
+						{
 							IDOpus->ActivateStrGad(&editfuncgadgets[7], Window);
+						}
 						else if(c == getkeyshortcut(cfg_string[STR_EDIT_CLOSEDELAY]))
+						{
 							IDOpus->ActivateStrGad(&editfuncgadgets[8], Window);
+						}
 						else if(c == getkeyshortcut(cfg_string[STR_EDIT_ACTION]))
+						{
 							if(type == CFG_FILETYPE)
+							{
 								IDOpus->ActivateStrGad(&editfuncgadgets[13], Window);
+							}
+						}
+
 						break;
 					}
 					qual &= IEQUALIFIER_LCOMMAND | IEQUALIFIER_RCOMMAND | IEQUALIFIER_CONTROL | IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT | IEQUALIFIER_LALT | IEQUALIFIER_RALT;
@@ -360,13 +476,32 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 						{
 							func->fpen = ofp;
 							func->bpen = obp;
+
+							if ( hotkey )
+							{
+								hotkey->code = original_key;
+								hotkey->qualifier = original_qual;
+							}
+							else if ( type != CFG_FILETYPE )
+							{
+								func->key = original_key;
+								func->qual = original_qual;
+							}
 						}
-						else
-							fixeditfunction(func, flagsel, funclist, functype, selitem, type, data, curtype);
+						else if ( ! fixeditfunction(func, flagsel, funclist, functype, displist, &selitem, type, data, curtype) )
+						{
+							IIntuition->DisplayBeep(NULL);
+							break;
+						}
+
 						freefunclist(funclist);
 						editgadson(1);
+
 						if(type == CFG_FILETYPE)
+						{
 							freefunction(func);
+						}
+
 						IDOpus->LFreeRemember(&key);
 						IDOpus->RemoveListView(editlists, 3);
 						IIntuition->ClearMenuStrip(Window);
@@ -378,51 +513,84 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 
 					case EDIT_EDITCLASS:
 						if(type != CFG_FILETYPE)
+						{
 							break;
-						fixeditfunction(func, flagsel, funclist, functype, selitem, type, data, curtype);
+						}
+
+						if ( ! fixeditfunction(func, flagsel, funclist, functype, displist, &selitem, type, data, curtype) )
+						{
+							IIntuition->DisplayBeep(NULL);
+							break;
+						}
+
 						freefunclist(funclist);
 						editgadson(1);
 						IDOpus->RemoveListView(editlists, 3);
 						fclass.last = fclass.next = NULL;
 						strlcpy(fclass.type, ftype->type, sizeof(fclass.type));
 						strlcpy(fclass.typeid, ftype->typeid, sizeof(fclass.typeid));
-						if((fclass.recognition = (unsigned char *)getcopy(ftype->recognition, -1, NULL)))
+						fclass.recognition = (unsigned char *)getcopy(ftype->recognition, -1, NULL);
+
+						if ( ( ftype->recognition ) && ( ! fclass.recognition ) )
 						{
-							if(editclass(&fclass, -1))
-							{
-								ftype->recognition = getcopy((STR)fclass.recognition, -1, &typekey);
-								strlcpy(ftype->type, fclass.type, sizeof(ftype->type));
-								strlcpy(ftype->typeid, fclass.typeid, sizeof(ftype->typeid));
-							}
-							freestring((STR)fclass.recognition);
+							IIntuition->DisplayBeep(NULL);
 						}
+						else if ( editclass(&fclass, -1) )
+						{
+							freestring(ftype->recognition);
+							ftype->recognition = (STR)fclass.recognition;
+							fclass.recognition = NULL;
+							strlcpy(ftype->type, fclass.type, sizeof(ftype->type));
+							strlcpy(ftype->typeid, fclass.typeid, sizeof(ftype->typeid));
+						}
+
+						freestring((STR)fclass.recognition);
+						selitem = -1;
 						cleanconfigscreen();
 						filetypetitle(ftype);
 						goto startedit;
 
 					case EDIT_NAME:
 						if(type != CFG_HOTKEYS)
+						{
 							showfuncob(rp, edit_namebuf, func->fpen, func->bpen, type, x_off + 244, y_off + 5);
+						}
+
 						if(code != 0x9)
+						{
 							getnextgadget(gad);
+						}
+
 						break;
 
 					case EDIT_STACK:
 						IDOpus->CheckNumGad(&editfuncgadgets[6], Window, 4000, 999999);
+
 						if(code != 0x9)
+						{
 							getnextgadget(gad);
+						}
+
 						break;
 
 					case EDIT_PRIORITY:
 						IDOpus->CheckNumGad(&editfuncgadgets[7], Window, -127, 127);
+
 						if(code != 0x9)
+						{
 							getnextgadget(gad);
+						}
+
 						break;
 
 					case EDIT_DELAY:
 						IDOpus->CheckNumGad(&editfuncgadgets[8], Window, -1, 60);
+
 						if(code != 0x9)
+						{
 							getnextgadget(gad);
+						}
+
 						break;
 
 					case EDIT_TYPE:
@@ -432,19 +600,31 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 							if(type == CFG_HOTKEYS)
 							{
 								if((--functype[selitem]) < 1)
+								{
 									functype[selitem] = NUM_TYPES - 1;
+								}
 							}
 							else
 							{
-								int8 functypetemp = functype[selitem];
+								int8 functypetemp;
+
+								functypetemp = functype[selitem];
+
 								if (--functypetemp < 0)
+								{
 									functype[selitem] = NUM_TYPES - 1;
+								}
 								else
+								{
 									--functype[selitem];
+								}
 							}
 						}
 						else if((++functype[selitem]) >= NUM_TYPES)
+						{
 							functype[selitem] = (type == CFG_HOTKEYS) ? 1 : 0;
+						}
+
 						IGraphics->SetAPen(rp, screen_pens[1].pen);
 						IDOpus->DoCycleGadget(&editfuncgadgets[9], Window, functypestr, functype[selitem]);
 						IDOpus->ActivateStrGad(&editfuncgadgets[11], Window);
@@ -453,16 +633,13 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 					case EDIT_FUNC:
 					case EDIT_DUPLICATE:
 					case EDIT_NEWENTRY:
-						if(selitem > -1)
+						if ( ! commit_function_entry(funclist, functype, displist, selitem) )
 						{
-							freestring(funclist[selitem]);
-							funclist[selitem] = NULL;
-							if(edit_funcbuf[0])
-								makenewentry(funclist, functype, displist, selitem);
-							else if(selitem < editlists[0].count)
-								deleteentry(funclist, functype, displist, selitem);
+							IIntuition->DisplayBeep(NULL);
+							break;
 						}
-						if(gadgetid == EDIT_DUPLICATE && edit_funcbuf[0] && editlists[0].count < MAXFUNCS)
+
+						if ( ( gadgetid == EDIT_DUPLICATE ) && ( selitem >= 0 ) && ( edit_funcbuf[0] ) && ( editlists[0].count < MAXFUNCS ) )
 						{
 							strlcpy(edit_funcbuf, funclist[selitem], sizeof(edit_funcbuf));
 							functype[editlists[0].count] = functype[selitem];
@@ -486,7 +663,10 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 								makedispfunc(funclist[selitem], (type == CFG_HOTKEYS) ? 1 : 0, displist[selitem]);
 							}
 							else
+							{
 								selitem = editlists[0].count;
+							}
+
 							editgadson(0);
 							functype[selitem] = (type == CFG_HOTKEYS) ? 1 : 0;
 							edit_funcbuf[0] = 0;
@@ -501,8 +681,11 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 						break;
 
 					case EDIT_DELETE:
-						if(selitem < editlists[0].count)
+						if ( ( selitem >= 0 ) && ( selitem < editlists[0].count ) )
+						{
 							deleteentry(funclist, functype, displist, selitem);
+						}
+
 						endedit();
 						selitem = -1;
 						break;
@@ -515,8 +698,12 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 							strlcpy(buf1, &edit_funcbuf[funcsinfo.BufferPos], sizeof(buf1));
 							edit_funcbuf[funcsinfo.BufferPos] = 0;
 							strlcat(edit_funcbuf, buf, sizeof(edit_funcbuf));
+
 							if(gadgetid == EDIT_ARGREQ || functype[selitem] != FT_INTERNAL)
+							{
 								strlcat(edit_funcbuf, " ", sizeof(edit_funcbuf));
+							}
+
 							strlcat(edit_funcbuf, buf1, sizeof(edit_funcbuf));
 							a = funcsinfo.BufferPos + strlen(buf) + 1;
 							IDOpus->RefreshStrGad(&editfuncgadgets[11], Window);
@@ -528,7 +715,10 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 
 					case EDIT_FILETYPEACTION:
 						if(code != 0x9)
+						{
 							getnextgadget(gad);
+						}
+
 						break;
 
 					case EDIT_SAMPLE:
@@ -543,37 +733,57 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 				switch (view->listid)
 				{
 				case EDIT_FUNCTIONS:
-					if(editfuncgadgets[4].Flags & GFLG_SELECTED)
+				{
+					a = view->itemselected;
+
+					if ( ( a < 0 ) || ( a >= editlists[0].count ) )
 					{
-						a = view->itemselected;
-						SwapMem((STR)displist[selitem], (STR)displist[a], 60);
+						break;
+					}
+
+					b = ( ( selitem >= 0 ) && ( selitem < editlists[0].count ) && ( ! edit_funcbuf[0] ) );
+
+					if ( ! commit_function_entry(funclist, functype, displist, selitem) )
+					{
+						IIntuition->DisplayBeep(NULL);
+						break;
+					}
+
+					if ( ( b ) && ( a > selitem ) )
+					{
+						--a;
+					}
+
+					if ( ( editfuncgadgets[4].Flags & GFLG_SELECTED ) && ( selitem >= 0 ) && ( ! b ) )
+					{
 						ptr = funclist[selitem];
 						funclist[selitem] = funclist[a];
 						funclist[a] = ptr;
 						t = functype[selitem];
 						functype[selitem] = functype[a];
 						functype[a] = t;
-						IDOpus->RefreshListView(&editlists[1], 1);
+						makedispfunc(funclist[a], functype[a], displist[a]);
+						makedispfunc(funclist[selitem], functype[selitem], displist[selitem]);
 						endedit();
 						selitem = -1;
 					}
-					else
+					else if ( funclist[a] )
 					{
-						if(selitem > -1)
-						{
-							freestring(funclist[selitem]);
-							funclist[selitem] = NULL;
-							if(edit_funcbuf[0])
-								makenewentry(funclist, functype, displist, selitem);
-							else if(selitem < editlists[0].count)
-								deleteentry(funclist, functype, displist, selitem);
-						}
-						selitem = view->itemselected;
+						selitem = a;
+						editlists[0].itemselected = a;
 						editgadson(1);
 						strlcpy(edit_funcbuf, funclist[selitem], sizeof(edit_funcbuf));
 						setupforedit(functype[selitem], 1);
 					}
+					else
+					{
+						endedit();
+						selitem = -1;
+					}
+
 					break;
+				}
+
 				case EDIT_FLAGS:
 					flagsel[view->itemselected] ^= LVARRAY_SELECTED;
 					checkmutflags(flagsel, view->itemselected);
@@ -581,15 +791,21 @@ int editfunction(struct dopusfunction *func, int type, APTR data)
 					break;
 				case EDIT_FUNCTIONTYPE:
 					if(type != CFG_FILETYPE)
-						break;
-					if(curtype == view->itemselected || view->itemselected >= FILETYPE_FUNCNUM)
-						break;
-					fixeditfunction(func, flagsel, funclist, functype, selitem, type, data, curtype);
-					if(selitem > -1)
 					{
-						endedit();
-						selitem = -1;
+						break;
 					}
+
+					if(curtype == view->itemselected || view->itemselected >= FILETYPE_FUNCNUM)
+					{
+						break;
+					}
+
+					if ( ! fixeditfunction(func, flagsel, funclist, functype, displist, &selitem, type, data, curtype) )
+					{
+						IIntuition->DisplayBeep(NULL);
+						break;
+					}
+
 					curtype = view->itemselected;
 					freefunclist(funclist);
 					setupeditdisplay(func, type, data, curtype, displist, funclist, functype, flagsel, 0);
@@ -622,8 +838,13 @@ void setuplist(struct DOpusListView *list, int x, int y)
 
 void makefunclist(STRPTR func, STRPTR *funclist, STRPTR functype)
 {
-	int len, a, pos, num, gottype;
-	char buf[256], buf1[256];
+	char buf1[256];
+	char buf[256];
+	int gottype;
+	int len;
+	int pos;
+	int num;
+	int a;
 
 	gottype = -1;
 	pos = num = 0;
@@ -678,26 +899,39 @@ void makefunclist(STRPTR func, STRPTR *funclist, STRPTR functype)
 				{
 					functype[num] = gottype;
 					++num;
+
 					if(num == MAXFUNCS)
+					{
 						break;
+					}
 				}
 				pos = 0;
 				gottype = -1;
 			}
 			else
+			{
 				buf[pos++] = func[a];
+			}
 		}
 	}
-	for(a = num; a < MAXFUNCS; a++)
+	for ( a = num; a < MAXFUNCS; a++ )
+	{
 		funclist[a] = NULL;
+		functype[a] = 0;
+	}
 }
 
 void makedispfunc(STRPTR func, char type, STRPTR disp)
 {
 	if(!disp)
+	{
 		return;
+	}
+
 	if(!func || !func[0] || (signed char)type < 0 || type >= NUM_TYPES)
+	{
 		disp[0] = 0;
+	}
 	else
 	{
 		strlcpy(disp, functypestr[(int)type], MAXFUNCLISTLEN - 2);
@@ -708,28 +942,50 @@ void makedispfunc(STRPTR func, char type, STRPTR disp)
 
 char *compilefunclist(STRPTR *funclist, STRPTR functype, struct DOpusRemember **key)
 {
-	int a, size, num;
-	char *buf, typec, buf2[2];
+	char buf2[2];
+	char typec;
+	char *buf;
+	int size;
+	int num;
+	int a;
 
 	size = 1;
 	num = 0;
 	for(a = 0; a < MAXFUNCS; a++)
 	{
 		if(!funclist[a] || !funclist[a][0])
+		{
 			break;
+		}
+
 		if(a > 0)
+		{
 			size += 2;
+		}
+
 		size += strlen(funclist[a]);
+
 		if(functype[a] != FT_EXECUTABLE)
+		{
 			++size;
+		}
+
 		++num;
 	}
 	if(key)
+	{
 		buf = IDOpus->LAllocRemember(key, size, MEMF_CLEAR);
+	}
 	else
+	{
 		buf = doAllocVec(size, MEMF_CLEAR);
+	}
+
 	if(!buf)
+	{
 		return (NULL);
+	}
+
 	buf2[1] = 0;
 	for(a = 0; a < num; a++)
 	{
@@ -760,8 +1016,11 @@ char *compilefunclist(STRPTR *funclist, STRPTR functype, struct DOpusRemember **
 			strlcat(buf, buf2, size);
 		}
 		strlcat(buf, funclist[a], size);
+
 		if(a < (num - 1))
+		{
 			strlcat(buf, "||", size);
+		}
 	}
 	return (buf);
 }
@@ -779,8 +1038,15 @@ void freefunclist(STRPTR *funclist)
 
 void docolourbox(struct RastPort *r, int x, int y, int fg, int num)
 {
-	int a, b, ac, dn, w, h, x1, y1;
 	char *ptr;
+	int ac;
+	int dn;
+	int x1;
+	int y1;
+	int a;
+	int b;
+	int w;
+	int h;
 
 	switch ((b = (1 << ((screen_depth > 4) ? 4 : screen_depth))))
 	{
@@ -832,13 +1098,25 @@ void docolourbox(struct RastPort *r, int x, int y, int fg, int num)
 
 void docoloursel(struct RastPort *r, int x, int y, int pen)
 {
-	int a, ac, dn, w, h, x1, y1;
+	int ac;
+	int dn;
+	int x1;
+	int y1;
+	int a;
+	int w;
+	int h;
 
 	a = 1 << ((screen_depth > 4) ? 4 : screen_depth);
+
 	while(pen >= a && pen > -1)
+	{
 		pen -= a;
+	}
+
 	if(pen < 0)
+	{
 		return;
+	}
 
 	switch (a)
 	{
@@ -892,7 +1170,8 @@ void drawcompbox(struct RastPort *r, int x1, int y1, int w, int h)
 void showkey(USHORT key, USHORT qual, int x, int y, int w, int h)
 {
 	char buf[60] = { 0, };
-	int a, l;
+	int a;
+	int l;
 
 	IDOpus->Do3DBox(rp, x, y, w, h, screen_pens[config->gadgetbotcol].pen, screen_pens[config->gadgettopcol].pen);
 	IGraphics->SetAPen(rp, screen_pens[0].pen);
@@ -913,25 +1192,38 @@ void showkey(USHORT key, USHORT qual, int x, int y, int w, int h)
 
 void showfuncob(struct RastPort *r, STRPTR name, int fp, int bp, int type, int x, int y)
 {
-	int a, op, l;
+	int op;
+	int a;
+	int l;
 
 	op = r->FgPen;
+
 	if(type == CFG_GADGET || type == CFG_DRIVE)
+	{
 		IDOpus->Do3DBox(r, x + 10, y + 12, 124, 8, screen_pens[config->gadgettopcol].pen, screen_pens[config->gadgetbotcol].pen);
+	}
+
 	IGraphics->SetAPen(r, screen_pens[bp].pen);
 	a = strlen(name);
 	if(type == CFG_GADGET || type == CFG_DRIVE)
 	{
 		l = 120 / rp->Font->tf_XSize;
+
 		if(a > l)
+		{
 			a = l;
+		}
+
 		IGraphics->RectFill(r, x + 10, y + 12, x + 133, y + 19);
 		x += 8 + ((128 - (a * rp->Font->tf_XSize)) / 2);
 	}
 	else
 	{
 		if(a > 14)
+		{
 			a = 14;
+		}
+
 		IGraphics->RectFill(r, x + 16, y + 12, x + 127, y + 19);
 		x += 16;
 	}
@@ -950,19 +1242,31 @@ void makeselflags(int flags, STRPTR buf)
 	for(a = 0; a < NUMFLAGS; a++)
 	{
 		if(flags & gadflagvals[a])
+		{
 			buf[a] |= LVARRAY_SELECTED;
+		}
 		else
+		{
 			buf[a] &= ~LVARRAY_SELECTED;
+		}
 	}
 }
 
 int getselflags(STRPTR buf)
 {
-	int a, flags = 0;
+	int flags;
+	int a;
+
+	flags = 0;
 
 	for(a = 0; a < NUMFLAGS; a++)
+	{
 		if(buf[a] & LVARRAY_SELECTED)
+		{
 			flags |= gadflagvals[a];
+		}
+	}
+
 	return (flags);
 }
 
@@ -972,7 +1276,10 @@ void checkmutflags(STRPTR flags, int sel)
 	{
 	case SFB_OUTPUTWIN:
 		if(flags[SFB_RUNASYNC] & LVARRAY_SELECTED)
+		{
 			flags[SFB_WB2F] |= LVARRAY_SELECTED;
+		}
+
 		flags[SFB_OUTPUTFILE] &= ~LVARRAY_SELECTED;
 		if(!(flags[SFB_OUTPUTWIN] & LVARRAY_SELECTED) && flags[SFB_RUNASYNC] & LVARRAY_SELECTED)
 		{
@@ -980,7 +1287,10 @@ void checkmutflags(STRPTR flags, int sel)
 			flags[SFB_DOPUS2F] &= ~LVARRAY_SELECTED;
 		}
 		if(flags[SFB_OUTPUTWIN] & LVARRAY_SELECTED && flags[SFB_AUTOICONIFY] & LVARRAY_SELECTED)
+		{
 			flags[SFB_WB2F] |= LVARRAY_SELECTED;
+		}
+
 		break;
 	case SFB_OUTPUTFILE:
 		if(flags[SFB_OUTPUTFILE] & LVARRAY_SELECTED)
@@ -997,11 +1307,16 @@ void checkmutflags(STRPTR flags, int sel)
 		break;
 	case SFB_WB2F:
 		if(!(flags[SFB_OUTPUTWIN] & LVARRAY_SELECTED) && flags[SFB_RUNASYNC] & LVARRAY_SELECTED)
+		{
 			flags[SFB_DOPUS2F] &= ~LVARRAY_SELECTED;
+		}
 		else if(flags[SFB_OUTPUTWIN] & LVARRAY_SELECTED)
 		{
 			if(!(flags[SFB_WB2F] & LVARRAY_SELECTED))
+			{
 				flags[SFB_RUNASYNC] &= ~LVARRAY_SELECTED;
+			}
+
 			flags[SFB_AUTOICONIFY] &= ~LVARRAY_SELECTED;
 		}
 		break;
@@ -1014,7 +1329,9 @@ void checkmutflags(STRPTR flags, int sel)
 				flags[SFB_DOPUS2F] &= ~LVARRAY_SELECTED;
 			}
 			else if(flags[SFB_DOPUS2F] & LVARRAY_SELECTED)
+			{
 				flags[SFB_RUNASYNC] &= ~LVARRAY_SELECTED;
+			}
 		}
 		break;
 	case SFB_RUNASYNC:
@@ -1024,7 +1341,10 @@ void checkmutflags(STRPTR flags, int sel)
 			flags[SFB_OUTPUTWIN] |= LVARRAY_SELECTED;
 		}
 		if(flags[SFB_OUTPUTWIN] & LVARRAY_SELECTED)
+		{
 			flags[SFB_WB2F] |= LVARRAY_SELECTED;
+		}
+
 		flags[SFB_RELOADFILE] &= ~LVARRAY_SELECTED;
 		if(flags[SFB_RUNASYNC] & LVARRAY_SELECTED && !(flags[SFB_OUTPUTWIN] & LVARRAY_SELECTED))
 		{
@@ -1032,7 +1352,10 @@ void checkmutflags(STRPTR flags, int sel)
 			flags[SFB_DOPUS2F] &= ~LVARRAY_SELECTED;
 		}
 		if(!(flags[SFB_RUNASYNC] & LVARRAY_SELECTED))
+		{
 			flags[SFB_AUTOICONIFY] &= ~LVARRAY_SELECTED;
+		}
+
 		flags[SFB_OUTPUTFILE] &= ~LVARRAY_SELECTED;
 		flags[SFB_RESCANSOURCE] &= ~LVARRAY_SELECTED;
 		flags[SFB_RESCANDEST] &= ~LVARRAY_SELECTED;
@@ -1049,11 +1372,20 @@ void checkmutflags(STRPTR flags, int sel)
 		break;
 	case SFB_AUTOICONIFY:
 		if(!(flags[SFB_RUNASYNC] & LVARRAY_SELECTED))
+		{
 			flags[SFB_RUNASYNC] |= LVARRAY_SELECTED;
+		}
+
 		if(flags[SFB_OUTPUTFILE] & LVARRAY_SELECTED)
+		{
 			flags[SFB_OUTPUTWIN] |= LVARRAY_SELECTED;
+		}
+
 		if(flags[SFB_OUTPUTWIN] & LVARRAY_SELECTED)
+		{
 			flags[SFB_WB2F] |= LVARRAY_SELECTED;
+		}
+
 		flags[SFB_OUTPUTFILE] &= ~LVARRAY_SELECTED;
 		flags[SFB_RESCANSOURCE] &= ~LVARRAY_SELECTED;
 		flags[SFB_RESCANDEST] &= ~LVARRAY_SELECTED;
@@ -1076,10 +1408,14 @@ void editgadsoff()
 	for(a = 2; a < 6; a++)
 	{
 		if(a > 2 || editlists[0].count >= MAXFUNCS)
+		{
 			IDOpus->DisableGadget(&editfuncgadgets[a], rp, 4, 2);
+		}
 	}
 	for(a = 9; a < 13; a++)
+	{
 		IDOpus->DisableGadget(&editfuncgadgets[a], rp, (a == 10 || a == 12) ? 3 : ((a == 9) ? 4 : 0), (a == 11) ? 0 : 2);
+	}
 }
 
 void editgadson(int sel)
@@ -1089,31 +1425,39 @@ void editgadson(int sel)
 	for(a = 2; a < 6; a++)
 	{
 		if((a == 3 || a == 4) && !sel)
+		{
 			continue;
+		}
+
 		if((a == 2 || a == 3) && editlists[0].count >= MAXFUNCS)
+		{
 			continue;
+		}
+
 		IDOpus->EnableGadget(&editfuncgadgets[a], rp, 4, 2);
 	}
 	for(a = 9; a < 13; a++)
+	{
 		IDOpus->EnableGadget(&editfuncgadgets[a], rp, (a == 10 || a == 12) ? 3 : ((a == 9) ? 4 : 0), (a == 11) ? 0 : 2);
+	}
 }
 
-void deleteentry(STRPTR *funclist, STRPTR functype, STRPTR *displist, int selitem)
+static void deleteentry(STRPTR *funclist, STRPTR functype, STRPTR *displist, int selitem)
 {
 	int a;
 
-	if(selitem > -1)
+	freestring(funclist[selitem]);
+
+	for ( a = selitem; a < MAXFUNCS - 1; a++ )
 	{
-		if(selitem < MAXFUNCS - 1)
-		{
-			IExec->CopyMem(&funclist[selitem + 1], &funclist[selitem], (MAXFUNCS - 1 - selitem) * 4);
-			IExec->CopyMem(&functype[selitem + 1], &functype[selitem], (MAXFUNCS - 1 - selitem));
-			for(a = selitem; a < MAXFUNCS - 1; a++)
-				makedispfunc(funclist[a], functype[a], displist[a]);
-		}
-		funclist[MAXFUNCS - 1] = NULL;
-		displist[MAXFUNCS - 1][0] = 0;
+		funclist[a] = funclist[a + 1];
+		functype[a] = functype[a + 1];
+		makedispfunc(funclist[a], functype[a], displist[a]);
 	}
+
+	funclist[MAXFUNCS - 1] = NULL;
+	functype[MAXFUNCS - 1] = 0;
+	displist[MAXFUNCS - 1][0] = 0;
 }
 
 void endedit()
@@ -1134,8 +1478,11 @@ void setupforedit(int type, int act)
 	IGraphics->SetAPen(rp, screen_pens[1].pen);
 	IDOpus->DoCycleGadget(&editfuncgadgets[9], Window, functypestr, type);
 	IDOpus->RefreshStrGad(&editfuncgadgets[11], Window);
+
 	if(act)
+	{
 		IDOpus->ActivateStrGad(&editfuncgadgets[11], Window);
+	}
 }
 
 void checkswapgad()
@@ -1149,12 +1496,16 @@ void checkswapgad()
 
 int funcrequester(int type, STRPTR buf, STRPTR title, int bufsize)
 {
-	struct Window *wind;
-	ULONG class;
-	USHORT gadgetid;
 	struct DOpusListView *view;
+	struct Window *wind;
+
+	const char *filepart;
+	USHORT gadgetid;
+	ULONG class;
 	char *ptr;
-	int ret = 0;
+	int ret;
+
+	ret = 0;
 
 	switch (type)
 	{
@@ -1164,8 +1515,12 @@ int funcrequester(int type, STRPTR buf, STRPTR title, int bufsize)
 	case FREQ_FILECLASS:
 		setup_list_window(&requestwin, &cmdlist, &cmdcancelgad, 1);
 		requestwin.Title = title;
+
 		if(!(wind = openwindow(&requestwin)))
+		{
 			return (0);
+		}
+
 		setuplist(&cmdlist, -1, -1);
 		switch (type)
 		{
@@ -1201,8 +1556,12 @@ int funcrequester(int type, STRPTR buf, STRPTR title, int bufsize)
 				if((view = IDOpus->ListViewIDCMP(&cmdlist, IMsg)) == (struct DOpusListView *)-1)
 				{
 					class = IMsg->Class;
+
 					if(class == IDCMP_GADGETUP || class == IDCMP_GADGETDOWN)
+					{
 						gadgetid = ((struct Gadget *)IMsg->IAddress)->GadgetID;
+					}
+
 					IExec->ReplyMsg((struct Message *)IMsg);
 					if(class == IDCMP_GADGETUP && gadgetid == 0)
 					{
@@ -1248,19 +1607,25 @@ int funcrequester(int type, STRPTR buf, STRPTR title, int bufsize)
 		case FT_BATCH:
 		case FT_AREXX:
 			filebuf[0] = 0;
+
 			if(IDOpus->CheckExist(defdir[type], NULL))
+			{
 				strlcpy(dirbuf, defdir[type], sizeof(dirbuf));
+			}
 			else
+			{
 				dirbuf[0] = 0;
+			}
+
 			break;
 		case FREQ_GENERIC:
 			if (buf)
 			{
 				strlcpy(dirbuf, buf, sizeof(dirbuf));
-				if((ptr = IDOS->FilePart(dirbuf)) > dirbuf)
+				if ( ( filepart = IDOS->FilePart(dirbuf) ) > dirbuf )
 				{
-					strlcpy(filebuf, ptr, sizeof(filebuf));
-					*ptr = 0;
+					strlcpy(filebuf, filepart, sizeof(filebuf));
+					dirbuf[filepart - dirbuf] = 0;
 				}
 				else
 				{
@@ -1292,7 +1657,10 @@ int funcrequester(int type, STRPTR buf, STRPTR title, int bufsize)
 			if(IDOpus->FileRequest(&filereq))
 			{
 				strlcpy(buf, dirbuf, bufsize);
-				IDOS->AddPart(buf, filebuf, bufsize);
+				if ( type != FREQ_PATHREQ )
+				{
+					IDOS->AddPart(buf, filebuf, bufsize);
+				}
 				ret = 1;
 			}
 			unbusy();
@@ -1302,15 +1670,42 @@ int funcrequester(int type, STRPTR buf, STRPTR title, int bufsize)
 	return (ret);
 }
 
-void makenewentry(STRPTR *funclist, STRPTR functype, STRPTR *displist, int selitem)
+static int commit_function_entry(STRPTR *funclist, STRPTR functype, STRPTR *displist, int selitem)
 {
-	funclist[selitem] = getcopy(edit_funcbuf, -1, NULL);
-	if(displist)
+	char *command;
+
+	if ( selitem < 0 )
 	{
-		makedispfunc(funclist[selitem], functype[selitem], displist[selitem]);
-		if(selitem >= editlists[0].count && editlists[0].topitem >= editlists[0].count - 5)
-			++editlists[0].topitem;
+		return( 1 );
 	}
+
+	if ( ! edit_funcbuf[0] )
+	{
+		if ( selitem < editlists[0].count )
+		{
+			deleteentry(funclist, functype, displist, selitem);
+		}
+
+		return( 1 );
+	}
+
+	command = getcopy(edit_funcbuf, -1, NULL);
+
+	if ( ! command )
+	{
+		return( 0 );
+	}
+
+	freestring(funclist[selitem]);
+	funclist[selitem] = command;
+	makedispfunc(command, functype[selitem], displist[selitem]);
+
+	if ( ( selitem >= editlists[0].count ) && ( editlists[0].topitem >= editlists[0].count - 5 ) )
+	{
+		++editlists[0].topitem;
+	}
+
+	return( 1 );
 }
 
 void setupcolourbox(struct RastPort *r, int x, int y, int fp, int bp)
@@ -1335,7 +1730,7 @@ void getfiletypefunc(struct dopusfunction *func, struct dopusfiletype *ftype, in
 	strlcpy(edit_actionbuf, ftype->actionstring[type], sizeof(edit_actionbuf));
 }
 
-void makefiletypefunc(struct dopusfunction *func, struct dopusfiletype *ftype, int type)
+static void makefiletypefunc(struct dopusfunction *func, struct dopusfiletype *ftype, int type)
 {
 	type = ftype_funcmap[type];
 
@@ -1344,60 +1739,123 @@ void makefiletypefunc(struct dopusfunction *func, struct dopusfiletype *ftype, i
 	ftype->pri[type] = func->pri;
 	ftype->delay[type] = func->delay;
 	freestring(ftype->function[type]);
-	ftype->function[type] = getcopy(func->function, -1, NULL);
+	ftype->function[type] = func->function;
+	func->function = NULL;
 	strlcpy(ftype->actionstring[type], edit_actionbuf, sizeof(ftype->actionstring[0]));
 }
 
-void fixeditfunction(struct dopusfunction *func, STRPTR flagsel, STRPTR *funclist, STRPTR functype, int selitem, int type, APTR data, int curtype)
+static int fixeditfunction(struct dopusfunction *func, STRPTR flagsel, STRPTR *funclist, STRPTR functype,
+                           STRPTR *displist, int *selitem, int type, APTR data, int curtype)
 {
-	struct dopusfiletype *ftype = NULL;
-	struct dopushotkey *hotkey = NULL;
+	struct newdopusfunction *named_function;
+	struct dopusfiletype *ftype;
+	struct dopushotkey *hotkey;
 
-	if(type == CFG_FILETYPE)
-		ftype = (struct dopusfiletype *)data;
-	else if(type == CFG_HOTKEYS)
-		hotkey = (struct dopushotkey *)data;
+	char *function;
+	int priority;
+	char *name;
+	int delay;
 
-	if(selitem > -1 && edit_funcbuf[0])
+	if ( ! commit_function_entry(funclist, functype, displist, *selitem) )
 	{
-		freestring(funclist[selitem]);
-		funclist[selitem] = NULL;
-		makenewentry(funclist, functype, NULL, selitem);
+		return( 0 );
 	}
+
+	if ( *selitem >= 0 )
+	{
+		endedit();
+		*selitem = -1;
+	}
+
+	function = compilefunclist(funclist, functype, NULL);
+
+	if ( ! function )
+	{
+		return( 0 );
+	}
+
+	name = NULL;
+
+	if ( ( type != CFG_FILETYPE ) && ( type != CFG_HOTKEYS ) )
+	{
+		name = getcopy(edit_namebuf, -1, NULL);
+
+		if ( ! name )
+		{
+			freestring(function);
+
+			return( 0 );
+		}
+	}
+
 	freefunction(func);
-	func->function = compilefunclist(funclist, functype, NULL);
+	func->function = function;
 	func->which = getselflags(flagsel);
 	func->stack = atoi(edit_stackbuf);
-	if(func->stack < 8192)
-		func->stack = 8192;
-	func->pri = atoi(edit_prioritybuf);
-	func->delay = atoi(edit_delaybuf);
-	if(func->delay < -1)
-		func->delay = -1;
-	else if(func->delay > 60)
-		func->delay = 60;
-	if(type == CFG_FILETYPE)
+
+	if ( func->stack < 8192 )
 	{
+		func->stack = 8192;
+	}
+
+	priority = atoi(edit_prioritybuf);
+	delay = atoi(edit_delaybuf);
+
+	if ( priority < -127 )
+	{
+		priority = -127;
+	}
+	else if ( priority > 127 )
+	{
+		priority = 127;
+	}
+
+	if ( delay < -1 )
+	{
+		delay = -1;
+	}
+	else if ( delay > 60 )
+	{
+		delay = 60;
+	}
+
+	func->pri = priority;
+	func->delay = delay;
+
+	if ( type == CFG_FILETYPE )
+	{
+		ftype = data;
 		makefiletypefunc(func, ftype, curtype);
 		fixfunctypelist(ftype);
 		IDOpus->RefreshListView(&editlists[2], 1);
 	}
-	else if(type == CFG_HOTKEYS)
+	else if ( type == CFG_HOTKEYS )
+	{
+		hotkey = data;
 		strlcpy(hotkey->name, edit_namebuf, sizeof(hotkey->name));
+	}
 	else
 	{
-		freestring(((struct newdopusfunction *)func)->name);
-		((struct newdopusfunction *)func)->name = getcopy(edit_namebuf, -1, 0);
+		named_function = (struct newdopusfunction *)func;
+		freestring(named_function->name);
+		named_function->name = name;
 	}
+
+	return( 1 );
 }
 
 void setupeditdisplay(struct dopusfunction *func, int type, APTR data, int curtype, STRPTR *displist, STRPTR *funclist, STRPTR functype, STRPTR flagsel, int add)
 {
+	struct dopusfiletype *ftype;
+
 	int a;
-	struct dopusfiletype *ftype = NULL;
+
+	ftype = NULL;
 
 	if(type == CFG_FILETYPE)
+	{
 		ftype = (struct dopusfiletype *)data;
+	}
 
 	for(a = 0; a < 2; a++)
 	{
@@ -1411,10 +1869,17 @@ void setupeditdisplay(struct dopusfunction *func, int type, APTR data, int curty
 		getfiletypefunc(func, ftype, curtype);
 	}
 	else if(type == CFG_HOTKEYS)
+	{
 		editlists[1].topitem = 5;
+	}
+
 	makefunclist(func->function, funclist, functype);
+
 	for(a = 0; a < MAXFUNCS; a++)
+	{
 		makedispfunc(funclist[a], functype[a], displist[a]);
+	}
+
 	displist[MAXFUNCS] = funclist[MAXFUNCS] = NULL;
 	editlists[0].items = displist;
 	makeselflags(func->which, flagsel);
@@ -1425,14 +1890,20 @@ void setupeditdisplay(struct dopusfunction *func, int type, APTR data, int curty
 		initsidegads(editfuncgads, 0, 0);
 	}
 	else
+	{
 		IDOpus->RefreshListView(editlists, 3);
+	}
+
 	edit_funcbuf[0] = 0;
 	snprintf(edit_stackbuf, sizeof(edit_stackbuf), "%d", func->stack);
 	snprintf(edit_prioritybuf, sizeof(edit_prioritybuf), "%d", func->pri);
 	snprintf(edit_delaybuf, sizeof(edit_delaybuf), "%d", func->delay);
 	IIntuition->RefreshGList(&editfuncgadgets[6], Window, NULL, 3);
+
 	if(type == CFG_FILETYPE)
+	{
 		IIntuition->RefreshGList(&editfuncgadgets[13], Window, NULL, 1);
+	}
 }
 
 void erasefunction(struct dopusfunction *func, STRPTR *funclist, STRPTR *displist, STRPTR flagsel)
@@ -1440,8 +1911,12 @@ void erasefunction(struct dopusfunction *func, STRPTR *funclist, STRPTR *displis
 	int a;
 
 	freefunclist(funclist);
+
 	for(a = 0; a < MAXFUNCS; a++)
+	{
 		displist[a][0] = 0;
+	}
+
 	strlcpy(edit_stackbuf, "8192", sizeof(edit_stackbuf));
 	edit_prioritybuf[0] = '0';
 	edit_prioritybuf[1] = 0;
@@ -1458,24 +1933,39 @@ void erasefunction(struct dopusfunction *func, STRPTR *funclist, STRPTR *displis
 
 int fixfunctypelist(struct dopusfiletype *ftype)
 {
-	int a, type = -1, b;
+	int type;
+	int a;
+	int b;
+
+	type = -1;
 
 	for(a = 0; a < FILETYPE_FUNCNUM; a++)
 	{
 		if(!functypelist[a])
+		{
 			break;
+		}
+
 		b = ftype_funcmap[a];
 		if(ftype->function[b] && ftype->function[b][0])
 		{
 			if(type == -1)
+			{
 				type = a;
+			}
+
 			functypelist[a][1] = '*';
 		}
 		else
+		{
 			functypelist[a][1] = ' ';
+		}
 	}
 	if(type == -1)
+	{
 		type = 0;
+	}
+
 	return (type);
 }
 
@@ -1499,11 +1989,18 @@ void rem_appobject(int type)
 	if(WorkbenchBase && IWorkbench && appobject)
 	{
 		if(Screen && type)
+		{
 			IWorkbench->RemoveAppIcon(appobject);
+		}
 		else if(!Screen)
+		{
 			IWorkbench->RemoveAppWindow(appobject);
+		}
+
 		while((appmsg = (struct AppMessage *)IExec->GetMsg(appport)))
+		{
 			IExec->ReplyMsg((struct Message *)appmsg);
+		}
 	}
 	appobject = NULL;
 }
@@ -1511,7 +2008,11 @@ void rem_appobject(int type)
 void do_gad_label(STRPTR txt, int x, int y)
 {
 	char buf[140];
-	int len, a, uspos = -1;
+	int uspos;
+	int len;
+	int a;
+
+	uspos = -1;
 
 	for(len = 0, a = 0; txt[len] && a < 139; len++)
 	{

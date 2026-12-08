@@ -56,6 +56,9 @@
 
 void _DOpus_LStrCpy(struct DOpusIFace *Self, char *to, char *from)
 {
-	while((*to++ = *from++));
+	while((*to++ = *from++))
+	{
+		;
+	}
 }
 

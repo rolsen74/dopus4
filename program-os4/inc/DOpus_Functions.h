@@ -1,31 +1,31 @@
 
 /*
-** 
+**
 ** Directory Opus 4
 ** Original GPL release version 4.12
 ** Copyright 1993-2000 Jonathan Potter
-** 
+**
 ** This program is free software; you can redistribute it and/or
 ** modify it under the terms of the GNU General Public License
 ** as published by the Free Software Foundation; either version 2
 ** of the License, or (at your option) any later version.
-** 
+**
 ** This program is distributed in the hope that it will be useful,
 ** but WITHOUT ANY WARRANTY; without even the implied warranty of
 ** MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 ** GNU General Public License for more details.
-** 
+**
 ** You should have received a copy of the GNU General Public License
 ** along with this program; if not, write to the Free Software
 ** Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-** 
+**
 ** All users of Directory Opus 4 distributed under the GPL may be entitled
 ** to upgrade to the latest versions of Directory Opus at a reduced price.
 ** Please see http://www.gpsoft.com.au for more information.
-** 
+**
 ** The release of Directory Opus 4 under the GPL in NO WAY affects
 ** the existing commercial status of Directory Opus 5.
-** 
+**
 */
 
 #ifndef INC_DOPUS4_H
@@ -39,93 +39,93 @@
 
 /* Internal Function Flags */
 
-#define FUNCFLAGS_DIRS				1
-#define FUNCFLAGS_DEVS				2
-#define FUNCFLAGS_FILES				4
-#define FUNCFLAGS_ANYTHING			8
+#define FUNCFLAGS_DIRS			 1
+#define FUNCFLAGS_DEVS			 2
+#define FUNCFLAGS_FILES			 4
+#define FUNCFLAGS_ANYTHING		 8
 
-#define FUNCFLAGS_COPYISCLONE		256
-#define FUNCFLAGS_BYTEISCHECKFIT	256
+#define FUNCFLAGS_COPYISCLONE	 256
+#define FUNCFLAGS_BYTEISCHECKFIT 256
 
 /* External Function Flags */
 
-#define FLAG_OUTWIND				1
-#define FLAG_OUTFILE				2
-#define FLAG_WB2F					4
-#define FLAG_DOPUSF					8
-#define FLAG_ASYNC					16
-#define FLAG_CDSOURCE				32
-#define FLAG_CDDEST					64
-#define FLAG_DOALL					128
-#define FLAG_RECURSE				256
-#define FLAG_RELOAD					512
-#define FLAG_ICONIFY				1024
-#define FLAG_NOQUOTE				2048
-#define FLAG_SCANSRCE				4096
-#define FLAG_SCANDEST				8192
-#define FLAG_SHELLUP				16384
-#define FLAG_DOPUSUP				32768
+#define FLAG_OUTWIND			 1
+#define FLAG_OUTFILE			 2
+#define FLAG_WB2F				 4
+#define FLAG_DOPUSF				 8
+#define FLAG_ASYNC				 16
+#define FLAG_CDSOURCE			 32
+#define FLAG_CDDEST				 64
+#define FLAG_DOALL				 128
+#define FLAG_RECURSE			 256
+#define FLAG_RELOAD				 512
+#define FLAG_ICONIFY			 1024
+#define FLAG_NOQUOTE			 2048
+#define FLAG_SCANSRCE			 4096
+#define FLAG_SCANDEST			 8192
+#define FLAG_SHELLUP			 16384
+#define FLAG_DOPUSUP			 32768
 
 /* Recursive Operation Flags */
 
-#define R_DELETE					1
-#define R_COPY						2
-#define R_HUNT						4
-#define R_COMMENT					8
-#define R_PROTECT					16
-#define R_DATESTAMP					32
-#define R_SEARCH					64
-#define R_GETNAMES					128
-#define R_GETBYTES					256
-#define R_STARDIR					512
+#define R_DELETE				 1
+#define R_COPY					 2
+#define R_HUNT					 4
+#define R_COMMENT				 8
+#define R_PROTECT				 16
+#define R_DATESTAMP				 32
+#define R_SEARCH				 64
+#define R_GETNAMES				 128
+#define R_GETBYTES				 256
+#define R_STARDIR				 512
 
 /* Command List Flags */
 
-#define RCL_NOBUTTON				1
-#define RCL_NEEDDEST				2
-#define RCL_NOFILE					4
-#define RCL_SYNONYM					8
+#define RCL_NOBUTTON			 1
+#define RCL_NEEDDEST			 2
+#define RCL_NOFILE				 4
+#define RCL_SYNONYM				 8
 
 /* Curly-Bracket Sequences */
 
-#define FUNC_QUERYINFO				235
-#define FUNC_VARIABLE				236
-#define FUNC_SCREENNAME				237
-#define FUNC_REQUESTER				238
-#define FUNC_STDARG					239
-#define FUNC_NOSOURCE_RR			240
-#define FUNC_NODEST_RR				241
-#define FUNC_ENDARG					242
-#define FUNC_DEST_RR				243
-#define FUNC_SOURCE_RR				244
-#define FUNC_ONEFILE_NO				245
-#define FUNC_ALLFILES_NO			246
-#define FUNC_ONEPATH_NO				247
-#define FUNC_ALLPATHS_NO			248
-#define FUNC_ONEFILE				249
-#define FUNC_ALLFILES				250
-#define FUNC_SOURCE					251
-#define FUNC_DEST					252
-#define FUNC_GETARG					253
-#define FUNC_ONEPATH				254
-#define FUNC_ALLPATHS				255
+#define FUNC_QUERYINFO			 235
+#define FUNC_VARIABLE			 236
+#define FUNC_SCREENNAME			 237
+#define FUNC_REQUESTER			 238
+#define FUNC_STDARG				 239
+#define FUNC_NOSOURCE_RR		 240
+#define FUNC_NODEST_RR			 241
+#define FUNC_ENDARG				 242
+#define FUNC_DEST_RR			 243
+#define FUNC_SOURCE_RR			 244
+#define FUNC_ONEFILE_NO			 245
+#define FUNC_ALLFILES_NO		 246
+#define FUNC_ONEPATH_NO			 247
+#define FUNC_ALLPATHS_NO		 248
+#define FUNC_ONEFILE			 249
+#define FUNC_ALLFILES			 250
+#define FUNC_SOURCE				 251
+#define FUNC_DEST				 252
+#define FUNC_GETARG				 253
+#define FUNC_ONEPATH			 254
+#define FUNC_ALLPATHS			 255
 
 /* Custom Function Types */
 
-#define FT_INTERNAL					0
-#define FT_EXECUTABLE				1
-#define FT_WORKBENCH				2
-#define FT_BATCH					3
-#define FT_AREXX					4
-#define FT_REQUESTER				5
-#define FT_CHDIR					99
+#define FT_INTERNAL				 0
+#define FT_EXECUTABLE			 1
+#define FT_WORKBENCH			 2
+#define FT_BATCH				 3
+#define FT_AREXX				 4
+#define FT_REQUESTER			 5
+#define FT_CHDIR				 99
 
-#define FC_INTERNAL					'*'
-#define FC_WORKBENCH				'%'
-#define FC_BATCH					'$'
-#define FC_AREXX					'&'
-#define FC_REQUESTER				'@'
-#define FC_CHDIR					'!'
+#define FC_INTERNAL				 '*'
+#define FC_WORKBENCH			 '%'
+#define FC_BATCH				 '$'
+#define FC_AREXX				 '&'
+#define FC_REQUESTER			 '@'
+#define FC_CHDIR				 '!'
 
 /* List of Internal commands */
 
@@ -275,7 +275,6 @@ enum functionnums
 	FUNC_EXTRACT
 };
 
-
 struct CommandList
 {
 	STR name;
@@ -285,44 +284,44 @@ struct CommandList
 
 /* Directory tree graphics items */
 
-#define DIRTREEGFX_VERT						0	/* |  */
-#define DIRTREEGFX_VERTCROSS				1	/* |- */
-#define DIRTREEGFX_CROSS					2	/* -  */
-#define DIRTREEGFX_BRANCH					3	/* +  */
-#define DIRTREEGFX_FINALCROSS				4	/*  - */
+#define DIRTREEGFX_VERT					   0 /* |  */
+#define DIRTREEGFX_VERTCROSS			   1 /* |- */
+#define DIRTREEGFX_CROSS				   2 /* -  */
+#define DIRTREEGFX_BRANCH				   3 /* +  */
+#define DIRTREEGFX_FINALCROSS			   4 /*  - */
 
 /* ARexx Status values */
 
-#define RXSTATUS_CURRENT_DIRECTORY			1
-#define RXSTATUS_VERSION					2
-#define RXSTATUS_ACTIVE_WINDOW				3
-#define RXSTATUS_NUMBER_OF_FILES			4
-#define RXSTATUS_NUMBER_OF_DIRS				5
-#define RXSTATUS_NUMBER_OF_ENTRIES			6
-#define RXSTATUS_NUMBER_SELECTED_FILES		7
-#define RXSTATUS_NUMBER_SELECTED_DIRS		8
-#define RXSTATUS_NUMBER_SELECTED_ENTRIES	9
-#define RXSTATUS_TOTAL_BYTES				10
-#define RXSTATUS_TOTAL_SELECTED_BYTES		11
-#define RXSTATUS_SELECT_PATTERN				12
-#define RXSTATUS_DIRECTORY_NAME				13
-#define RXSTATUS_DISK_NAME					14
-#define RXSTATUS_DISK_FREE_BYTES			15
-#define RXSTATUS_DISK_TOTAL_BYTES			16
-#define RXSTATUS_BUFFERED_DIRECTORY_NAME	17
-#define RXSTATUS_BUFFERED_DISKNAME			18
-#define RXSTATUS_BUFFERED_DISK_FREE_BYTES	19
-#define RXSTATUS_BUFFERED_DISK_TOTAL_BYTES	20
-#define RXSTATUS_BUFFER_DISPLAYED			21
-#define RXSTATUS_DISPLAY_OFFSET				22
-#define RXSTATUS_ENTRIES_PER_PAGE			24
-#define RXSTATUS_CONFIGURATION_CHANGED		25
-#define RXSTATUS_OKAY_STRING				26
-#define RXSTATUS_CANCEL_STRING				27
-#define RXSTATUS_ICONIFIED					28
-#define RXSTATUS_TOP_TEXT_JUSTIFY			30
-#define RXSTATUS_CONFIGURATION_ADDRESS		31
-#define RXSTATUS_FIRST_NODE					33
-#define RXSTATUS_CURRENT_BANK_NUMBER		34
+#define RXSTATUS_CURRENT_DIRECTORY		   1
+#define RXSTATUS_VERSION				   2
+#define RXSTATUS_ACTIVE_WINDOW			   3
+#define RXSTATUS_NUMBER_OF_FILES		   4
+#define RXSTATUS_NUMBER_OF_DIRS			   5
+#define RXSTATUS_NUMBER_OF_ENTRIES		   6
+#define RXSTATUS_NUMBER_SELECTED_FILES	   7
+#define RXSTATUS_NUMBER_SELECTED_DIRS	   8
+#define RXSTATUS_NUMBER_SELECTED_ENTRIES   9
+#define RXSTATUS_TOTAL_BYTES			   10
+#define RXSTATUS_TOTAL_SELECTED_BYTES	   11
+#define RXSTATUS_SELECT_PATTERN			   12
+#define RXSTATUS_DIRECTORY_NAME			   13
+#define RXSTATUS_DISK_NAME				   14
+#define RXSTATUS_DISK_FREE_BYTES		   15
+#define RXSTATUS_DISK_TOTAL_BYTES		   16
+#define RXSTATUS_BUFFERED_DIRECTORY_NAME   17
+#define RXSTATUS_BUFFERED_DISKNAME		   18
+#define RXSTATUS_BUFFERED_DISK_FREE_BYTES  19
+#define RXSTATUS_BUFFERED_DISK_TOTAL_BYTES 20
+#define RXSTATUS_BUFFER_DISPLAYED		   21
+#define RXSTATUS_DISPLAY_OFFSET			   22
+#define RXSTATUS_ENTRIES_PER_PAGE		   24
+#define RXSTATUS_CONFIGURATION_CHANGED	   25
+#define RXSTATUS_OKAY_STRING			   26
+#define RXSTATUS_CANCEL_STRING			   27
+#define RXSTATUS_ICONIFIED				   28
+#define RXSTATUS_TOP_TEXT_JUSTIFY		   30
+#define RXSTATUS_CONFIGURATION_ADDRESS	   31
+#define RXSTATUS_FIRST_NODE				   33
+#define RXSTATUS_CURRENT_BANK_NUMBER	   34
 
 #endif // INC_DOPUS_FUNCTIONS

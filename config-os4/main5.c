@@ -30,17 +30,41 @@ the existing commercial status of Directory Opus 5.
 #include <ctype.h>
 #include "config.h"
 
+static int makeeditclasslist(struct fileclass *fclass, STRPTR *classlist, STRPTR classtype);
+static int endclassedit(int item, STRPTR *classlist, STRPTR classtype, STRPTR *displist);
+static int makeclassrecog(struct fileclass *fclass, STRPTR *classlist, STRPTR classtype);
+
 int dofiletypeconfig()
 {
-	ULONG class;
-	USHORT code, gadgetid = FILETYPE_CANCEL;
-	struct ConfigUndo *undo;
-	struct DOpusRemember *key;
+	struct dopusfiletype *type1;
 	struct DOpusListView *view;
-	struct dopusfiletype *type, *tpos, *type1;
-	struct fileclass *fclass, classbuf;
-	int mode = -1, a, classchange = 0;
-	char **listptr, buf[256], *ptr;
+	struct dopusfiletype *type;
+	struct dopusfiletype *tpos;
+	struct DOpusRemember *key;
+	struct fileclass classbuf;
+	struct fileclass *fclass;
+	struct ConfigUndo *undo;
+
+	USHORT gadgetid;
+	int classchange;
+	const char *ptr;
+	char **listptr;
+	char buf[256];
+	ULONG class;
+	USHORT code;
+	int mode;
+	int a;
+
+	gadgetid = FILETYPE_CANCEL;
+	mode = -1;
+	classchange = 0;
+
+	undo = makeundo(UNDO_FILETYPE);
+
+	if ( ! undo )
+	{
+		return( 0 );
+	}
 
 	key = NULL;
 	type1 = NULL;
@@ -52,7 +76,6 @@ int dofiletypeconfig()
 	projectmenu.NextMenu = &classmenu;
 	IDOpus->FSSetMenuStrip(Window, &projectmenu);
 	listptr = makefiletypelist(&key);
-	undo = makeundo(UNDO_FILETYPE);
 	showtypelist(listptr);
 	busy();
 	readfileclasses();
@@ -67,14 +90,21 @@ int dofiletypeconfig()
 			{
 				class = IMsg->Class;
 				code = IMsg->Code;
+
 				if(class == IDCMP_GADGETUP || class == IDCMP_GADGETDOWN)
+				{
 					gadgetid = ((struct Gadget *)IMsg->IAddress)->GadgetID;
+				}
+
 				IExec->ReplyMsg((struct Message *)IMsg);
 				switch (class)
 				{
 				case IDCMP_MENUPICK:
 					if(code == MENUNULL)
+					{
 						break;
+					}
+
 					switch (MENUNUM(code))
 					{
 					case 0:
@@ -97,10 +127,15 @@ int dofiletypeconfig()
 							{
 								listptr = makefiletypelist(&key);
 								showtypelist(listptr);
+
 								if(a)
+								{
 									dogadgetinfo(cfg_string[STR_NEW_FILETYPES_MERGED]);
+								}
 								else
+								{
 									dogadgetinfo(cfg_string[STR_DEFAULT_FILETYPES_MERGED]);
+								}
 							}
 							break;
 						}
@@ -113,27 +148,46 @@ int dofiletypeconfig()
 							classbuf.typeid[0] = 0;
 							classbuf.recognition = NULL;
 							classbuf.next = classbuf.last = NULL;
+
 							if(editclass(&classbuf, 1))
+							{
 								classchange = 1;
+							}
+
 							break;
 						case 1:
 							if(!(fclass = getfileclasslist(1)))
+							{
 								break;
+							}
+
 							if(editclass(fclass, 0))
+							{
 								classchange = 1;
+							}
+
 							break;
 						case 2:
 							if(!(fclass = getfileclasslist(3)))
+							{
 								break;
+							}
+
 							IExec->CopyMem((STR)fclass, (STR)&classbuf, sizeof(struct fileclass));
-							classbuf.recognition = (unsigned char *)getcopy((STRPTR)fclass->recognition, -1, NULL);
 							classbuf.next = classbuf.last = NULL;
+
 							if(editclass(&classbuf, 1))
+							{
 								classchange = 1;
+							}
+
 							break;
 						case 3:
 							if(!(fclass = getfileclasslist(2)))
+							{
 								break;
+							}
+
 							sprintf(buf, "\"%s\"\n%s", fclass->type, cfg_string[STR_REALLY_DELETE_THIS_CLASS]);
 							if(request(buf))
 							{
@@ -142,47 +196,73 @@ int dofiletypeconfig()
 								classchange = 1;
 							}
 							else
+							{
 								dogadgetinfo(NULL);
+							}
+
 							break;
 						case 5:
 							if(importfileclasses())
+							{
 								classchange = 1;
+							}
+
 							break;
 						case 6:
 							busy();
+
 							if(savefileclasses())
+							{
 								classchange = 0;
+							}
+
 							unbusy();
 							break;
 						case 7:
 							if(classname[0])
+							{
 								strlcpy(dirbuf, classname, sizeof(dirbuf));
+							}
 							else
+							{
 								strlcpy(dirbuf, "PROGDIR:S/DirectoryOpus.CLA", sizeof(dirbuf));
+							}
+
 							if((ptr = IDOS->FilePart(dirbuf)))
 							{
 								strlcpy(filebuf, ptr, sizeof(filebuf));
-								*ptr = 0;
+								dirbuf[ptr - dirbuf] = 0;
 							}
 							filereq.flags = 0;
 							filereq.title = cfg_string[STR_ENTER_NAME_TO_SAVE_CLASSES];
 							filereq.window = Window;
+
 							if(!(IDOpus->FileRequest(&filereq)))
+							{
 								filebuf[0] = 0;
+							}
+
 							if(!filebuf[0])
+							{
 								break;
+							}
+
 							strlcpy(classname, dirbuf, sizeof(classname));
 							IDOS->AddPart(classname, filebuf, sizeof(classname));
 							busy();
+
 							if(savefileclasses())
+							{
 								classchange = 0;
+							}
+
 							unbusy();
 							break;
 						case 8:
 							if(firstclass && (request(cfg_string[STR_ERASE_ALL_CLASSES])))
 							{
 								freefileclasses();
-								classchange = 0;
+								classchange = 1;
 							}
 							break;
 						}
@@ -213,9 +293,15 @@ int dofiletypeconfig()
 					case FILETYPE_OKAY:
 					case FILETYPE_CANCEL:
 						if(classchange && !(request(cfg_string[STR_EXIT_WITHOUT_SAVING_CLASSES])))
+						{
 							break;
+						}
+
 						if(gadgetid == FILETYPE_CANCEL)
+						{
 							doundo(undo, UNDO_FILETYPE);
+						}
+
 						doundo(undo, 0);
 						IDOpus->RemoveListView(&filetypeactionlist, 1);
 						IDOpus->LFreeRemember(&key);
@@ -226,13 +312,20 @@ int dofiletypeconfig()
 						return ((gadgetid == FILETYPE_OKAY));
 					case FILETYPE_NEW:
 						dogadgetinfo(NULL);
+
 						if(!(fclass = getfileclasslist(0)))
+						{
 							break;
+						}
+
 						type = firsttype;
 						while(type)
 						{
 							if(strcmp(type->type, fclass->type) == 0)
+							{
 								break;
+							}
+
 							type = type->next;
 						}
 						if(!type || request(cfg_string[STR_REDEFINE_EXISTING_CLASS_ACTION]))
@@ -241,22 +334,15 @@ int dofiletypeconfig()
 							{
 								strlcpy(type->type, fclass->type, sizeof(type->type));
 								strlcpy(type->typeid, fclass->typeid, sizeof(type->typeid));
-								type->recognition = getcopy((STRPTR)fclass->recognition, -1, &typekey);
-								for(a = 0; a < 4; a++)
+								type->recognition = (STR)fclass->recognition;
+
+								for ( a = 0; a < FILETYPE_FUNCNUM; a++ )
 								{
 									type->stack[a] = 8192;
 									type->delay[a] = 2;
 								}
-								if(editfiletype(type, &key, 1))
-								{
-									if((tpos = (struct dopusfiletype *)getcopy((STR)type, sizeof(struct dopusfiletype), &typekey)))
-									{
-										tpos->recognition = getcopy(type->recognition, -1, &typekey);
-										for(a = 0; a < 4; a++)
-											tpos->function[a] = getcopy(type->function[a], -1, &typekey);
-										addfiletype(tpos);
-									}
-								}
+
+								editfiletype(type, &key, 1);
 								IExec->FreeVec(type);
 								listptr = makefiletypelist(&key);
 								showtypelist(listptr);
@@ -275,9 +361,15 @@ int dofiletypeconfig()
 					if(view->itemselected > -1)
 					{
 						type = firsttype;
+
 						for(a = 0; a < view->itemselected; a++, type = type->next)
+						{
 							if(!type)
+							{
 								break;
+							}
+						}
+
 						if(type)
 						{
 							switch (mode)
@@ -291,7 +383,9 @@ int dofiletypeconfig()
 								if(type1)
 								{
 									if(strcmp(type->type, "Default") == 0)
+									{
 										dogadgetinfo(cfg_string[STR_DEFAULT_ACTION_CAN_NOT_BE_MOVED]);
+									}
 									else if(type != type1)
 									{
 										SwapMem((STR)type->type, (STR)type1->type, sizeof(struct dopusfiletype) - 4);
@@ -299,7 +393,10 @@ int dofiletypeconfig()
 										dogadgetinfo(cfg_string[STR_CLASS_ACTIONS_SWAPPED]);
 									}
 									else
+									{
 										dogadgetinfo(NULL);
+									}
+
 									showtypelist(listptr);
 									type1 = NULL;
 								}
@@ -321,7 +418,9 @@ int dofiletypeconfig()
 								if(request(cfg_string[STR_REALLY_DELETE_THIS_ACTION]))
 								{
 									if(type == firsttype)
+									{
 										firsttype = type->next;
+									}
 									else
 									{
 										tpos = firsttype;
@@ -339,7 +438,10 @@ int dofiletypeconfig()
 									listptr = makefiletypelist(&key);
 								}
 								else
+								{
 									dogadgetinfo(NULL);
+								}
+
 								showtypelist(listptr);
 								break;
 							}
@@ -353,22 +455,34 @@ int dofiletypeconfig()
 
 char **makefiletypelist(struct DOpusRemember **key)
 {
-	char **list;
-	int count, a;
 	struct dopusfiletype *type;
+
+	char **list;
+	int count;
+	int a;
 
 	IDOpus->LFreeRemember(key);
 	type = firsttype;
-	for(count = 0; type; count++, type = type->next);
+
+	for(count = 0; type; count++, type = type->next)
+	{
+		;
+	}
+
 	if(!(list = IDOpus->LAllocRemember(key, (count + 1) * 4, MEMF_CLEAR)))
+	{
 		return (NULL);
+	}
+
 	type = firsttype;
 	for(a = 0; a < count; a++)
 	{
 		if((list[a] = IDOpus->LAllocRemember(key, 60, MEMF_CLEAR)))
 		{
 			if(type->type[0])
+			{
 				sprintf(list[a], "%-50s%s", type->type, type->typeid);
+			}
 			else
 			{
 				list[a][0] = ' ';
@@ -389,7 +503,9 @@ void showtypelist(STRPTR *list)
 
 int doinitfiletypetext(int id)
 {
-	int mode = -1;
+	int mode;
+
+	mode = -1;
 
 	switch (id)
 	{
@@ -420,92 +536,180 @@ void filetypetitle(struct dopusfiletype *type)
 	doscreentitle(title);
 }
 
+static void free_filetype_text(char *text, struct DOpusRemember **key)
+{
+	if ( ! text )
+	{
+		return;
+	}
+
+	if ( key )
+	{
+		IDOpus->LFreeRemEntry(key, text);
+	}
+	else
+	{
+		freestring(text);
+	}
+}
+
+static void free_filetype_details(struct dopusfiletype *type, struct DOpusRemember **key)
+{
+	int action;
+
+	free_filetype_text(type->recognition, key);
+
+	for ( action = 0; action < FILETYPE_FUNCNUM; action++ )
+	{
+		free_filetype_text(type->function[action], key);
+	}
+}
+
+static int copy_filetype_details(struct dopusfiletype *destination, const struct dopusfiletype *source,
+                                 struct DOpusRemember **key)
+{
+	int action;
+
+	*destination = *source;
+	memset(destination->function, 0, sizeof(destination->function));
+	destination->recognition = getcopy(source->recognition, -1, key);
+
+	if ( ( source->recognition ) && ( ! destination->recognition ) )
+	{
+		return( 0 );
+	}
+
+	for ( action = 0; action < FILETYPE_FUNCNUM; action++ )
+	{
+		destination->function[action] = getcopy(source->function[action], -1, key);
+
+		if ( ( source->function[action] ) && ( ! destination->function[action] ) )
+		{
+			free_filetype_details(destination, key);
+
+			return( 0 );
+		}
+	}
+
+	return( 1 );
+}
+
 int editfiletype(struct dopusfiletype *type, struct DOpusRemember **key, int new)
 {
+	struct dopusfiletype committed;
+	struct dopusfiletype *new_type;
 	struct dopusfunction editbuf;
-	char *func[FILETYPE_FUNCNUM], *oldfunc[FILETYPE_FUNCNUM];
-	int a, b;
+	struct dopusfiletype draft;
+
+	int accepted;
+
+	(void)key;
+
+	if ( ! copy_filetype_details(&draft, type, NULL) )
+	{
+		IIntuition->DisplayBeep(NULL);
+
+		return( 0 );
+	}
 
 	IDOpus->RemoveListView(&filetypeactionlist, 1);
 	cleanconfigscreen();
 	filetypetitle(type);
-	editbuf.function = NULL;
-	for(a = 0; a < FILETYPE_FUNCNUM; a++)
+	memset(&editbuf, 0, sizeof(editbuf));
+	accepted = editfunction(&editbuf, CFG_FILETYPE, &draft);
+
+	if ( accepted )
 	{
-		oldfunc[a] = type->function[a];
-		func[a] = getcopy(type->function[a], -1, NULL);
-		type->function[a] = func[a];
-	}
-	b = editfunction(&editbuf, CFG_FILETYPE, type);
-	if(new)
-	{
-		if(!b)
+		accepted = copy_filetype_details(&committed, &draft, &typekey);
+
+		if ( ( accepted ) && ( new ) )
 		{
-			for(a = 0; a < FILETYPE_FUNCNUM; a++)
+			new_type = (struct dopusfiletype *)getcopy((STR)&committed, sizeof(committed), &typekey);
+
+			if ( new_type )
 			{
-				func[a] = oldfunc[a];
-				freestring(type->function[a]);
-				type->function[a] = func[a];
+				addfiletype(new_type);
+			}
+			else
+			{
+				free_filetype_details(&committed, &typekey);
+				accepted = 0;
 			}
 		}
-	}
-	else
-	{
-		for(a = 0; a < FILETYPE_FUNCNUM; a++)
+		else if ( accepted )
 		{
-			if(b)
-				func[a] = getcopy(type->function[a], -1, &typekey);
-			else
-				func[a] = oldfunc[a];
-			freestring(type->function[a]);
-			type->function[a] = func[a];
+			free_filetype_details(type, &typekey);
+			*type = committed;
+		}
+
+		if ( ! accepted )
+		{
+			IIntuition->DisplayBeep(NULL);
 		}
 	}
+
+	free_filetype_details(&draft, NULL);
 	showconfigscreen(CFG_FILETYPE);
-	return (b);
+
+	return( accepted );
 }
 
 int editclass(struct fileclass *class, int new)
 {
 	struct fileclass editbuf;
-	int b, c;
+
+	int on_class_screen;
+	int saved;
+
+	on_class_screen = new != -1;
+	editbuf = *class;
+	editbuf.recognition = (unsigned char *)getcopy((STRPTR)class->recognition, -1, NULL);
+
+	if ( ( class->recognition ) && ( ! editbuf.recognition ) )
+	{
+		IIntuition->DisplayBeep(NULL);
+
+		return( 0 );
+	}
 
 	makehelpname(cfg_string[STR_EDIT_CLASS]);
-	if(new == -1)
+
+	if ( on_class_screen )
 	{
-		new = c = 0;
+		IDOpus->RemoveListView(&filetypeactionlist, 1);
 	}
-	else
-	{
-		c = 1;
-		IDOpus->RemoveListView(&filetypeactionlist, 2);
-	}
+
 	cleanconfigscreen();
 	doscreentitle(cfg_string[STR_FILE_CLASS_EDIT_SCREEN]);
-	strlcpy(editbuf.type, class->type, sizeof(editbuf.type));
-	strlcpy(editbuf.typeid, class->typeid, sizeof(editbuf.typeid));
-	editbuf.recognition = (unsigned char *)getcopy((STRPTR)class->recognition, -1, NULL);
-	if((b = editfileclass(&editbuf, new)))
+	saved = editfileclass(&editbuf, new > 0);
+
+	if ( ( saved ) && ( on_class_screen ) )
 	{
-		if(c)
+		saved = addfileclass(editbuf.type, editbuf.typeid, (STR)editbuf.recognition);
+
+		if ( ( saved ) && ( ! new ) )
 		{
-			if(!new)
-				removefileclass(class);
-			addfileclass(editbuf.type, editbuf.typeid, (STR)editbuf.recognition);
-		}
-		else
-		{
-			freestring((STR)class->recognition);
-			class->recognition = (unsigned char *)getcopy((STRPTR)editbuf.recognition, -1, NULL);
-			strlcpy(class->type, editbuf.type, sizeof(class->type));
-			strlcpy(class->typeid, editbuf.typeid, sizeof(class->typeid));
+			removefileclass(class);
 		}
 	}
-	if(c)
+	else if ( saved )
+	{
+		freestring((STR)class->recognition);
+		class->recognition = editbuf.recognition;
+		editbuf.recognition = NULL;
+		strlcpy(class->type, editbuf.type, sizeof(class->type));
+		strlcpy(class->typeid, editbuf.typeid, sizeof(class->typeid));
+	}
+
+	if ( on_class_screen )
+	{
 		showconfigscreen(CFG_FILETYPE);
+	}
+
 	freestring((STR)editbuf.recognition);
 	makehelpname((STR)-1);
-	return (b);
+
+	return( saved );
 }
 
 void addfiletype(struct dopusfiletype *type)
@@ -513,7 +717,9 @@ void addfiletype(struct dopusfiletype *type)
 	struct dopusfiletype *tpos;
 
 	if(!(tpos = firsttype))
+	{
 		firsttype = type;
+	}
 	else
 	{
 		while(tpos->next)
@@ -529,188 +735,384 @@ void addfiletype(struct dopusfiletype *type)
 	}
 }
 
-void readfileclasses()
+static char *read_class_file(STRPTR path, int *size)
 {
-	int in, size, pos, lsize, a;
-	char *classbuf, buf[256], *typeid;
+	char *buffer;
+	LONG offset;
+	LONG amount;
+	BPTR in;
 
-	if((IDOpus->CheckExist(classname, &size)) >= 0 || !(classbuf = doAllocVec(size, MEMF_CLEAR)))
-		return;
-	if((in = IDOS->Open(classname, MODE_OLDFILE)))
+	if ( ( IDOpus->CheckExist(path, size) >= 0 ) || ( *size < 0 ) )
 	{
-		IDOS->Read(in, classbuf, size);
-		IDOS->Close(in);
-		pos = 0;
-		for(;;)
+		return( NULL );
+	}
+
+	in = IDOS->Open(path, MODE_OLDFILE);
+
+	if ( ! in )
+	{
+		return( NULL );
+	}
+
+	buffer = doAllocVec(*size ? *size : 1, MEMF_ANY);
+
+	if ( buffer )
+	{
+		offset = 0;
+
+		while ( offset < *size )
 		{
-			if((pos = readline(classbuf, pos, buf, size)) == -1)
-				break;
-			typeid = (STR)"";
-			for(a = 0; buf[a]; a++)
+			amount = IDOS->Read(in, buffer + offset, *size - offset);
+
+			if ( amount <= 0 )
 			{
-				if(buf[a] == 1)
-				{
-					buf[a] = 0;
-					typeid = &buf[a + 1];
-					break;
-				}
-			}
-			for(lsize = pos; lsize < size; lsize++)
-				if(!classbuf[lsize])
-					break;
-			if(!(addfileclass(buf, typeid, &classbuf[pos])))
+				IExec->FreeVec(buffer);
+				buffer = NULL;
 				break;
-			pos = lsize + 1;
+			}
+
+			offset += amount;
 		}
 	}
-	IExec->FreeVec(classbuf);
+
+	IDOS->Close(in);
+
+	return( buffer );
+}
+
+static int read_class_record(char **cursor, char *end, char **name, char **recognition)
+{
+	char *terminator;
+	char *separator;
+
+	separator = memchr(*cursor, 0, end - *cursor);
+
+	if ( ! separator )
+	{
+		return( 0 );
+	}
+
+	terminator = memchr(separator + 1, 0, end - (separator + 1));
+
+	if ( ! terminator )
+	{
+		return( 0 );
+	}
+
+	*name = *cursor;
+	*recognition = separator + 1;
+	*cursor = terminator + 1;
+
+	return( 1 );
+}
+
+static int count_class_records(char *buffer, char *end)
+{
+	char *recognition;
+	char *cursor;
+	char *name;
+	int count;
+
+	cursor = buffer;
+	count = 0;
+
+	while ( cursor < end )
+	{
+		if ( ! read_class_record(&cursor, end, &name, &recognition) )
+		{
+			return( -1 );
+		}
+
+		++count;
+	}
+
+	return( count );
+}
+
+static char *split_class_header(char *name)
+{
+	char *separator;
+
+	separator = strchr(name, 1);
+
+	if ( ! separator )
+	{
+		return( (STR)"" );
+	}
+
+	*separator = 0;
+
+	return( separator + 1 );
+}
+
+void readfileclasses()
+{
+	char *recognition;
+	char *buffer;
+	char *cursor;
+	char *typeid;
+	char *name;
+	char *end;
+	int count;
+	int size;
+
+	buffer = read_class_file(classname, &size);
+
+	if ( ! buffer )
+	{
+		return;
+	}
+
+	end = buffer + size;
+	count = count_class_records(buffer, end);
+	cursor = buffer;
+
+	while ( count > 0 )
+	{
+		if ( ! read_class_record(&cursor, end, &name, &recognition) )
+		{
+			break;
+		}
+
+		typeid = split_class_header(name);
+
+		if ( ! addfileclass(name, typeid, recognition) )
+		{
+			freefileclasses();
+			break;
+		}
+
+		--count;
+	}
+
+	IExec->FreeVec(buffer);
 }
 
 int importfileclasses()
 {
-	int in, size, pos, lsize, num, a, b, tpos, ret = 0;
-	char *classbuf, **classlist, *classarray, **classtypeid, **classrecog, buf[256], buf2[256];
 	struct DOpusRemember *key;
+
+	char path[sizeof(classname)];
+	char **classtypeid;
+	char **classrecog;
+	char **classlist;
+	char *selected;
+	char *buffer;
+	char *cursor;
+	int imported;
+	char *end;
+	int entry;
+	int count;
+	int size;
 
 	filereq.flags = 0;
 	filereq.title = cfg_string[STR_SELECT_CLASS_FILE_TO_LOAD];
 	strlcpy(dirbuf, classname, sizeof(dirbuf));
-	if((classbuf = IDOS->FilePart(dirbuf)))
-		*classbuf = 0;
+	dirbuf[IDOS->FilePart(dirbuf) - dirbuf] = 0;
 	filebuf[0] = 0;
 	filereq.window = Window;
-	if(!(IDOpus->FileRequest(&filereq)) || !filebuf[0])
-		return (0);
-	strlcpy(buf, dirbuf, sizeof(buf));
-	IDOS->AddPart(buf, filebuf, sizeof(buf));
 
-	while(!(in = IDOS->Open(buf, MODE_OLDFILE)))
+	if ( ( ! IDOpus->FileRequest(&filereq) ) || ( ! filebuf[0] ) )
 	{
-		sprintf(buf2, cfg_string[STR_OPEN_FAILED], IDOS->IoErr());
-		if(!(request(buf2)))
-			return (0);
+		return( 0 );
 	}
 
+	strlcpy(path, dirbuf, sizeof(path));
+
+	if ( ! IDOS->AddPart(path, filebuf, sizeof(path)) )
+	{
+		return( 0 );
+	}
+
+	buffer = read_class_file(path, &size);
+
+	if ( ! buffer )
+	{
+		IIntuition->DisplayBeep(NULL);
+
+		return( 0 );
+	}
+
+	end = buffer + size;
+	count = count_class_records(buffer, end);
 	key = NULL;
+	imported = 0;
 
-	if((IDOpus->CheckExist(buf, &size)) >= 0 || !(classbuf = IDOpus->LAllocRemember(&key, size + 2, MEMF_CLEAR)))
+	if ( count > 0 )
 	{
-		IDOS->Close(in);
-		return (0);
-	}
+		classlist = IDOpus->LAllocRemember(&key, (count + 1) * sizeof(*classlist), MEMF_CLEAR);
+		classtypeid = IDOpus->LAllocRemember(&key, count * sizeof(*classtypeid), MEMF_CLEAR);
+		classrecog = IDOpus->LAllocRemember(&key, count * sizeof(*classrecog), MEMF_CLEAR);
+		selected = IDOpus->LAllocRemember(&key, count, MEMF_CLEAR);
 
-	IDOS->Read(in, classbuf, size);
-	IDOS->Close(in);
-
-	for(a = 0, num = 0; a < size; a++)
-		if(!classbuf[a])
-			++num;
-	num /= 2;
-
-	if((classlist = IDOpus->LAllocRemember(&key, (num + 1) * 4, MEMF_CLEAR)) && (classtypeid = IDOpus->LAllocRemember(&key, (num + 1) * 4, MEMF_CLEAR)) && (classrecog = IDOpus->LAllocRemember(&key, (num + 1) * 4, MEMF_CLEAR)) && (classarray = IDOpus->LAllocRemember(&key, num + 1, MEMF_CLEAR)))
-	{
-		pos = 0;
-		a = 0;
-		for(;;)
+		if ( ( classlist ) && ( classtypeid ) && ( classrecog ) && ( selected ) )
 		{
-			tpos = pos;
-			if((pos = readline(classbuf, pos, buf, size)) == -1)
-				break;
-			classlist[a] = &classbuf[tpos];
-			classtypeid[a] = (STR)"";
-			for(b = 0; buf[b]; b++)
+			cursor = buffer;
+
+			for ( entry = 0; entry < count; entry++ )
 			{
-				if(buf[b] == 1)
+				if ( ! read_class_record(&cursor, end, &classlist[entry], &classrecog[entry]) )
 				{
-					classbuf[tpos + b] = 0;
-					classtypeid[a] = &classbuf[tpos + b + 1];
-					++b;
 					break;
 				}
+
+				classtypeid[entry] = split_class_header(classlist[entry]);
 			}
-			for(; buf[b]; b++);
-			classrecog[a++] = &classbuf[tpos + b + 1];
-			for(lsize = tpos + b + 1; lsize < size; lsize++)
-				if(!classbuf[lsize])
-					break;
-			pos = lsize + 1;
-		}
-		if(classlist[0] && (dolistwindow(cfg_string[STR_SELECT_CLASSES_TO_IMPORT], 332, 72, classlist, DLVF_MULTI | DLVF_HIREC, classarray, NULL)))
-		{
-			for(a = 0; a < num; a++)
+
+			if ( ( entry == count ) &&
+			     ( dolistwindow(cfg_string[STR_SELECT_CLASSES_TO_IMPORT], 332, 72, classlist, DLVF_MULTI | DLVF_HIREC, selected, NULL) ) )
 			{
-				if(classarray[a])
+				for ( entry = 0; entry < count; entry++ )
 				{
-					if(!(addfileclass(classlist[a], classtypeid[a], classrecog[a])))
-						break;
-					ret = 1;
+					if ( selected[entry] )
+					{
+						if ( ! addfileclass(classlist[entry], classtypeid[entry], classrecog[entry]) )
+						{
+							IIntuition->DisplayBeep(NULL);
+							break;
+						}
+
+						imported = 1;
+					}
 				}
 			}
 		}
 	}
+	else if ( count < 0 )
+	{
+		IIntuition->DisplayBeep(NULL);
+	}
+
 	IDOpus->LFreeRemember(&key);
-	return (ret);
+	IExec->FreeVec(buffer);
+
+	return( imported );
+}
+
+static int write_class_text(BPTR out, const char *text, LONG length)
+{
+	if ( ( ! length ) || ( IDOS->Write(out, (STR)text, length) == length ) )
+	{
+		return( 1 );
+	}
+
+	if ( ! IDOS->IoErr() )
+	{
+		IDOS->SetIoErr(ERROR_DISK_FULL);
+	}
+
+	return( 0 );
+}
+
+static int write_classes(const char *path)
+{
+	struct fileclass *fclass;
+
+	const char *recognition;
+	LONG error;
+	BPTR out;
+
+	out = IDOS->Open(path, MODE_NEWFILE);
+
+	if ( ! out )
+	{
+		return( 0 );
+	}
+
+	error = 0;
+
+	for ( fclass = firstclass; fclass; fclass = fclass->next )
+	{
+		recognition = fclass->recognition ? (STR)fclass->recognition : "";
+
+		if ( ( ! write_class_text(out, fclass->type, strlen(fclass->type)) ) ||
+		     ( ( fclass->type[0] ) && ( fclass->typeid[0] ) &&
+		       ( ( ! write_class_text(out, "\1", 1) ) ||
+		         ( ! write_class_text(out, fclass->typeid, strlen(fclass->typeid)) ) ) ) ||
+		     ( ! write_class_text(out, "", 1) ) ||
+		     ( ! write_class_text(out, recognition, strlen(recognition) + 1) ) )
+		{
+			error = IDOS->IoErr();
+			break;
+		}
+	}
+
+	if ( ( ! IDOS->Close(out) ) && ( ! error ) )
+	{
+		error = IDOS->IoErr();
+
+		if ( ! error )
+		{
+			error = ERROR_DISK_FULL;
+		}
+	}
+
+	IDOS->SetIoErr(error);
+
+	return( error == 0 );
 }
 
 int savefileclasses()
 {
-	struct fileclass *fclass;
-	int out, a;
-	char f = 0, g = 1, buf[100];
+	char message[100];
 
-	if(!firstclass)
-		return (1);
-	if(!classname[0])
+	if ( ! classname[0] )
+	{
 		strlcpy(classname, "PROGDIR:S/DirectoryOpus.CLA", sizeof(classname));
-	while(!(out = IDOS->Open(classname, MODE_NEWFILE)))
-	{
-		snprintf(buf, sizeof(buf), cfg_string[STR_SAVE_FAILED], IDOS->IoErr());
-		if(!(request(buf)))
-			return (0);
 	}
-	fclass = firstclass;
-	while(fclass)
+
+	while ( ! save_staged_file(classname, write_classes) )
 	{
-		if(fclass->type[0])
+		snprintf(message, sizeof(message), cfg_string[STR_SAVE_FAILED], IDOS->IoErr());
+
+		if ( ! request(message) )
 		{
-			if((IDOS->Write(out, fclass->type, (a = strlen(fclass->type)))) < a)
-				break;
-			if(fclass->typeid[0])
-			{
-				IDOS->Write(out, &g, 1);
-				if((IDOS->Write(out, fclass->typeid, (a = strlen(fclass->typeid)))) < a)
-					break;
-			}
+			return( 0 );
 		}
-		IDOS->Write(out, &f, 1);
-		if(fclass->recognition)
-		{
-			if((IDOS->Write(out, fclass->recognition, (a = (strlen((STR)fclass->recognition) + 1)))) < a)
-				break;
-		}
-		else
-			IDOS->Write(out, &f, 1);
-		fclass = fclass->next;
 	}
-	IDOS->Close(out);
-	return (1);
+
+	return( 1 );
 }
 
 int addfileclass(STRPTR type, STRPTR typeid, STRPTR recog)
 {
-	struct fileclass *fclass, *newclass, *last = NULL;
+	struct fileclass *newclass;
+	struct fileclass *fclass;
+	struct fileclass *last;
+
+	last = NULL;
 
 	fclass = firstclass;
 	while(fclass)
 	{
 		if(strncasecmp(fclass->type, type, sizeof(fclass->type)) >= 0)
+		{
 			break;
+		}
+
 		if(!fclass->next)
+		{
 			last = fclass;
+		}
+
 		fclass = fclass->next;
 	}
-	if(!(newclass = doAllocVec(sizeof(struct fileclass), MEMF_CLEAR)))
-		return (0);
+	newclass = doAllocVec(sizeof(*newclass), MEMF_CLEAR);
+
+	if ( ! newclass )
+	{
+		return( 0 );
+	}
+
+	newclass->recognition = (unsigned char *)getcopy(recog, -1, NULL);
+
+	if ( ( recog ) && ( ! newclass->recognition ) )
+	{
+		IExec->FreeVec(newclass);
+
+		return( 0 );
+	}
+
 	if(fclass)
 	{
 		if(fclass->last)
@@ -719,7 +1121,10 @@ int addfileclass(STRPTR type, STRPTR typeid, STRPTR recog)
 			newclass->last = fclass->last;
 		}
 		else if(fclass == firstclass)
+		{
 			firstclass = newclass;
+		}
+
 		newclass->next = fclass;
 		fclass->last = newclass;
 	}
@@ -729,17 +1134,19 @@ int addfileclass(STRPTR type, STRPTR typeid, STRPTR recog)
 		newclass->last = last;
 	}
 	else
+	{
 		firstclass = newclass;
+	}
+
 	strlcpy(newclass->type, type, sizeof(newclass->type));
 	strlcpy(newclass->typeid, typeid, sizeof(newclass->typeid));
-	if(recog && (newclass->recognition = doAllocVec(strlen(recog) + 1, MEMF_CLEAR)))
-		strlcpy((STR)newclass->recognition, recog, strlen(recog) + 1);
 	return (1);
 }
 
 void freefileclasses()
 {
-	struct fileclass *fclass, *newclass;
+	struct fileclass *newclass;
+	struct fileclass *fclass;
 
 	fclass = firstclass;
 	while(fclass)
@@ -755,75 +1162,131 @@ void freefileclasses()
 void removefileclass(struct fileclass *fclass)
 {
 	if(fclass->last)
+	{
 		fclass->last->next = fclass->next;
+	}
+
 	if(fclass->next)
+	{
 		fclass->next->last = fclass->last;
+	}
+
 	if(fclass == firstclass)
+	{
 		firstclass = fclass->next;
+	}
+
 	freestring((STR)fclass->recognition);
 	IExec->FreeVec(fclass);
 }
 
 char **makeclasslist(struct DOpusRemember **key)
 {
-	char **list;
-	int count, a;
 	struct fileclass *fclass;
 
+	char **list;
+	int count;
+	int a;
+
 	IDOpus->LFreeRemember(key);
+
 	if(!firstclass)
+	{
 		return (NULL);
+	}
+
 	fclass = firstclass;
-	for(count = 0; fclass; count++, fclass = fclass->next);
+
+	for(count = 0; fclass; count++, fclass = fclass->next)
+	{
+		;
+	}
+
 	if(!(list = IDOpus->LAllocRemember(key, (count + 1) * 4, MEMF_CLEAR)))
+	{
 		return (NULL);
+	}
+
 	fclass = firstclass;
 	for(a = 0; a < count; a++)
 	{
 		if((list[a] = IDOpus->LAllocRemember(key, 40, MEMF_CLEAR)))
+		{
 			strlcpy(list[a], fclass->type, 40);
+		}
+
 		fclass = fclass->next;
 	}
 	return (list);
 }
 
-int readline(STRPTR buf, int pos, STRPTR buf1, int size)
-{
-	int a;
-
-	for(a = 0; a < 256; a++)
-	{
-		if(size == pos || buf[pos] == 0)
-		{
-			buf1[a] = 0;
-			if(size == pos)
-				return (-1);
-			return (pos + 1);
-		}
-		buf1[a] = buf[pos];
-		++pos;
-	}
-	buf1[pos] = 0;
-	return (pos);
-}
-
 int editfileclass(struct fileclass *fclass, int new)
 {
-	int a, b, old, selitem, lasta = -1, x, y, mx, my, off, temp, waitbits, remapp = 0, char_w;
-	ULONG class, sec, mic, oldsec, oldmic;
-	USHORT code, qual, gadgetid = CLASS_CANCEL;
-	struct Gadget *gad;
 	struct DOpusListView *view;
-	struct DOpusRemember *key = NULL;
-	char *classlist[MAXFUNCS + 1], classtype[MAXFUNCS], *displist[MAXFUNCS + 1], *templist, temptype, buf[16];
-	unsigned char c;
+	struct DOpusRemember *key;
+	struct Gadget *gad;
 
-	for(a = 0; a < MAXFUNCS; a++)
+	USHORT gadgetid = CLASS_CANCEL;
+	char *classlist[MAXFUNCS + 1];
+	char *displist[MAXFUNCS + 1];
+	char classtype[MAXFUNCS];
+	unsigned char c;
+	char *templist;
+	char temptype;
+	int waitbits;
+	ULONG oldsec;
+	ULONG oldmic;
+	char buf[16];
+	int selitem;
+	ULONG class;
+	USHORT code;
+	USHORT qual;
+	int remapp;
+	int char_w;
+	int lasta;
+	ULONG sec;
+	ULONG mic;
+	int temp;
+	int old;
+	int off;
+	int mx;
+	int my;
+	int a;
+	int b;
+	int x;
+	int y;
+
+	lasta = -1;
+	remapp = 0;
+	key = NULL;
+
+	displist[0] = IDOpus->LAllocRemember(&key, MAXFUNCS * 80, MEMF_CLEAR);
+
+	if ( ! displist[0] )
 	{
-		displist[a] = IDOpus->LAllocRemember(&key, 80, MEMF_CLEAR);
-		classlist[a] = NULL;
+		IDOpus->LFreeRemember(&key);
+		IIntuition->DisplayBeep(NULL);
+
+		return( 0 );
 	}
-	makeeditclasslist(fclass, classlist, classtype);
+
+	for ( a = 1; a < MAXFUNCS; a++ )
+	{
+		displist[a] = displist[a - 1] + 80;
+	}
+
+	displist[MAXFUNCS] = NULL;
+	memset(classlist, 0, sizeof(classlist));
+	memset(classtype, 0, sizeof(classtype));
+
+	if ( ! makeeditclasslist(fclass, classlist, classtype) )
+	{
+		freefunclist(classlist);
+		IDOpus->LFreeRemember(&key);
+		IIntuition->DisplayBeep(NULL);
+
+		return( 0 );
+	}
 	dispclasslist(classlist, classtype, displist);
 
 	namesinfo.MaxChars = 32;
@@ -845,7 +1308,8 @@ int editfileclass(struct fileclass *fclass, int new)
 	IDOpus->Do3DBox(rp, x_off + 37, y_off + 140, 116, 12, screen_pens[config->gadgetbotcol].pen, screen_pens[config->gadgettopcol].pen);
 
 	fileview_buf = NULL;
-	fileview_lines = fileview_topline = 0;
+	fileview_size = fileview_lines = fileview_topline = 0;
+	fileview_oldtop = fileview_offset = fileview_position = -1;
 	fileview_type = 1;
 	char_w = rp->Font->tf_XSize;
 	draw_file_view();
@@ -856,13 +1320,26 @@ int editfileclass(struct fileclass *fclass, int new)
 	editclasslist.topitem = 0;
 	editclasslist.itemselected = -1;
 	editclasslist.items = displist;
-	IDOpus->AddListView(&editclasslist, 1);
+	if ( ! IDOpus->AddListView(&editclasslist, 1) )
+	{
+		IIntuition->RemoveGList(Window, editclassgadgets, 14);
+		freefunclist(classlist);
+		IDOpus->LFreeRemember(&key);
+		IIntuition->DisplayBeep(NULL);
+
+		return( 0 );
+	}
+
 	initsidegads(editfuncgads, 0, 0);
 	IIntuition->ClearMenuStrip(Window);
 	Window->Flags |= WFLG_RMBTRAP;
 	selitem = -1;
+
 	if(new)
+	{
 		IDOpus->ActivateStrGad(&editclassgadgets[0], Window);
+	}
+
 	oldsec = oldmic = 0;
 
 	if(!appobject)
@@ -872,8 +1349,11 @@ int editfileclass(struct fileclass *fclass, int new)
 	}
 
 	waitbits = 1 << Window->UserPort->mp_SigBit;
+
 	if(appobject)
+	{
 		waitbits |= 1 << appport->mp_SigBit;
+	}
 
 	for(;;)
 	{
@@ -912,12 +1392,20 @@ int editfileclass(struct fileclass *fclass, int new)
 				switch (class)
 				{
 				case IDCMP_MOUSEBUTTONS:
-					if(code != SELECTDOWN || mx < x_off + 11 || mx > x_off + 505 || my < y_off + 21 || my > x_off + 68)
+					if(code != SELECTDOWN || mx < x_off + 11 || mx > x_off + 505 || my < y_off + 21 || my > y_off + 68)
+					{
 						break;
+					}
+
 					if(oldsec && IIntuition->DoubleClick(oldsec, oldmic, sec, mic))
+					{
 						off = 1;
+					}
 					else
+					{
 						off = 0;
+					}
+
 					oldsec = sec;
 					oldmic = mic;
 					for(;;)
@@ -926,25 +1414,38 @@ int editfileclass(struct fileclass *fclass, int new)
 						{
 
 							x = ((mx - x_off - 11) / char_w) - 10;
+
 							if(x < 0)
+							{
 								x = 0;
+							}
+
 							if(x < 36)
 							{
 								if((x % 9) == 8)
+								{
 									--x;
+								}
+
 								a = x / 9;
 								x = (a * 4) + ((x % 9) / 2);
 							}
 							else if(x > 35)
 							{
 								x -= 36;
+
 								if(x > 15)
+								{
 									x = 15;
+								}
 							}
 
 							y = ((my - y_off - 21) / 8) + fileview_topline;
+
 							if(y < fileview_topline)
+							{
 								y = fileview_topline;
+							}
 
 							if(off)
 							{
@@ -952,8 +1453,12 @@ int editfileclass(struct fileclass *fclass, int new)
 								if(a == fileview_position)
 								{
 									old = fileview_offset;
+
 									if((fileview_offset = a) < 0 || fileview_offset >= fileview_size)
+									{
 										fileview_offset = -1;
+									}
+
 									a = 0;
 									b = 1;
 								}
@@ -966,14 +1471,23 @@ int editfileclass(struct fileclass *fclass, int new)
 							else
 							{
 								old = fileview_position;
+
 								if((fileview_position = (y * 16) + x) < 0 || fileview_position >= fileview_size)
+								{
 									fileview_position = -1;
+								}
+
 								a = fileview_position;
 								b = 0;
+
 								if(fileview_offset > fileview_position)
+								{
 									show_view_number(-1, 1);
+								}
 								else if(fileview_offset > -1)
+								{
 									show_view_number(fileview_position - fileview_offset, 1);
+								}
 							}
 							if(a > -1 && a != old)
 							{
@@ -983,19 +1497,31 @@ int editfileclass(struct fileclass *fclass, int new)
 							}
 						}
 						if(off)
+						{
 							break;
+						}
+
 						class = 0;
 						while((IMsg = getintuimsg()))
 						{
 							if(IMsg->Class == IDCMP_MOUSEMOVE || IMsg->Class == IDCMP_MOUSEBUTTONS)
+							{
 								class = IMsg->Class;
+							}
+
 							code = IMsg->Code;
 							IExec->ReplyMsg((struct Message *)IMsg);
+
 							if(class == IDCMP_MOUSEBUTTONS && code == SELECTUP)
+							{
 								break;
+							}
 						}
 						if(class == IDCMP_MOUSEBUTTONS && code == SELECTUP)
+						{
 							break;
+						}
+
 						mx = Window->MouseX;
 						my = Window->MouseY;
 						if(my < y_off + 21)
@@ -1021,7 +1547,9 @@ int editfileclass(struct fileclass *fclass, int new)
 							}
 						}
 						else if(class != IDCMP_MOUSEMOVE)
+						{
 							IExec->Wait(1 << Window->UserPort->mp_SigBit);
+						}
 					}
 					break;
 
@@ -1030,31 +1558,50 @@ int editfileclass(struct fileclass *fclass, int new)
 					{
 					case CURSORUP:
 						if(fileview_position > 15)
+						{
 							cursor_fileview(-16);
+						}
+
 						break;
 					case CURSORDOWN:
 						if(fileview_position < fileview_size - 16)
+						{
 							cursor_fileview(16);
+						}
+
 						break;
 					case CURSORLEFT:
 						if(fileview_position)
+						{
 							cursor_fileview(-1);
+						}
+
 						break;
 					case CURSORRIGHT:
 						if(fileview_position < fileview_size - 1)
+						{
 							cursor_fileview(1);
+						}
+
 						break;
 					default:
 						{
 							buf[0] = 0;
 							IDOpus->RawkeyToStr(code, qual, NULL, buf, 10);
 							c = IUtility->ToLower(buf[0]);
+
 							if(c == getkeyshortcut(cfg_string[STR_EDITCLASS_FILECLASS]))
+							{
 								IDOpus->ActivateStrGad(&editclassgadgets[0], Window);
+							}
 							else if(c == getkeyshortcut(cfg_string[STR_EDITCLASS_CLASSID]))
+							{
 								IDOpus->ActivateStrGad(&editclassgadgets[1], Window);
+							}
 							else if(c == getkeyshortcut(cfg_string[STR_EDITCLASS_FILEVIEWER]))
+							{
 								goto getfileview;
+							}
 						}
 					}
 					break;
@@ -1071,13 +1618,19 @@ int editfileclass(struct fileclass *fclass, int new)
 							if(gadgetid == CLASS_VIEWUP)
 							{
 								if(fileview_topline == 0)
+								{
 									break;
+								}
+
 								--fileview_topline;
 							}
 							else if(gadgetid == CLASS_VIEWDOWN)
 							{
 								if(fileview_topline >= fileview_lines - 6)
+								{
 									break;
+								}
+
 								++fileview_topline;
 							}
 							else
@@ -1085,25 +1638,39 @@ int editfileclass(struct fileclass *fclass, int new)
 								fileview_topline = IDOpus->GetSliderPos(&editclassgadgets[11], fileview_lines, 6);
 							}
 							if(fileview_topline != fileview_oldtop)
+							{
 								show_file_view();
+							}
+
 							if(gadgetid != CLASS_VIEWSLIDER)
 							{
 								IDOpus->FixSliderPot(Window, &editclassgadgets[11], fileview_topline, fileview_lines, 6, 1);
+
 								if(!temp++)
+								{
 									IDOS->Delay(10);
+								}
 							}
 							while((IMsg = getintuimsg()))
 							{
 								class = IMsg->Class;
 								code = IMsg->Code;
 								IExec->ReplyMsg((struct Message *)IMsg);
+
 								if(class == IDCMP_MOUSEBUTTONS && code == SELECTUP)
+								{
 									class = IDCMP_GADGETUP;
+								}
+
 								if(class == IDCMP_GADGETUP)
+								{
 									break;
+								}
 							}
 							if(class == IDCMP_GADGETUP)
+							{
 								break;
+							}
 						}
 						IDOpus->ShowSlider(Window, &editclassgadgets[11]);
 						break;
@@ -1114,19 +1681,42 @@ int editfileclass(struct fileclass *fclass, int new)
 					switch (gadgetid)
 					{
 					case CLASS_OKAY:
-						makeclassrecog(fclass, classlist, classtype);
+						if ( ( selitem >= 0 ) && ( ! endclassedit(selitem, classlist, classtype, displist) ) )
+						{
+							IIntuition->DisplayBeep(NULL);
+							break;
+						}
+
+						selitem = -1;
+						seteditclassgads(0);
+
+						if ( ! makeclassrecog(fclass, classlist, classtype) )
+						{
+							IIntuition->DisplayBeep(NULL);
+							break;
+						}
+
 						strlcpy(fclass->type, edit_namebuf, sizeof(fclass->type));
 						strlcpy(fclass->typeid, edit_typeidbuf, sizeof(fclass->typeid));
 					case CLASS_CANCEL:
 						if(editclassgadgets[3].Flags & GFLG_DISABLED)
+						{
 							seteditclassgads(1);
+						}
+
 						IDOpus->RemoveListView(&editclasslist, 1);
+						IIntuition->RemoveGList(Window, editclassgadgets, 14);
 						IDOpus->LFreeRemember(&key);
 						freefunclist(classlist);
+						free_file_view();
 						Window->Flags &= ~WFLG_RMBTRAP;
 						IDOpus->FSSetMenuStrip(Window, &projectmenu);
+
 						if(remapp)
+						{
 							rem_appobject(0);
+						}
+
 						return ((gadgetid == CLASS_OKAY));
 
 					case CLASS_OPERATION:
@@ -1155,21 +1745,40 @@ int editfileclass(struct fileclass *fclass, int new)
 								break;
 							}
 							editclasslist.itemselected = -1;
+
 							if(!edit_funcbuf[0])
+							{
 								lasta = -1;
-							endclassedit(selitem, classlist, classtype, displist);
+							}
+
+							if ( ! endclassedit(selitem, classlist, classtype, displist) )
+							{
+								IIntuition->DisplayBeep(NULL);
+								break;
+							}
+
 							if(lasta == -1)
+							{
 								a = selitem;
+							}
 							else
+							{
 								a = lasta + 1;
+							}
+
 							selitem = -1;
 						}
 						if(gadgetid == CLASS_NEWENTRY)
 						{
 							if(editclasslist.count >= MAXFUNCS)
+							{
 								break;
+							}
+
 							if(a > -1)
+							{
 								selitem = a;
+							}
 							else
 							{
 								selitem = editclasslist.count;
@@ -1179,7 +1788,10 @@ int editfileclass(struct fileclass *fclass, int new)
 							lasta = selitem;
 						}
 						else
+						{
 							seteditclassgads(0);
+						}
+
 						break;
 
 					case CLASS_DUPLICATE:
@@ -1190,7 +1802,12 @@ int editfileclass(struct fileclass *fclass, int new)
 							break;
 						}
 						editclasslist.itemselected = -1;
-						endclassedit(selitem, classlist, classtype, displist);
+						if ( ! endclassedit(selitem, classlist, classtype, displist) )
+						{
+							IIntuition->DisplayBeep(NULL);
+							break;
+						}
+
 						a = selitem;
 						selitem = editclasslist.count;
 						insertnewclass(classlist, classtype, selitem, displist, classlist[a], classtype[a]);
@@ -1199,20 +1816,32 @@ int editfileclass(struct fileclass *fclass, int new)
 					case CLASS_FILEVIEWREQ:
 					      getfileview:
 						if(!(funcrequester(FREQ_GENERIC, edit_pathbuf, NULL, sizeof(edit_pathbuf))))
+						{
 							break;
+						}
+
 						IDOpus->RefreshStrGad(&editclassgadgets[9], Window);
 					case CLASS_FILEVIEW:
 						if(code != 0x9)
+						{
 							load_file_view();
+						}
+
 						break;
 					case CLASS_HEXDEC:
 						fileview_type = 1 - fileview_type;
 						IDOpus->DoCycleGadget(&editclassgadgets[10], Window, fileview_types, fileview_type);
 						show_view_number(fileview_position, 0);
+
 						if(fileview_offset > fileview_position)
+						{
 							show_view_number(-1, 1);
+						}
 						else if(fileview_offset > -1)
+						{
 							show_view_number(fileview_position - fileview_offset, 1);
+						}
+
 						break;
 					case CLASS_TYPE:
 						IDOpus->ActivateStrGad(&editclassgadgets[1], Window);
@@ -1225,131 +1854,185 @@ int editfileclass(struct fileclass *fclass, int new)
 					break;
 				}
 			}
-			else if(view)
+			else if ( view )
 			{
-				do
+				a = view->itemselected;
+
+				if ( ( a < 0 ) || ( a >= editclasslist.count ) )
 				{
-					if(selitem != -1)
-					{
-						endclassedit(selitem, classlist, classtype, displist);
-						if(editclassgadgets[4].Flags & GFLG_SELECTED)
-						{
-							checkclassswap();
-							seteditclassgads(0);
-							templist = classlist[selitem];
-							classlist[selitem] = classlist[view->itemselected];
-							classlist[view->itemselected] = templist;
-							temptype = classtype[selitem];
-							classtype[selitem] = classtype[view->itemselected];
-							classtype[view->itemselected] = temptype;
-							dispclasslist(classlist, classtype, displist);
-							editclasslist.itemselected = -1;
-							IDOpus->RefreshListView(&editclasslist, 1);
-							selitem = -1;
-							break;
-						}
-					}
-					else
-						seteditclassgads(1);
-					selitem = view->itemselected;
-					if(classlist[selitem])
-						strlcpy(edit_funcbuf, classlist[selitem], sizeof(edit_funcbuf));
-					else
-						edit_funcbuf[0] = 0;
-					IDOpus->RefreshStrGad(&editclassgadgets[7], Window);
-					showclassop(classtype[selitem]);
-					IDOpus->ActivateStrGad(&editclassgadgets[7], Window);
+					continue;
 				}
-				while(0);
+
+				if ( selitem >= 0 )
+				{
+					old = ( ! edit_funcbuf[0] ) &&
+					      ( classopvals[classtype[selitem] - 1] < FTYC_COMMANDOK );
+
+					if ( ! endclassedit(selitem, classlist, classtype, displist) )
+					{
+						IIntuition->DisplayBeep(NULL);
+						continue;
+					}
+
+					if ( ( old ) && ( a > selitem ) )
+					{
+						--a;
+					}
+
+					if ( ( editclassgadgets[4].Flags & GFLG_SELECTED ) && ( ! old ) )
+					{
+						checkclassswap();
+						seteditclassgads(0);
+						templist = classlist[selitem];
+						classlist[selitem] = classlist[a];
+						classlist[a] = templist;
+						temptype = classtype[selitem];
+						classtype[selitem] = classtype[a];
+						classtype[a] = temptype;
+						dispclasslist(classlist, classtype, displist);
+						editclasslist.itemselected = -1;
+						IDOpus->RefreshListView(&editclasslist, 1);
+						selitem = -1;
+						continue;
+					}
+
+					checkclassswap();
+				}
+
+				if ( ! classlist[a] )
+				{
+					seteditclassgads(0);
+					selitem = -1;
+					editclasslist.itemselected = -1;
+					IDOpus->RefreshListView(&editclasslist, 1);
+					continue;
+				}
+
+				seteditclassgads(1);
+				selitem = a;
+				editclasslist.itemselected = a;
+				IDOpus->RefreshListView(&editclasslist, 1);
+				strlcpy(edit_funcbuf, classlist[selitem], sizeof(edit_funcbuf));
+				IDOpus->RefreshStrGad(&editclassgadgets[7], Window);
+				showclassop(classtype[selitem]);
+				IDOpus->ActivateStrGad(&editclassgadgets[7], Window);
 			}
 		}
 		IExec->Wait(waitbits);
 	}
 }
 
-void makeeditclasslist(struct fileclass *class, STRPTR *classlist, STRPTR classtype)
+static int makeeditclasslist(struct fileclass *fclass, STRPTR *classlist, STRPTR classtype)
 {
-	int a, b, len, type, pos, num;
-	char buf[256];
+	char operand[sizeof(edit_funcbuf)];
+	const unsigned char *cursor;
+	const unsigned char *start;
+	size_t operation;
+	size_t length;
+	int opcode;
+	int count;
 
-	if(!class->recognition)
-		return;
-	len = strlen((STR)class->recognition);
-	type = -1;
-	pos = num = 0;
-	for(a = 0; a <= len; a++)
+	if ( ! fclass->recognition )
 	{
-		if(type == -1)
+		return( 1 );
+	}
+
+	cursor = fclass->recognition;
+	count = 0;
+
+	while ( *cursor )
+	{
+		opcode = *cursor++;
+
+		if ( opcode == FTYC_ENDSECTION )
 		{
-			if(class->recognition[a] < FTYC_COMMANDOK)
+			continue;
+		}
+
+		for ( operation = 0; operation < sizeof(classopvals) / sizeof(classopvals[0]); operation++ )
+		{
+			if ( classopvals[operation] == opcode )
 			{
-				type = class->recognition[a];
-				continue;
-			}
-			if(class->recognition[a] > FTYC_ENDLIMIT && class->recognition[a] < FTYC_ENDSECTION)
-			{
-			      doandor:
-				classlist[num] = getcopy((STRPTR)" ", 2, NULL);
-				for(b = 0; b < 13; b++)
-				{
-					if(classopvals[b] == class->recognition[a])
-					{
-						classtype[num] = b + 1;
-						break;
-					}
-				}
-				if((++num) == MAXFUNCS)
-					break;
+				break;
 			}
 		}
-		else if(pos == 255 || class->recognition[a] > FTYC_ENDLIMIT || !class->recognition[a])
+
+		if ( ( count == MAXFUNCS ) || ( operation == sizeof(classopvals) / sizeof(classopvals[0]) ) )
 		{
-			buf[pos] = 0;
-			if((classlist[num] = getcopy(buf, -1, NULL)))
+			return( 0 );
+		}
+
+		if ( opcode < FTYC_COMMANDOK )
+		{
+			start = cursor;
+
+			while ( ( *cursor ) && ( *cursor <= FTYC_ENDLIMIT ) )
 			{
-				for(b = 0; b < 13; b++)
-				{
-					if(classopvals[b] == type)
-					{
-						classtype[num] = b + 1;
-						break;
-					}
-				}
-				if((++num) == MAXFUNCS)
-					break;
+				++cursor;
 			}
-			pos = 0;
-			type = -1;
-			if(class->recognition[a] > FTYC_ENDLIMIT && class->recognition[a] < FTYC_ENDSECTION)
-				goto doandor;
+
+			length = cursor - start;
+
+			if ( length >= sizeof(operand) )
+			{
+				return( 0 );
+			}
+
+			memcpy(operand, start, length);
+			operand[length] = 0;
 		}
 		else
-			buf[pos++] = class->recognition[a];
+		{
+			strlcpy(operand, " ", sizeof(operand));
+		}
+
+		classlist[count] = getcopy(operand, -1, NULL);
+
+		if ( ! classlist[count] )
+		{
+			return( 0 );
+		}
+
+		classtype[count++] = operation + 1;
 	}
-	for(a = num; a < MAXFUNCS; a++)
-		classlist[a] = NULL;
+
+	return( 1 );
 }
 
 void dispclasslist(STRPTR *classlist, STRPTR classtype, STRPTR *displist)
 {
+	char buf[80];
+	char *ptr;
 	int a;
-	char buf[80], *ptr;
 
 	for(a = 0; a < MAXFUNCS; a++)
 	{
 		if(!classlist[a])
+		{
 			break;
+		}
+
 		strlcpy(buf, classopslist[classtype[a] - 1], sizeof(buf));
 		ptr = strchr(buf, ' ');
-		*ptr = 0;
+
+		if ( ptr )
+		{
+			*ptr = 0;
+		}
+
 //		IDOpus->Str Combine(displist[a], buf, spacestring, 15);
 		strlcpy(displist[a], buf, 15);
 		strlcat(displist[a], spacestring, 15);
+
 		if(classopvals[classtype[a] - 1] < FTYC_COMMANDOK)
+		{
 			strlcat(displist[a], classlist[a], 75);
+		}
 	}
 	for(; a < MAXFUNCS; a++)
+	{
 		displist[a][0] = 0;
+	}
 }
 
 void seteditclassgads(int on)
@@ -1359,14 +2042,20 @@ void seteditclassgads(int on)
 	if(on)
 	{
 		for(a = 3; a < 6; a++)
+		{
 			IDOpus->EnableGadget(&editclassgadgets[a], rp, 4, 2);
+		}
+
 		IDOpus->EnableGadget(&editclassgadgets[6], rp, 4, 2);
 		IDOpus->EnableGadget(&editclassgadgets[7], rp, 0, 0);
 	}
 	else
 	{
 		for(a = 3; a < 6; a++)
+		{
 			IDOpus->DisableGadget(&editclassgadgets[a], rp, 4, 2);
+		}
+
 		IDOpus->DisableGadget(&editclassgadgets[6], rp, 4, 2);
 		IDOpus->DisableGadget(&editclassgadgets[7], rp, 0, 0);
 	}
@@ -1384,7 +2073,8 @@ void removeclassentry(STRPTR *classlist, STRPTR classtype, int entry)
 
 void insertnewclass(STRPTR *classlist, STRPTR classtype, int entry, STRPTR *displist, STRPTR string, int type)
 {
-	char *templist[MAXFUNCS], temptype[MAXFUNCS];
+	char *templist[MAXFUNCS];
+	char temptype[MAXFUNCS];
 	int a;
 
 	a = MAXFUNCS - entry - 1;
@@ -1395,74 +2085,118 @@ void insertnewclass(STRPTR *classlist, STRPTR classtype, int entry, STRPTR *disp
 	IExec->CopyMem(temptype, &classtype[entry + 1], a);
 	classtype[entry] = type;
 	dispclasslist(classlist, classtype, displist);
+
 	if(entry < editclasslist.topitem || entry >= editclasslist.topitem + editclasslist.lines)
+	{
 		editclasslist.topitem = entry;
+	}
+
 	editclasslist.itemselected = entry;
 	IDOpus->RefreshListView(&editclasslist, 1);
+
 	if(string[0] == ' ' && string[1] == 0)
+	{
 		edit_funcbuf[0] = 0;
+	}
 	else
+	{
 		strlcpy(edit_funcbuf, string, sizeof(edit_funcbuf));
+	}
+
 	IDOpus->RefreshStrGad(&editclassgadgets[7], Window);
 	showclassop(type);
 	IDOpus->ActivateStrGad(&editclassgadgets[7], Window);
 }
 
-void endclassedit(int item, STRPTR *classlist, STRPTR classtype, STRPTR *displist)
+static int endclassedit(int item, STRPTR *classlist, STRPTR classtype, STRPTR *displist)
 {
-	freestring(classlist[item]);
-	if(classtype[item] < 1 || classopvals[classtype[item] - 1] < FTYC_COMMANDOK)
+	int needs_operand;
+	char *updated;
+
+	needs_operand = ( classtype[item] < 1 ) || ( classopvals[classtype[item] - 1] < FTYC_COMMANDOK );
+
+	if ( ( needs_operand ) && ( ! edit_funcbuf[0] ) )
 	{
-		if(edit_funcbuf[0])
-			classlist[item] = getcopy(edit_funcbuf, -1, NULL);
-		else
-			removeclassentry(classlist, classtype, item);
+		freestring(classlist[item]);
+		removeclassentry(classlist, classtype, item);
 	}
 	else
-		classlist[item] = getcopy((STR)" ", 2, NULL);
+	{
+		updated = getcopy(needs_operand ? edit_funcbuf : (STR)" ", -1, NULL);
+
+		if ( ! updated )
+		{
+			return( 0 );
+		}
+
+		freestring(classlist[item]);
+		classlist[item] = updated;
+	}
+
 	dispclasslist(classlist, classtype, displist);
 	IDOpus->RefreshListView(&editclasslist, 1);
 	edit_funcbuf[0] = 0;
 	IDOpus->RefreshStrGad(&editclassgadgets[7], Window);
 	showclassop(0);
+
+	return( 1 );
 }
 
-void makeclassrecog(struct fileclass *class, STRPTR *classlist, STRPTR classtype)
+static int makeclassrecog(struct fileclass *fclass, STRPTR *classlist, STRPTR classtype)
 {
-	int size, num, a;
-	char *buf, buf2[2];
+	unsigned char *recognition;
+	unsigned char *cursor;
+	size_t length;
+	size_t size;
+	int opcode;
+	int count;
+	int entry;
 
-	size = num = 0;
-	for(a = 0; a < MAXFUNCS; a++)
+	size = 1;
+
+	for ( count = 0; ( count < MAXFUNCS ) && ( classlist[count] ); count++ )
 	{
-		if(!classlist[a])
-			break;
-		size += strlen(classlist[a]) + 2;
-		++num;
+		size += strlen(classlist[count]) + 2;
 	}
-	freestring((STR)class->recognition);
-	class->recognition = NULL;
-	if(!size)
-		return;
-	if(!(buf = doAllocVec(size + 2, MEMF_CLEAR)))
-		return;
-	buf2[1] = 0;
-	for(a = 0; a < num; a++)
+
+	recognition = NULL;
+
+	if ( count )
 	{
-		buf2[0] = classopvals[classtype[a] - 1];
-		strlcat(buf, buf2, size + 2);
-		if(buf2[0] < FTYC_COMMANDOK)
+		recognition = doAllocVec(size, MEMF_ANY);
+
+		if ( ! recognition )
 		{
-			strlcat(buf, classlist[a], size + 2);
-			if(a == (num - 1) || classopvals[classtype[a + 1] - 1] < FTYC_COMMANDOK)
+			return( 0 );
+		}
+
+		cursor = recognition;
+
+		for ( entry = 0; entry < count; entry++ )
+		{
+			opcode = classopvals[classtype[entry] - 1];
+			*cursor++ = opcode;
+
+			if ( opcode < FTYC_COMMANDOK )
 			{
-				buf2[0] = FTYC_ENDSECTION;
-				strlcat(buf, buf2, size + 2);
+				length = strlen(classlist[entry]);
+				memcpy(cursor, classlist[entry], length);
+				cursor += length;
+
+				if ( ( entry + 1 == count ) || ( classopvals[classtype[entry + 1] - 1] < FTYC_COMMANDOK ) )
+				{
+					*cursor++ = FTYC_ENDSECTION;
+				}
 			}
 		}
+
+		*cursor = 0;
 	}
-	class->recognition = (unsigned char *)getcopy(buf, -1, NULL);
-	IExec->FreeVec(buf);
+
+	freestring((STR)fclass->recognition);
+	fclass->recognition = recognition;
+
+	return( 1 );
 }
 
 void checkclassswap()
@@ -1476,19 +2210,29 @@ void checkclassswap()
 
 void showclassop(int op)
 {
-	char str[80], *ptr;
-	int x, a;
+	char str[80];
+	char *ptr;
+	int x;
+	int a;
 
 	IGraphics->SetAPen(rp, screen_pens[0].pen);
 	IGraphics->RectFill(rp, x_off + 37, y_off + 140, x_off + 152, y_off + 151);
 	IGraphics->SetAPen(rp, screen_pens[1].pen);
+
 	if(op < 1)
+	{
 		ptr = (STR)"----";
+	}
 	else
 	{
 		strlcpy(str, classopslist[op - 1], sizeof(str));
 		ptr = strchr(str, ' ');
-		*ptr = 0;
+
+		if ( ptr )
+		{
+			*ptr = 0;
+		}
+
 		ptr = str;
 	}
 	a = strlen(ptr);
@@ -1499,16 +2243,23 @@ void showclassop(int op)
 
 struct fileclass *getfileclasslist(int type)
 {
-	struct DOpusRemember *key = NULL;
+	struct DOpusRemember *key;
+	struct fileclass *fclass;
+
 	int a;
-	struct fileclass *fclass = NULL;
+
+	key = NULL;
+	fclass = NULL;
 
 	fileclasslist = makeclasslist(&key);
 	if((a = funcrequester(FREQ_FILECLASS, NULL, fileclasstype[type], 0)))
 	{
 		fclass = firstclass;
+
 		while((--a) && fclass && fclass->next)
+		{
 			fclass = fclass->next;
+		}
 	}
 	IDOpus->LFreeRemember(&key);
 	return (fclass);
@@ -1519,15 +2270,19 @@ void draw_file_view()
 	int a;
 
 	IGraphics->SetAPen(rp, screen_pens[0].pen);
-	IGraphics->RectFill(rp, y_off + 7, y_off + 21, x_off + 511, y_off + 68);
+	IGraphics->RectFill(rp, x_off + 7, y_off + 21, x_off + 511, y_off + 68);
 	do3dbox(x_off + 7, y_off + 21, 505, 48);
 	IDOpus->Do3DBox(rp, x_off + 534, y_off + 31, 91, 12, screen_pens[config->gadgetbotcol].pen, screen_pens[config->gadgettopcol].pen);
 	IDOpus->Do3DBox(rp, x_off + 534, y_off + 57, 91, 12, screen_pens[config->gadgetbotcol].pen, screen_pens[config->gadgettopcol].pen);
 	IGraphics->SetAPen(rp, screen_pens[1].pen);
 	IDOpus->UScoreText(rp, cfg_string[STR_POSITION], x_off + 535, y_off + 27, -1);
 	IDOpus->UScoreText(rp, cfg_string[STR_OFFSET], x_off + 535, y_off + 53, -1);
+
 	for(a = 0; a < 2; a++)
+	{
 		IDOpus->DoArrow(rp, editclassgadgets[12 + a].LeftEdge + 2, editclassgadgets[12 + a].TopEdge + 1, 12, 6, screen_pens[1].pen, screen_pens[0].pen, a);
+	}
+
 	fix_slider(&editclassgadgets[11]);
 	IDOpus->FixSliderBody(Window, &editclassgadgets[11], fileview_lines, 6, 0);
 	IDOpus->FixSliderPot(Window, &editclassgadgets[11], fileview_topline, fileview_lines, 6, 0);
@@ -1546,37 +2301,66 @@ void free_file_view()
 	}
 	fileview_size = fileview_lines = fileview_topline = 0;
 	fileview_oldtop = fileview_offset = fileview_position = -1;
+
 	for(a = 0; a < 2; a++)
+	{
 		show_view_number(-1, a);
+	}
 }
 
 void load_file_view()
 {
-	int file, rsize;
+	int reported_size;
+	LONG actual_size;
+	BPTR file;
 
 	free_file_view();
 	busy();
-	if((IDOpus->CheckExist(edit_pathbuf, &fileview_size)) < 0 && (file = IDOS->Open(edit_pathbuf, MODE_OLDFILE)))
+
+	if ( ( IDOpus->CheckExist(edit_pathbuf, &reported_size) < 0 ) && ( reported_size >= 0 ) )
 	{
-		if(fileview_size > 4096)
-			fileview_size = 4096;
-		else if(fileview_size % 16)
-			fileview_size = ((fileview_size + 15) / 16) * 16;
-		if((fileview_buf = doAllocVec(fileview_size, MEMF_CLEAR)))
+		file = IDOS->Open(edit_pathbuf, MODE_OLDFILE);
+
+		if ( file )
 		{
-			rsize = IDOS->Read(file, fileview_buf, fileview_size);
-			fileview_lines = (rsize + 15) / 16;
+			if ( reported_size > 4096 )
+			{
+				reported_size = 4096;
+			}
+
+			fileview_buf = doAllocVec(reported_size ? (reported_size + 15) & ~15 : 16, MEMF_CLEAR);
+
+			if ( fileview_buf )
+			{
+				actual_size = IDOS->Read(file, fileview_buf, reported_size);
+
+				if ( actual_size >= 0 )
+				{
+					fileview_size = actual_size;
+					fileview_lines = (fileview_size + 15) / 16;
+				}
+				else
+				{
+					free_file_view();
+				}
+			}
+
+			IDOS->Close(file);
 		}
-		IDOS->Close(file);
 	}
+
 	draw_file_view();
-	if(!fileview_buf)
+
+	if ( ! fileview_buf )
 	{
 		IIntuition->DisplayBeep(NULL);
 		file_view_text(cfg_string[STR_FILE_NOT_FOUND], 0);
 	}
 	else
+	{
 		show_file_view();
+	}
+
 	unbusy();
 }
 
@@ -1587,19 +2371,42 @@ void file_view_text(STRPTR txt, int line)
 	IGraphics->SetAPen(rp, screen_pens[1].pen);
 	IGraphics->SetBPen(rp, screen_pens[0].pen);
 	IGraphics->Move(rp, x_off + 9, y_off + 27 + (line * 8));
+
 	if(txt)
+	{
 		IGraphics->Text(rp, txt, (len = strlen(txt)));
+	}
 	else
+	{
 		len = 0;
+	}
+
 	if(len < 62)
+	{
 		IGraphics->Text(rp, spacestring, 62 - len);
+	}
 }
 
 void show_file_view(void)
 {
-	int line, a, off, old, top, bottom, scroll, ox, px, char_w;
-	int aox = 0, apx = 0;
-	char buf[80], buf2[30];
+	char buf2[30];
+	char buf[80];
+	int bottom;
+	int scroll;
+	int char_w;
+	int line;
+	int off;
+	int old;
+	int top;
+	int aox;
+	int apx;
+	int ox;
+	int px;
+	int a;
+	int b;
+
+	aox = 0;
+	apx = 0;
 
 	top = 0;
 	bottom = 5;
@@ -1630,7 +2437,9 @@ void show_file_view(void)
 				scroll = 0;
 			}
 			if(fileview_lines <= line + fileview_topline)
+			{
 				file_view_text(NULL, line);
+			}
 			else
 			{
 				off = (fileview_topline + line) * 16;
@@ -1639,10 +2448,20 @@ void show_file_view(void)
 				ox = px = -1;
 				for(a = 0; a < 4; a++)
 				{
-					sprintf(buf2, "%08lx ", *((long *)(fileview_buf + off)));
-					off += 4;
+					for ( b = 0; b < 4; b++, off++ )
+					{
+						if ( off < fileview_size )
+						{
+							snprintf(buf2, sizeof(buf2), "%02x", (unsigned int)fileview_buf[off]);
+							strlcat(buf, buf2, sizeof(buf));
+						}
+						else
+						{
+							strlcat(buf, "  ", sizeof(buf));
+						}
+					}
 
-					strlcat(buf, buf2, sizeof(buf));
+					strlcat(buf, " ", sizeof(buf));
 					if(px == -1 && fileview_position >= off - 4 && fileview_position < off)
 					{
 						apx = fileview_position - (off - 4);
@@ -1657,8 +2476,17 @@ void show_file_view(void)
 					}
 				}
 				off = old;
-				for(a = 0; a < 16; a++, off++)
-					buf[46 + a] = (isprint(fileview_buf[off])) ? fileview_buf[off] : '.';
+				for ( a = 0; a < 16; a++, off++ )
+				{
+					if ( off >= fileview_size )
+					{
+						buf[46 + a] = ' ';
+					}
+					else
+					{
+						buf[46 + a] = isprint(fileview_buf[off]) ? fileview_buf[off] : '.';
+					}
+				}
 				buf[62] = 0;
 				file_view_text(buf, line);
 				if(px > -1 && px != ox)
@@ -1699,23 +2527,41 @@ void show_view_number(int num, int pos)
 	else
 	{
 		y = y_off + 39 + (26 * pos);
+
 		if(fileview_type == 0)
+		{
 			snprintf(buf, sizeof(buf), "$%08lx", (long)num);
+		}
 		else
+		{
 			snprintf(buf, sizeof(buf), "%09ld", (long)num);
+		}
+
 		IDOpus->UScoreText(rp, buf, x_off + 543, y, -1);
 	}
 }
 
 void cursor_fileview(int delta)
 {
-	int ups = 0;
+	int ups;
+
+	ups = 0;
+
+	if ( ! fileview_size )
+	{
+		return;
+	}
 
 	fileview_position += delta;
+
 	if(fileview_position < 0)
+	{
 		fileview_position = 0;
+	}
 	else if(fileview_position >= fileview_size)
+	{
 		fileview_position = fileview_size - 1;
+	}
 
 	if(fileview_position < (fileview_topline * 16))
 	{
@@ -1723,7 +2569,10 @@ void cursor_fileview(int delta)
 		while(fileview_position < (fileview_topline * 16))
 		{
 			if(!fileview_topline)
+			{
 				break;
+			}
+
 			--fileview_topline;
 		}
 		ups = 1;
@@ -1734,17 +2583,28 @@ void cursor_fileview(int delta)
 		while(fileview_position >= ((fileview_topline + 6) * 16))
 		{
 			if(fileview_topline >= fileview_lines - 6)
+			{
 				break;
+			}
+
 			++fileview_topline;
 		}
 		ups = 1;
 	}
 	show_file_view();
 	show_view_number(fileview_position, 0);
+
 	if(fileview_offset > fileview_position)
+	{
 		show_view_number(-1, 1);
+	}
 	else if(fileview_offset > -1)
+	{
 		show_view_number(fileview_position - fileview_offset, 1);
+	}
+
 	if(ups)
+	{
 		IDOpus->FixSliderPot(Window, &editclassgadgets[11], fileview_topline, fileview_lines, 6, 1);
+	}
 }

@@ -62,8 +62,8 @@
 */
 
 #define drawline(rp,x1,y1,x2,y2) IGraphics->Move(rp,x1,y1);IGraphics->Draw(rp,x2,y2)
-extern USHORT pdb_cycletop[];
-extern USHORT pdb_cyclebot[];
+extern const USHORT pdb_cycletop[];
+extern const USHORT pdb_cyclebot[];
 
 void _DOpus_Do3DCycleBox(struct DOpusIFace *Self, struct RastPort *rp, int x, int y, int w, int h, int tp, int bp)
 {

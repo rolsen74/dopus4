@@ -61,20 +61,64 @@
 
 void _DOpus_DoCycleGadget(struct DOpusIFace *Self, struct Gadget *gad, struct Window *window, char **choices, int select)
 {
-	int op, a;
+	struct TextExtent extent;
 	struct RastPort *rp;
 
-	rp = window->RPort;
-	op = rp->FgPen;
-	IGraphics->SetAPen(rp, rp->BgPen);
-	IGraphics->RectFill(rp, gad->LeftEdge + 22, gad->TopEdge + 1, gad->LeftEdge + gad->Width - 3, gad->TopEdge + gad->Height - 2);
-	IGraphics->SetAPen(rp, op);
-	if(choices && choices[select])
+	const char *label;
+	int label_width;
+	size_t length;
+	ULONG old_pen;
+	int height;
+	int width;
+	int index;
+
+	if ( ( ! gad ) || ( ! window ) || ( ! window->RPort ) )
 	{
-		IGraphics->Move(rp, gad->LeftEdge + 20 + ((gad->Width - 22 - ((a = strlen(choices[select])) * rp->Font->tf_XSize)) / 2), gad->TopEdge + rp->Font->tf_Baseline + ((gad->Height - rp->Font->tf_YSize) / 2));
-		IGraphics->Text(rp, choices[select], a);
+		return;
 	}
 
-	return;
-}
+	width = gad->Width - 24;
+	height = gad->Height - 2;
 
+	if ( ( width <= 0 ) || ( height <= 0 ) )
+	{
+		return;
+	}
+
+	rp = window->RPort;
+	old_pen = IGraphics->GetAPen(rp);
+	IGraphics->SetAPen(rp, IGraphics->GetBPen(rp));
+	IGraphics->RectFill(rp, gad->LeftEdge + 22, gad->TopEdge + 1, gad->LeftEdge + gad->Width - 3, gad->TopEdge + gad->Height - 2);
+	IGraphics->SetAPen(rp, old_pen);
+
+	if ( ( ! choices ) || ( select < 0 ) || ( ! rp->Font ) )
+	{
+		return;
+	}
+
+	for ( index = 0; index < select; ++index )
+	{
+		if ( ! choices[index] )
+		{
+			return;
+		}
+	}
+
+	label = choices[select];
+
+	if ( ! label )
+	{
+		return;
+	}
+
+	length = strnlen(label, 0xffff);
+	length = IGraphics->TextFit(rp, label, length, &extent, NULL, 1, width, height);
+
+	if ( length )
+	{
+		label_width = extent.te_Extent.MaxX - extent.te_Extent.MinX + 1;
+		IGraphics->Move(rp, gad->LeftEdge + 22 + (width - label_width) / 2 - extent.te_Extent.MinX,
+			gad->TopEdge + rp->Font->tf_Baseline + (gad->Height - rp->Font->tf_YSize) / 2);
+		IGraphics->Text(rp, label, length);
+	}
+}

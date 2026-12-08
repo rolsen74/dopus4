@@ -58,12 +58,31 @@
 
 int _DOpus_TackOn(struct DOpusIFace *Self, char *path, char *file, int len)
 {
-	int a;
+	size_t path_length;
 
-	a = strlen(path) - 1;
-	if((a >= 0) && (path[a] != ':') && (path[a] != '/'))
+	if ( len <= 0 )
+	{
+		return( 0 );
+	}
+
+	path_length = strnlen(path, len);
+
+	if ( path_length == (size_t)len )
+	{
+		path[len - 1] = '\0';
+
+		return( len - 1 );
+	}
+
+	if ( ( path_length > 0 ) && ( path[path_length - 1] != ':' ) && ( path[path_length - 1] != '/' ) )
+	{
 		strlcat(path, "/", len);
-	if(file)
+	}
+
+	if ( file )
+	{
 		strlcat(path, file, len);
-	return((int)strlen(path));
+	}
+
+	return( strlen(path) );
 }

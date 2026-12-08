@@ -66,12 +66,31 @@
 
 void _DOpus_DoArrow(struct DOpusIFace *Self, struct RastPort *rp, int x, int y, int w, int h, int fg, int bg, int d)
 {
-	int x1,y1,x2,y2,x3,y3,x4,y4,xb;
+	int x1;
+	int y1;
+	int x2;
+	int y2;
+	int x3;
+	int y3;
+	int x4;
+	int y4;
+	int xb;
+
+	if ( ( ! rp ) || ( w <= 0 ) || ( h <= 0 ) )
+	{
+		return;
+	}
 
 	IGraphics->SetAPen(rp,bg);
 	xb = x + w;
 	IGraphics->RectFill(rp,x,y,xb-1,y+h-1);
 	IGraphics->SetAPen(rp,fg);
+
+	if ( ( w < 5 ) || ( h < 3 ) )
+	{
+		return;
+	}
+
 	switch(d)
 	{
 		case 0:
@@ -101,8 +120,12 @@ void _DOpus_DoArrow(struct DOpusIFace *Self, struct RastPort *rp, int x, int y, 
 			y1=y+1;
 			y2=y+h-2;
 			y3=y+(h/2);
+
 			if(h % 2 == 0)
+			{
 				--y3;
+			}
+
 			x4=x3;
 			y4=y3;
 			break;
@@ -113,8 +136,12 @@ void _DOpus_DoArrow(struct DOpusIFace *Self, struct RastPort *rp, int x, int y, 
 			y1=y+1;
 			y2=y+h-2;
 			y3=y+(h/2);
+
 			if(h % 2 == 0)
+			{
 				--y3;
+			}
+
 			x4=x3;
 			y4=y3;
 			break;

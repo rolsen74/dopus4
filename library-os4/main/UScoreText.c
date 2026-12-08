@@ -16,6 +16,7 @@
 
 #include <string.h>
 
+#include <stdint.h>
 #include <exec/exec.h>
 #include <proto/exec.h>
 #include <proto/graphics.h>
@@ -63,20 +64,35 @@
 
 void _DOpus_UScoreText(struct DOpusIFace *Self, struct RastPort *rp, char *buf, int xp, int yp, int up)
 {
-	int a, x, x1, y1;
+	size_t text_length;
+	int width;
+	int y1;
+	int x1;
+	int x;
+
+	text_length = strlen(buf);
+
+	if ( text_length > UINT16_MAX )
+	{
+		text_length = UINT16_MAX;
+	}
 
 	IGraphics->Move(rp, xp, yp);
-	IGraphics->Text(rp, buf,(a = strlen(buf)));
+	IGraphics->Text(rp, buf, text_length);
 	x1 = rp->cp_x;
 	y1 = rp->cp_y;
-	if((up > -1) && (up < a))
+
+	if ( ( up >= 0 ) && ( (size_t)up < text_length ) )
 	{
-		x = IGraphics->TextLength(rp, buf, up);
-		IGraphics->Move(rp, xp + x, yp + 2);
-		IGraphics->Draw(rp, rp->cp_x + (IGraphics->TextLength(rp, &buf[up], 1)) - 1, rp->cp_y);
+		width = IGraphics->TextLength(rp, &buf[up], 1);
+
+		if ( width > 0 )
+		{
+			x = IGraphics->TextLength(rp, buf, up);
+			IGraphics->Move(rp, xp + x, yp + 2);
+			IGraphics->Draw(rp, rp->cp_x + width - 1, rp->cp_y);
+		}
 	}
+
 	IGraphics->Move(rp, x1, y1);
-
-	return;
 }
-

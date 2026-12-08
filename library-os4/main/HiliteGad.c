@@ -57,11 +57,23 @@
 
 void _DOpus_HiliteGad(struct DOpusIFace *Self, struct Gadget *gad, struct RastPort *rp)
 {
-	UBYTE old_drmd = IGraphics->GetDrMd(rp);
+	UWORD *old_pattern;
+	ULONG old_drmd;
+	BYTE old_size;
 
+	if ( ( gad->Width <= 0 ) || ( gad->Height <= 0 ) )
+	{
+		return;
+	}
+
+	old_drmd = IGraphics->GetDrMd(rp);
+	old_pattern = rp->AreaPtrn;
+	old_size = rp->AreaPtSz;
+	rp->AreaPtrn = NULL;
+	rp->AreaPtSz = 0;
 	IGraphics->SetDrMd(rp, COMPLEMENT);
 	IGraphics->RectFill(rp, gad->LeftEdge, gad->TopEdge, gad->LeftEdge + gad->Width - 1, gad->TopEdge + gad->Height - 1);
-	IGraphics->SetDrMd(rp,old_drmd);
-
-	return;
+	IGraphics->SetDrMd(rp, old_drmd);
+	rp->AreaPtrn = old_pattern;
+	rp->AreaPtSz = old_size;
 }

@@ -59,7 +59,10 @@ void _DOpus_StrToLower(struct DOpusIFace *Self, char *from, char *to)
 {
 	if(from != NULL)
 	{
-		while((*to++ = IUtility->ToLower(*from++)));
+		while((*to++ = IUtility->ToLower(*from++)))
+		{
+			;
+		}
 	}
 	else
 	{

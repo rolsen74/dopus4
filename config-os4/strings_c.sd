@@ -46,14 +46,14 @@ the existing commercial status of Directory Opus 5.
 
 char **cfg_string;
 
-struct DefaultString default_strings[] =
+static const struct DefaultString default_strings[] =
 {
         { %i, %s },
 
         { STR_STRING_COUNT, NULL }
 };
 
-void read_strings()
+void read_strings(void)
 {
 	stringdata.default_table = default_strings;
 	stringdata.string_count = STR_STRING_COUNT;

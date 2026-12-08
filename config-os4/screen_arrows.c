@@ -31,40 +31,70 @@ the existing commercial status of Directory Opus 5.
 
 void showupdownslider()
 {
-	int x, y = y_off, ay[2], a, height;
+	int height;
+	int ay[2];
+	int x;
+	int y;
+	int a;
+
+	y = y_off;
 
 	if(config->arrowsize[0] < 8)
+	{
 		config->arrowsize[0] = 8;
+	}
 	else if(config->arrowsize[0] > 20)
+	{
 		config->arrowsize[0] = 20;
+	}
 
 	height = 49 - (config->arrowsize[0] * 2);
 
+	if ( (unsigned)config->arrowpos[0] > 2 )
+	{
+		config->arrowpos[0] = 0;
+	}
+
 	switch (config->arrowpos[0])
 	{
-	case 0:
+	default:
+	{
 		y = y_off + 35;
 		ay[0] = y + height + 4;
 		ay[1] = ay[0] + config->arrowsize[0];
 		break;
+	}
+
 	case 1:
+	{
 		ay[0] = y_off + 35;
 		ay[1] = ay[0] + config->arrowsize[0];
 		y = ay[1] + config->arrowsize[0];
 		break;
+	}
+
 	case 2:
+	{
 		ay[0] = y_off + 35;
 		y = ay[0] + config->arrowsize[0];
 		ay[1] = y + height + 4;
 		break;
 	}
+	}
 
 	if(config->sliderwidth < 8)
+	{
 		config->sliderwidth = 8;
+	}
 	else if(config->sliderwidth > 108)
+	{
 		config->sliderwidth = 108;
+	}
+
 	if(config->sliderwidth % 2)
+	{
 		++config->sliderwidth;
+	}
 
 	x = x_off + 244 - (config->sliderwidth / 2);
 
@@ -86,40 +116,70 @@ void showupdownslider()
 
 void showleftrightslider()
 {
-	int y, x = x_off, ax[2], a, width;
+	int ax[2];
+	int width;
+	int y;
+	int x;
+	int a;
+
+	x = x_off;
 
 	if(config->arrowsize[1] < 8)
+	{
 		config->arrowsize[1] = 8;
+	}
 	else if(config->arrowsize[1] > 20)
+	{
 		config->arrowsize[1] = 20;
+	}
 
 	width = 97 - (config->arrowsize[1] * 2);
 
+	if ( (unsigned)config->arrowpos[1] > 2 )
+	{
+		config->arrowpos[1] = 0;
+	}
+
 	switch (config->arrowpos[1])
 	{
-	case 0:
+	default:
+	{
 		x = x_off + 317;
-		ax[0] = 329 + width;
+		ax[0] = x_off + 329 + width;
 		ax[1] = ax[0] + config->arrowsize[1] + 6;
 		break;
+	}
+
 	case 1:
+	{
 		ax[0] = x_off + 317;
 		ax[1] = ax[0] + config->arrowsize[1] + 6;
 		x = ax[1] + config->arrowsize[1] + 6;
 		break;
+	}
+
 	case 2:
+	{
 		ax[0] = x_off + 317;
 		x = ax[0] + config->arrowsize[1] + 6;
 		ax[1] = x + width + 8;
 		break;
 	}
+	}
 
 	if(config->sliderheight < 5)
+	{
 		config->sliderheight = 5;
+	}
 	else if(config->sliderheight > 49)
+	{
 		config->sliderheight = 49;
+	}
+
 	if(!(config->sliderheight % 2))
+	{
 		++config->sliderheight;
+	}
 
 	y = (y_off + 60) - (config->sliderheight / 2);
 
@@ -141,38 +201,65 @@ void showleftrightslider()
 
 void showstringgadget()
 {
-	int x = x_off, ax[2], a, y, width;
+	int ax[2];
+	int width;
+	int x;
+	int a;
+	int y;
+
+	x = x_off;
 
 	if(config->arrowsize[2] < 8)
+	{
 		config->arrowsize[2] = 8;
+	}
 	else if(config->arrowsize[2] > 20)
+	{
 		config->arrowsize[2] = 20;
+	}
 
 	width = 96 - (config->arrowsize[2] * 2);
 
+	if ( (unsigned)config->arrowpos[2] > 2 )
+	{
+		config->arrowpos[2] = 0;
+	}
+
 	switch (config->arrowpos[2])
 	{
-	case 0:
+	default:
+	{
 		x = x_off + 448;
-		ax[0] = 459 + width;
+		ax[0] = x_off + 459 + width;
 		ax[1] = ax[0] + config->arrowsize[2] + 6;
 		break;
+	}
+
 	case 1:
+	{
 		ax[0] = x_off + 446;
 		ax[1] = ax[0] + config->arrowsize[2] + 6;
 		x = ax[1] + config->arrowsize[2] + 8;
 		break;
+	}
+
 	case 2:
+	{
 		ax[0] = x_off + 446;
 		x = ax[0] + config->arrowsize[2] + 8;
 		ax[1] = x + width + 7;
 		break;
 	}
+	}
 
 	if(config->stringheight < 5)
+	{
 		config->stringheight = 5;
+	}
 	else if(config->stringheight > 49)
+	{
 		config->stringheight = 49;
+	}
 
 	y = (y_off + 60) - (config->stringheight / 2);
 
@@ -221,9 +308,13 @@ void fixarrowgads(int active)
 	for(a = 0; a < 3; a++)
 	{
 		if(config->arrowpos[active] == a)
+		{
 			arrowgadgets[a].Flags |= GFLG_SELECTED;
+		}
 		else
+		{
 			arrowgadgets[a].Flags &= ~GFLG_SELECTED;
+		}
 	}
 	IIntuition->RefreshGList(arrowgadgets, Window, NULL, 3);
 }

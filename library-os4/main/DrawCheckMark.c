@@ -57,17 +57,19 @@
 *
 */
 
-extern USHORT pdb_check[];
+extern const USHORT pdb_check[];
 
 void _DOpus_DrawCheckMark(struct DOpusIFace *Self, struct RastPort *rp, int x, int y, int clear)
 {
-	uint8 old_apen = 0, old_drmd = IGraphics->GetDrMd(rp);
+	ULONG old_apen;
+	uint8 old_drmd;
 
+	old_apen = IGraphics->GetAPen(rp);
+	old_drmd = IGraphics->GetDrMd(rp);
 	IGraphics->SetDrMd(rp,JAM1);
 
 	if(clear == 0)
 	{
-		old_apen = IGraphics->GetAPen(rp);
 		IGraphics->SetAPen(rp, IGraphics->GetBPen(rp));
 	}
 	IGraphics->BltTemplate((CONST PLANEPTR)pdb_check, 0, 2, rp, x, y, 13, 7);

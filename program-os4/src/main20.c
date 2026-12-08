@@ -1,226 +1,257 @@
 
 /*
-** 
+**
 ** Directory Opus 4
 ** Original GPL release version 4.12
 ** Copyright 1993-2000 Jonathan Potter
-** 
+**
 ** This program is free software; you can redistribute it and/or
 ** modify it under the terms of the GNU General Public License
 ** as published by the Free Software Foundation; either version 2
 ** of the License, or (at your option) any later version.
-** 
+**
 ** This program is distributed in the hope that it will be useful,
 ** but WITHOUT ANY WARRANTY; without even the implied warranty of
 ** MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 ** GNU General Public License for more details.
-** 
+**
 ** You should have received a copy of the GNU General Public License
 ** along with this program; if not, write to the Free Software
 ** Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-** 
+**
 ** All users of Directory Opus 4 distributed under the GPL may be entitled
 ** to upgrade to the latest versions of Directory Opus at a reduced price.
 ** Please see http://www.gpsoft.com.au for more information.
-** 
+**
 ** The release of Directory Opus 4 under the GPL in NO WAY affects
 ** the existing commercial status of Directory Opus 5.
-** 
+**
 */
 
-#include "DOpus4.h"
+// --
 
-//#define NO_INLINE_STDARG
-//#include <proto/pm.h>
+#include "GlobalData.h"
 
-void quit(void)
+// --
+
+void
+quit ( void )
 {
 	int a;
 
-	if(appID)
+	if ( appID )
 	{
-		IApplication->UnregisterApplication(appID, TAG_DONE);
+		IApplication->UnregisterApplication ( appID, TAG_DONE );
 	}
 
-	remclock();
-	removehotkeys();
-	endnotifies();
+	close_viewers ();
+	remclock ();
+	removehotkeys ();
+	endnotifies ();
 
-	if(input_req)
+	if ( input_req )
 	{
-		IExec->CloseDevice((struct IORequest *)input_req);
-		IExec->FreeSysObject(ASOT_IOREQUEST, (struct IORequest *)input_req);
+		IExec->CloseDevice ( (struct IORequest *)input_req );
+		IExec->FreeSysObject ( ASOT_IOREQUEST, (struct IORequest *)input_req );
 	}
 
-	close_rexx_port();
+	close_rexx_port ();
 
-	IDOS->SetProcWindow(windowptr_save);
-	closedisplay();
+	IDOS->SetProcWindow ( windowptr_save );
+	remove_arbiter ();
+	closedisplay ();
 
-	remove_arbiter();
-
-	allocdirbuffers(0);
-	for(a = 0; a < 2; a++)
+	allocdirbuffers ( 0 );
+	for ( a = 0; a < 2; a++ )
 	{
-		freedir(dopus_specialwin[a], -1);
-		if(completion[a].memory)
-			IDOpus->LFreeRemember(&completion[a].memory);
+		freedir ( dopus_specialwin[a], -1 );
+
+		if ( completion[a].memory )
+		{
+			IDOpus->LFreeRemember ( &completion[a].memory );
+		}
 	}
 
-	for(a = 0; a < NUMFONTS; a++)
-		freefont(a);
-	freedynamiccfg();
-//	freehelp();
-
-	if(dir_memory_pool)
-		IExec->FreeSysObject(ASOT_MEMPOOL, dir_memory_pool);
-	if(general_memory_pool)
-		IExec->FreeSysObject(ASOT_MEMPOOL, general_memory_pool);
-	if(help_memory_pool)
+	for ( a = 0; a < NUMFONTS; a++ )
 	{
-		IExec->FreeSysObject(ASOT_MEMPOOL, help_memory_pool);
+		freefont ( a );
+	}
+
+	freedynamiccfg ();
+	//	freehelp();
+
+	if ( dir_memory_pool )
+	{
+		IExec->FreeSysObject ( ASOT_MEMPOOL, dir_memory_pool );
+	}
+
+	if ( general_memory_pool )
+	{
+		IExec->FreeSysObject ( ASOT_MEMPOOL, general_memory_pool );
+	}
+
+	if ( help_memory_pool )
+	{
+		IExec->FreeSysObject ( ASOT_MEMPOOL, help_memory_pool );
 		dopus_firsthelp = NULL;
 	}
-	if(filetype_memory_pool)
-		IExec->FreeSysObject(ASOT_MEMPOOL, filetype_memory_pool);
-	if(menu_memory_pool)
-		IExec->FreeSysObject(ASOT_MEMPOOL, menu_memory_pool);
+	if ( filetype_memory_pool )
+	{
+		IExec->FreeSysObject ( ASOT_MEMPOOL, filetype_memory_pool );
+	}
+
+	if ( menu_memory_pool )
+	{
+		IExec->FreeSysObject ( ASOT_MEMPOOL, menu_memory_pool );
+	}
 	/*  Memory allocated by CopyFile() in main5.c */
-	if (copybuffer) IExec->FreeVec(copybuffer);
+	if ( copybuffer )
+	{
+		IExec->FreeVec ( copybuffer );
+	}
 
-	IDOpus->LFreeRemember(&border_key);
-	IDOpus->FreeStringFile(&stringdata);
+	IDOpus->LFreeRemember ( &border_key );
+	IDOpus->FreeStringFile ( &stringdata );
 
-	if(configopus_segment)
-		IDOS->UnLoadSeg(configopus_segment);
-	if(dopusprint_segment)
-		IDOS->UnLoadSeg(dopusprint_segment);
+	if ( configopus_segment )
+	{
+		IDOS->UnLoadSeg ( configopus_segment );
+	}
 
-	if(user_appicon)
-		IIcon->FreeDiskObject(user_appicon);
+	if ( dopusprint_segment )
+	{
+		IDOS->UnLoadSeg ( dopusprint_segment );
+	}
 
-	if(nil_file_handle)
-		IDOS->Close(nil_file_handle);
+	if ( user_appicon )
+	{
+		IIcon->FreeDiskObject ( user_appicon );
+	}
 
-	IDOS->UnLock(ramdisk_lock);
+	if ( nil_file_handle )
+	{
+		IDOS->Close ( nil_file_handle );
+	}
 
-	if(func_reselection.reselection_list)
-		IExec->FreeVec(func_reselection.reselection_list);
+	IDOS->UnLock ( ramdisk_lock );
 
-	if(count_port)
-		IExec->FreeSysObject(ASOT_PORT, count_port);
-	if(arexx_port)
-		IExec->FreeSysObject(ASOT_PORT, arexx_port);
-	if(general_port)
-		IExec->FreeSysObject(ASOT_PORT, general_port);
-	if(appmsg_port)
-		IExec->FreeSysObject(ASOT_PORT, appmsg_port);
+	if ( func_reselection.reselection_list )
+	{
+		IExec->FreeVec ( func_reselection.reselection_list );
+	}
 
-	#warning rwo fix me?
-//	if(sortmenu)
-//		IPopupMenu->PM_FreePopupMenu(sortmenu);
+	if ( count_port )
+	{
+		IExec->FreeSysObject ( ASOT_PORT, count_port );
+	}
+
+	if ( general_port )
+	{
+		IExec->FreeSysObject ( ASOT_PORT, general_port );
+	}
+
+	if ( appmsg_port )
+	{
+		IExec->FreeSysObject ( ASOT_PORT, appmsg_port );
+	}
 
 	if ( locale )
 	{
-		ILocale->CloseLocale(locale);
+		ILocale->CloseLocale ( locale );
 	}
 
-	IExec->DropInterface((struct Interface *)IDOpus);
-	IExec->CloseLibrary(DOpusBase);
+	myCloseResources ();
 
-	#if 0
-	IExec->DropInterface((struct Interface *)IXadMaster);
-	IExec->CloseLibrary(XadMasterBase);
-	IExec->DropInterface((struct Interface *)IRexxSys);
-	IExec->CloseLibrary(RexxSysBase);
-	IExec->DropInterface((struct Interface *)ICommodities);
-	IExec->CloseLibrary(CxBase);
-	IExec->DropInterface((struct Interface *)IGadTools);
-	IExec->CloseLibrary(GadToolsBase);
-	IExec->DropInterface((struct Interface *)ILayers);
-	IExec->CloseLibrary(LayersBase);
-	IExec->DropInterface((struct Interface *)IPopupMenu);
-	IExec->CloseLibrary(PopupMenuBase);
-	IExec->DropInterface((struct Interface *)IRexxSys);
-	IExec->CloseLibrary(RexxSysBase);
-	IExec->DropInterface((struct Interface *)IAmigaGuide);
-	IExec->CloseLibrary(AmigaGuideBase);
-	#endif
-
-	myCloseResources();
-
-	main_proc->pr_CIS = old_pr_cis;
-	main_proc->pr_COS = old_pr_cos;
+	main_proc->pr_CIS		  = old_pr_cis;
+	main_proc->pr_COS		  = old_pr_cos;
 	main_proc->pr_ConsoleTask = old_pr_consoletask;
 
-	exit(0);
+	exit ( 0 );
 }
 
-void remclock(void)
+void
+remclock ( void )
 {
-	if(clockmsg_port)
+	if ( clockmsg_port )
 	{
-		dotaskmsg(clockmsg_port, TASK_QUIT, 0, 0, NULL, 0);
+		dotaskmsg ( clockmsg_port, TASK_QUIT, 0, 0, NULL, 0 );
 		clock_task = NULL;
 	}
 }
 
-void removehotkeys(void)
+void
+removehotkeys ( void )
 {
-	if(hotkeymsg_port)
+	if ( hotkeymsg_port )
 	{
-		dotaskmsg(hotkeymsg_port, TASK_QUIT, 0, 0, NULL, 0);
-		IExec->DeleteTask(hotkey_task);
+		dotaskmsg ( hotkeymsg_port, TASK_QUIT, 0, 0, NULL, 0 );
+	}
+
+	if ( hotkey_task )
+	{
+		IExec->DeleteTask ( hotkey_task );
 		hotkey_task = NULL;
 	}
 }
 
-void freefont(int num)
+void
+freefont ( int num )
 {
-	if(scr_font[num])
-		IGraphics->CloseFont(scr_font[num]);
+	if ( scr_font[num] )
+	{
+		IGraphics->CloseFont ( scr_font[num] );
+	}
+
 	scr_font[num] = NULL;
 }
 
-void freehelp(void)
+void
+freehelp ( void )
 {
-//	IDOpus->LFreeRemember(&help_key);
+	struct Help *record;
+	struct Help *next;
+
+	record			= dopus_firsthelp;
 	dopus_firsthelp = NULL;
+
+	while ( record )
+	{
+		next = record->next;
+		IExec->FreePooled ( help_memory_pool, record->lookup, strlen ( record->lookup ) + 1 );
+		IExec->FreePooled ( help_memory_pool, record->message, strlen ( record->message ) + 1 );
+		IExec->FreePooled ( help_memory_pool, record, sizeof ( *record ) );
+		record = next;
+	}
 }
 
-void freedynamiccfg(void)
+void
+freedynamiccfg ( void )
 {
 	struct ConfigStuff cstuff;
 
-	fixcstuff(&cstuff);
-	IDOpus->FreeConfig(&cstuff);
-	cstufffix(&cstuff);
+	fixcstuff ( &cstuff );
+	IDOpus->FreeConfig ( &cstuff );
+	cstufffix ( &cstuff );
 }
 
-int checkwindowquit(void)
+int
+checkwindowquit ( void )
 {
-	char portname[PN_SIZE] = {'\0'};
-	extern U32 view_runcount;
-	int a = 0;
-	int runcount = view_runcount;
-	int count = 0;
+	close_viewers ();
 
-//	if(!MainScreen)
-//	{
-//		return (1);
-//	}
-	if(MainScreen)
+	if ( MainScreen )
 	{
-		for(;;)
+		for ( ;; )
 		{
-			if((IIntuition->PubScreenStatus(MainScreen, PSNF_PRIVATE) & PSNF_PRIVATE) == 0)
+			if ( ( IIntuition->PubScreenStatus ( MainScreen, PSNF_PRIVATE ) & PSNF_PRIVATE ) == 0 )
 			{
-				busy();
-				if(!(simplerequest(TDRIMAGE_WARNING, globstring[STR_ALIEN_WINDOWS], globstring[STR_RETRY], str_cancelstring, NULL)))
+				busy ();
+				if ( ! ( simplerequest ( TDRIMAGE_WARNING, globstring[STR_ALIEN_WINDOWS], globstring[STR_RETRY],
+										 str_cancelstring, NULL ) ) )
 				{
-					unbusy();
-					IIntuition->PubScreenStatus(MainScreen, 0);
-					return (0);
+					unbusy ();
+					IIntuition->PubScreenStatus ( MainScreen, 0 );
+					return ( 0 );
 				}
 			}
 			else
@@ -230,106 +261,99 @@ int checkwindowquit(void)
 		}
 	}
 
-	if (runcount > 0)
-	{
-		for(a = 0; a < 15; a++)
-		{
-		    struct MsgPort *port = NULL;
-
-			snprintf(portname, sizeof(portname), "%s_VIEW%d", str_arexx_portname, a);
-			IExec->Forbid();
-			port = IExec->FindPort(portname);
-			IExec->Permit();
-			if (port)
-			{
-				IExec->Signal(port->mp_SigTask , SIGBREAKF_CTRL_C);
-				count++;
-			}
-			if (count >= runcount) break;
-		}
-	}
-
-	unbusy();
-	return (1);
+	unbusy ();
+	return ( 1 );
 }
 
-void dotaskmsg(struct MsgPort *port, S32 command, int value, int total, char *data, int flag)
+void
+dotaskmsg ( struct MsgPort * port, S32 command, int value, int total, char * data, int flag )
 {
-	if(port)
+	struct dopustaskmsg * taskmsg;
+	struct MsgPort *	  reply;
+
+	if ( ! port )
 	{
-		struct dopustaskmsg *taskmsg;
-
-		if((taskmsg = IExec->AllocSysObjectTags(ASOT_MESSAGE, ASOMSG_Size, sizeof(struct dopustaskmsg), ASOMSG_ReplyPort, general_port, TAG_END)))
-		{
-/*		taskmsg.msg.mn_Node.ln_Type = NT_MESSAGE;
-		taskmsg.msg.mn_ReplyPort = general_port;
-		taskmsg.msg.mn_Length = (U16) sizeof(struct dopustaskmsg);
-		taskmsg.command = command;
-		taskmsg.total = total;
-		taskmsg.value = value;
-		taskmsg.flag = flag;
-		taskmsg.data = data;*/
-			taskmsg->command = command;
-			taskmsg->total = total;
-			taskmsg->value = value;
-			taskmsg->flag = flag;
-			taskmsg->data = data;
-
-			IExec->Forbid();
-			IExec->PutMsg(port, (struct Message *)taskmsg);
-			IExec->Permit();
-			IExec->WaitPort(general_port);
-			while(IExec->GetMsg(general_port) != (struct Message *)taskmsg);
-
-			IExec->FreeSysObject(ASOT_MESSAGE, taskmsg);
-		}
+		return;
 	}
+
+	reply = IExec->AllocSysObjectTags ( ASOT_PORT, TAG_END );
+
+	if ( ! reply )
+	{
+		return;
+	}
+
+	taskmsg = IExec->AllocSysObjectTags ( ASOT_MESSAGE, ASOMSG_Size, sizeof ( *taskmsg ), ASOMSG_ReplyPort, reply, TAG_END );
+
+	if ( taskmsg )
+	{
+		taskmsg->command = command;
+		taskmsg->total	 = total;
+		taskmsg->value	 = value;
+		taskmsg->flag	 = flag;
+		taskmsg->data	 = data;
+
+		IExec->PutMsg ( port, (struct Message *)taskmsg );
+
+		while ( ! IExec->GetMsg ( reply ) )
+		{
+			IExec->WaitPort ( reply );
+		}
+
+		IExec->FreeSysObject ( ASOT_MESSAGE, taskmsg );
+	}
+
+	IExec->FreeSysObject ( ASOT_PORT, reply );
 }
 
-void closedisplay(void)
+void
+closedisplay ( void )
 {
-	if(status_iconified)
+	if ( status_iconified )
 	{
-		cleanupiconify();
+		cleanupiconify ();
 	}
 	else
 	{
-		if(MainScreen)
-			IIntuition->ScreenToBack(MainScreen);
-		freedragbuffers();
-		IExec->Forbid();
-		if(Window)
+		if ( MainScreen )
 		{
-			if(Window->MenuStrip)
+			IIntuition->ScreenToBack ( MainScreen );
+		}
+
+		freedragbuffers ();
+		IExec->Forbid ();
+		if ( Window )
+		{
+			if ( Window->MenuStrip )
 			{
-				IIntuition->ClearMenuStrip(Window);
+				IIntuition->ClearMenuStrip ( Window );
 			}
-			if(IWorkbench && dopus_appwindow)
+			if ( IWorkbench && dopus_appwindow )
 			{
-				IWorkbench->RemoveAppWindow(dopus_appwindow);
+				IWorkbench->RemoveAppWindow ( dopus_appwindow );
 				dopus_appwindow = NULL;
 			}
-			free_colour_table();
-			IIntuition->RemoveGadget(Window, iconifygadget);
-			IIntuition->DisposeObject((Object *)iconifygadget);
-			IIntuition->DisposeObject((Object *)iconifyimage);
+			free_colour_table ();
+			IIntuition->RemoveGadget ( Window, iconifygadget );
+			IIntuition->DisposeObject ( (Object *)iconifygadget );
+			IIntuition->DisposeObject ( (Object *)iconifyimage );
 
-			IIntuition->CloseWindow(Window);
+			IIntuition->CloseWindow ( Window );
 			Window = NULL;
 		}
-		if(MainScreen)
+		if ( MainScreen )
 		{
-			if(!IIntuition->CloseScreen(MainScreen))
+			if ( ! IIntuition->CloseScreen ( MainScreen ) )
 			{
-				simplerequest(TDRIMAGE_WARNING, globstring[STR_CANNOT_CLOSE_SCREEN], str_okaystring, NULL);
-				while(!(IIntuition->CloseScreen(MainScreen)))
+				simplerequest ( TDRIMAGE_WARNING, globstring[STR_CANNOT_CLOSE_SCREEN], str_okaystring, NULL );
+				while ( ! ( IIntuition->CloseScreen ( MainScreen ) ) )
 				{
-					IDOS->Delay(50);
+					IDOS->Delay ( 50 );
 				}
 			}
 			MainScreen = NULL;
 		}
-		IExec->Permit();
+		IExec->Permit ();
 	}
 }
 
@@ -347,4 +371,3 @@ printf("Closed a window\n");
 		wind = temp;
 	}
 */
-

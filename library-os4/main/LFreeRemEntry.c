@@ -25,6 +25,8 @@
 #include <proto/dopus.h>
 #include <stdarg.h>
 
+#include "remember_pool.h"
+
 /****** dopus/main/LFreeRemEntry ******************************************
 *
 *   NAME
@@ -54,31 +56,25 @@
 *
 */
 
-struct DOpusPool
-{
-	APTR fast;
-	APTR chip;
-};
-
 void _DOpus_LFreeRemEntry(struct DOpusIFace *Self, struct DOpusRemember **key, char *pointer)
 {
-	struct DOpusPool *pool;
-	ULONG *ptr = (ULONG *)pointer;
+	struct RememberEntry *entry;
+	struct RememberPool *pool;
 
-	if((*key) == NULL)
+	if ( ( ! key ) || ( ! *key ) || ( ! pointer ) )
+	{
 		return;
-	if(IExec->TypeOfMem(pointer) & MEMF_CHIP)
-	{
-		pool = ((struct DOpusPool *)(*key))->chip;
-	}
-	else
-	{
-		pool = ((struct DOpusPool *)(*key))->fast;
 	}
 
-	if(pool)
+	entry = (struct RememberEntry *)pointer - 1;
+
+	for ( pool = (struct RememberPool *)*key; pool; pool = pool->next )
 	{
-		IExec->FreePooled(pool, ptr - 1, *(ptr - 1));
+		if ( pool == entry->pool )
+		{
+			IExec->FreePooled(pool->handle, entry, entry->size);
+
+			return;
+		}
 	}
 }
-

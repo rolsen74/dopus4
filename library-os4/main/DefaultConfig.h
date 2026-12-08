@@ -211,7 +211,7 @@ const static char *defgads[42] =
 	"",
 	"",
 	"",
-	"NotePad {RsEnter filename to create new file:Untitled} PUBSCREEN {Qs}"
+	"NotePad {RsEnter filename to create new file:Untitled} PUBSCREEN {Qs}",
 
 	"",
 	"",

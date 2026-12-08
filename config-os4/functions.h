@@ -47,7 +47,6 @@ void removetickgads(void);
 int processtickgad(struct ConfigGadget *, int, int, int);
 struct ConfigUndo *makeundo(int);
 void copygadgets(struct dopusgadgetbanks *, struct dopusgadgetbanks *, struct DOpusRemember **);
-void copyfiletypes(struct dopusfiletype *, struct dopusfiletype **, struct DOpusRemember **);
 void doundo(struct ConfigUndo *, int);
 void freegadgets(struct dopusgadgetbanks *);
 void freegadgetbank(struct dopusgadgetbanks *, int);
@@ -121,16 +120,12 @@ int getselflags(STR);
 void checkmutflags(char *, int);
 void editgadsoff(void);
 void editgadson(int);
-void deleteentry(char **, char *, char **, int);
 void endedit(void);
 void setupforedit(int, int);
 void checkswapgad(void);
 int funcrequester(int, char *, char *, int);
-void makenewentry(char **, char *, char **, int);
 void setupcolourbox(struct RastPort *, int, int, int, int);
 void getfiletypefunc(struct dopusfunction *, struct dopusfiletype *, int);
-void makefiletypefunc(struct dopusfunction *, struct dopusfiletype *, int);
-void fixeditfunction(struct dopusfunction *, char *, char **, char *, int, int, APTR, int);
 void setupeditdisplay(struct dopusfunction *, int, APTR, int, char **, char **, char *, char *, int);
 void erasefunction(struct dopusfunction *, char **, char **, char *);
 int fixfunctypelist(struct dopusfiletype *);
@@ -166,15 +161,11 @@ int addfileclass(char *, char *, char *);
 void freefileclasses(void);
 void removefileclass(struct fileclass *);
 char **makeclasslist(struct DOpusRemember **);
-int readline(char *, int, char *, int);
 int editfileclass(struct fileclass *, int);
-void makeeditclasslist(struct fileclass *, char **, char *);
 void dispclasslist(char **, char *, char **);
 void seteditclassgads(int);
 void removeclassentry(char **, char *, int);
 void insertnewclass(char **, char *, int, char **, char *, int);
-void endclassedit(int, char **, char *, char **);
-void makeclassrecog(struct fileclass *, STRPTR *, STRPTR);
 void checkclassswap(void);
 void showclassop(int);
 struct fileclass *getfileclasslist(int);
@@ -189,8 +180,6 @@ void cursor_fileview(int);
 /* screen.c */
 
 int doscreenconfig(void);
-void makescreenedit(int);
-void removescreenedit(int);
 
 /* screen_colors.c */
 
@@ -239,7 +228,8 @@ void show_slider_setup(int, int, int);
 
 void busy(void);
 void unbusy(void);
-void dosave(int);
+int dosave(int);
+int save_staged_file(const char *, int (*)(const char *));
 int doload(int, int);
 void copyconfigonly(struct Config *, struct Config *);
 int dolistwindow(char *, int, int, char **, int, char *, int *);
